@@ -1,10 +1,20 @@
 # Empires of the Old World
 
-RTS isométrico em pixel art 16-bit para Windows, desenvolvido em **Godot 4.x + GDScript tipado**.
+RTS isométrico em pixel art 16-bit para Windows, desenvolvido em **Godot 4.7.2 + GDScript tipado**.
 Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina, Viking, Mongol e Chinesa.
 
-> **Estado:** M0 — Pré-produção. Documentação em revisão; **nenhum código de jogo implementado**.
-> A implementação só começa após aprovação explícita.
+> **Estado:** M1 — Fundação técnica. **F0.1 (Fundação Godot) em revisão**: projeto, arranque, gestor de estados, settings,
+> eventos, logging, menu temporário, testes e builds. Ainda sem mecânicas de jogo (economia, combate, IA).
+
+## Começar
+1. Instalar **Godot 4.7.2-stable** (e os *export templates* 4.7.2 para gerar builds).
+2. Abrir `project.godot` no editor e correr (F5) — abre o menu temporário (Nova partida, Continuar, Opções, Sair).
+3. Testes e verificação da consola (Linux/macOS/Git Bash):
+   ```bash
+   tests/tools/check_console.sh                 # import + lint + 74 testes + smoke
+   tools/export.sh windows                      # builds/windows/EmpiresOfTheOldWorld.exe
+   ```
+   Num terminal Windows: `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`.
 
 ## Documentação
 
@@ -25,8 +35,9 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones M0–M7, fases do MVP, critérios de aceitação, riscos |
 | [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) | Registo de fases e decisões |
 | [CLAUDE.md](CLAUDE.md) · [.claude/rules/](.claude/rules/) | Instruções e regras para desenvolvimento com Claude Code |
+| [CREDITS.md](CREDITS.md) | Licenças de terceiros (Godot, GUT) |
 
 ## Nota sobre a localização do projeto
 O projeto está temporariamente numa subpasta do repositório `claude-mem` (único repositório disponível na sessão).
-**Recomendação:** mover para um repositório dedicado antes da F0.1. Só aí `CLAUDE.md` e `.claude/rules/` funcionam
-plenamente como configuração da raiz do projeto.
+**Recomendação:** mover para um repositório dedicado antes da F0.2. Só aí `CLAUDE.md`, `.claude/rules/` e o CI
+(`.github/workflows/ci.yml`) funcionam plenamente como configuração da raiz do projeto.

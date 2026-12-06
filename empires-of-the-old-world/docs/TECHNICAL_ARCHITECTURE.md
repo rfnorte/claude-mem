@@ -2,8 +2,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 0.2 — proposta para revisão |
-| Motor | Godot 4.x estável (mínimo 4.4; versão exata fixada na Fase 0.1 e registada em §14) |
+| Versão | 0.3 — F0.1 implementada (fundação técnica) |
+| Motor | **Godot 4.7.2-stable** (fixado na F0.1 — ADR-010); renderer Compatibility (ADR-012) |
 | Linguagem | GDScript **tipado** (avisos de tipagem tratados como erros) |
 | Alvo | Windows 10/11 x64 |
 
@@ -90,7 +90,11 @@ A raiz do repositório **é** a raiz do projeto Godot (`res://`). Pastas sem con
 empires-of-the-old-world/
 ├── project.godot
 ├── CLAUDE.md                     # instruções para Claude Code
-├── CREDITS.md                    # licenças de assets de terceiros (criado na Fase 0)
+├── CREDITS.md                    # licenças de código/assets de terceiros (GUT, Godot)
+├── export_presets.cfg            # presets "Windows Desktop" e "Linux" (exclui tests/ e addons/gut/)
+├── .gutconfig.json               # configuração do runner GUT
+├── builds/          (.gdignore)  # saída de exports (ignorada pelo Git)
+├── tools/export.sh               # export + smoke test das builds
 ├── .claude/rules/                # regras especializadas (ver CLAUDE.md)
 ├── docs/            (.gdignore)  # documentação (este ficheiro, GDD, …)
 │   └── systems/                  # planos detalhados por sistema
@@ -127,7 +131,8 @@ empires-of-the-old-world/
 │   ├── map/  effects/
 │   └── debug/                    # overlays (grelha, paths, regiões, profiler)
 ├── scripts/
-│   ├── core/                     # GAME CORE: autoloads e serviços base
+│   ├── core/                     # GAME CORE: FSM de estados, Log, EventBus, modelo de settings (puro)
+│   ├── app/                      # APP SHELL (ADR-011): GameManager, Settings service, boot, sessão, smoke test
 │   ├── defs/                     # classes Resource (UnitDef, BuildingDef, …)
 │   ├── world/                    # WORLD: World, MapGrid, SpatialGrid, EntityRegistry, PlayerState
 │   ├── commands/                 # Command + CommandProcessor + registo de handlers
@@ -146,7 +151,7 @@ empires-of-the-old-world/
 │   ├── persistence/              # SAVE SYSTEM
 │   ├── presentation/             # IsoMath, vistas, câmara, VFX/áudio bridges
 │   ├── selection/                # SELECTION (input → seleção → comandos)
-│   └── tools/                    # scripts de ferramentas (validação de dados, export de balanceamento)
+│   └── tools/                    # ferramentas (DependencyLinter, validação de dados, export de balanceamento)
 ├── ui/
 │   ├── scenes/   scripts/   themes/   icons/
 └── tests/
@@ -167,7 +172,8 @@ Optámos pela separação por tipo **com subpastas espelhadas por módulo** (ex.
 
 | Módulo | Camada | Responsabilidade | Não faz |
 |---|---|---|---|
-| **Game Core** | L0 | `SimClock` (ticks fixos, pausa, velocidade), `EventBus`, `DataRegistry` (carrega/indexa defs por ID), `Rng` com semente, `Log`, `Settings`, `SessionManager` (transições de cena/modo) | Lógica de jogo |
+| **Game Core** | L0 | `GameStateMachine`, `EventBus`, `Log` (+`LogBuffer`, `LogFormatter`, `EngineLogCapture`), `SettingsData` (modelo puro), `MatchOutcome`; a partir da F0.3: `SimClock`, `DataRegistry`, `Rng` | Lógica de jogo, nós de cena, acesso a disco de settings |
+| **App Shell** | topo | Autoloads `GameManager` (estado da aplicação, ciclo de vida da sessão, pausa global, saída) e `Settings` (persistência + aplicação ao motor); `GameRoot` (boot e encaminhamento de ecrãs); `GameSession`; `Diagnostics`; `SmokeTest` (ADR-011) | Regras de jogo; UI própria (usa `ui/`) |
 | **Defs** | L0 | Classes `Resource` tipadas (§6) + validação estrutural | Estado de partida |
 | **World** | L1 | Contentor do estado: entidades, componentes, `MapGrid` (terreno/ocupação), `SpatialGrid` (consultas espaciais), `PlayerState` (recursos, pop, era, techs) | Regras de jogo |
 | **Commands** | L1 | Definições de comandos serializáveis, fila, validação (dono, custo, requisitos), *dispatch* para handlers registados pelos módulos | Conhecer módulos concretos (inversão de dependência) |
@@ -219,14 +225,27 @@ graph BT
   selection --> presentation
   ui[UI] --> commands
   ui --> presentation
+  app[App Shell] --> ui
+  app --> selection
+  app --> ai
+  app --> campaign
+  app --> persistence
+  app --> civilizations
+  app --> formations
+  app --> economy
+  app --> construction
+  app --> combat
 ```
-(As setas apontam para a dependência. Módulos L2 registam handlers no `CommandProcessor`; o `CommandProcessor` não os importa.)
+(As setas apontam para a dependência. Módulos L2 registam handlers no `CommandProcessor`; o `CommandProcessor` não os importa.
+O **App Shell** é a raiz de composição: pode usar todos os módulos, e nenhum módulo o pode usar — a UI comunica com ele por sinais de intenção ligados no `GameRoot`.)
 
 ### 5.3 Regras anti-dependência circular (verificadas automaticamente)
 - Um script em `scripts/<módulo>/` só pode referenciar (`preload`, `load`, `class_name` usado como tipo) módulos permitidos no grafo acima.
 - **Proibido em L0–L3:** `Node`, `get_tree()`, `Input`, `get_viewport()`, cenas, texturas. A simulação é *headless by design*.
 - Comunicação ascendente (L2 → L4/L5) **apenas por eventos** (`EventBus`).
-- Teste `tests/tools/lint_deps.gd` analisa os scripts e falha o CI se uma dependência proibida aparecer.
+- Exceção: `scripts/core/log_service.gd` e `scripts/core/event_bus.gd` estendem `Node` por serem autoloads (contentores); não contêm regras.
+- `scripts/tools/dependency_linter.gd` (`DependencyLinter`) implementa as regras: deteta `class_name`, nomes de autoload e caminhos `res://scripts/<módulo>/` (ignorando comentários e strings), verifica o fecho transitivo do grafo, a pureza da simulação e o limite de 400 linhas.
+  Executado por `tests/tools/lint_deps.gd` (CLI), por `tests/unit/tools/test_dependency_linter.gd` e pelo `check_console.sh`.
 
 ---
 
@@ -363,6 +382,8 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 - `stretch_mode = disabled` para o mundo; **zoom inteiro** da câmara (1×, 2×, 3×) com `Camera2D` arredondada ao pixel → pixel art nítida em qualquer resolução. Zoom por defeito: 1× até 1440p, 2× em 4K.
 - `textures/canvas_textures/default_texture_filter = Nearest`; `rendering/2d/snap/snap_2d_transforms_to_pixel = true`.
 - UI num `CanvasLayer` separado com tema próprio e **escala de UI** independente (100%–200%, passos de 25% com fonte pixel em múltiplos inteiros quando possível).
+  Implementação F0.1: cada camada de UI tem um `UIRoot` (grupo `ui_roots`) que escala o `CanvasLayer` e se dimensiona a `viewport / escala`;
+  "Automático" = 100% até 1619 px de altura, 150% a partir de 1620 px, 200% a partir de 2160 px (`DisplayMath`).
 - Validação na Fase 0: capturas a 720p, 1080p, 1440p e 4K (ver ISOMETRIC.md §8).
 
 ---
@@ -377,10 +398,13 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 | ADR-004 | Tick fixo 20 Hz com interpolação | Lógica em `_physics_process` | Independência de FPS, velocidade de jogo variável, reprodutibilidade | Proposta |
 | ADR-005 | Defs como `Resource` `.tres` | JSON/CSV | Tipagem, inspetor, referências cruzadas, diffs legíveis. Export CSV para análise de balanceamento | Proposta |
 | ADR-006 | Gravações em JSON comprimido com migrações | `var_to_bytes`/`store_var` | Migrabilidade e debug > tamanho | Proposta |
-| ADR-007 | GUT como framework de testes | gdUnit4 | Maturidade, 100% GDScript, CLI simples. Reavaliar na Fase 0 se a versão do Godot fixada não for suportada | Proposta |
+| ADR-007 | GUT como framework de testes | gdUnit4 | Maturidade, 100% GDScript, CLI simples. Reavaliar na Fase 0 se a versão do Godot fixada não for suportada | **Aceite (F0.1)** — GUT 9.7.1 em `addons/gut/`, compatível com 4.7.2 |
 | ADR-008 | Edifícios multi-célula ordenados por fatias verticais | Ordenação topológica; `z_index` manual | Correção visual robusta sem custo O(n²) — **validar em spike** | Proposta |
 | ADR-009 | Comandos como única via de mutação | Chamadas diretas da IA/UI | Paridade jogador/IA, gravação, replays futuros, testes de cenário | Proposta |
-| ADR-010 | Versão do Godot fixada por projeto | Seguir sempre a última | Estabilidade; upgrades são fases próprias com testes completos | Proposta |
+| ADR-010 | Versão do Godot fixada por projeto | Seguir sempre a última | Estabilidade; upgrades são fases próprias com testes completos | **Aceite (F0.1)** — Godot **4.7.2-stable** (official, ed1daf0bf) |
+| ADR-011 | Módulo **App Shell** (`scripts/app/`) como raiz de composição: `GameManager` e `Settings` (autoloads), boot, sessão | Pôr GameManager/Settings em `core/` (como no plano 0.2) | `core/` é L0 e puro; o gestor de estado instancia cenas e controla a árvore (pausa, saída), e o serviço de settings toca no motor (janela, áudio). Em `app/` o grafo continua acíclico e `core/` continua testável headless | Aceite (F0.1) |
+| ADR-012 | Renderer **Compatibility** (OpenGL 3.3 / ANGLE em Windows) | Forward+ (Vulkan/D3D12); Mobile | Jogo 2D pixel art não usa funcionalidades Forward+; maior compatibilidade com GPUs integradas/antigas e drivers Windows; arranque mais rápido. Reavaliar se surgirem efeitos que o exijam | Aceite (F0.1) |
+| ADR-013 | "Continuar" = retomar a partida **suspensa em memória** (sessão guardada ao sair para o menu pela pausa) | Desativar "Continuar" até haver gravações; gravar já um ficheiro | Cumpre o menu pedido sem antecipar o Save System (F0.5/M2). Quando existir, "Continuar" passa a carregar o último autosave | Aceite (F0.1), provisório até ao Save System |
 
 ---
 
@@ -388,14 +412,14 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 
 | ID | Questão | Proposta / próximo passo |
 |---|---|---|
-| T-01 | Versão exata do Godot 4.x | Última estável à data da Fase 0.1; registar aqui e em CLAUDE.md |
+| T-01 | Versão exata do Godot 4.x | **Resolvido (F0.1):** 4.7.2-stable (ADR-010) |
 | T-02 | Ordenação de edifícios grandes (ADR-008) | Spike S2 na Fase 0 com 3 técnicas e capturas comparativas |
 | T-03 | Escala real com 500 unidades | Spike S4: 500 agentes headless + 500 vistas renderizadas; decidir necessidade de GDExtension |
 | T-04 | Cor de equipa sem quebrar batching | Spike S3: shader com índice de equipa em `modulate`/vertex color |
 | T-05 | Unidades grandes (cerco) com raio > 0,5 célula | Pathfinding com *clearance* (grelha por tamanho) vs. caminho normal + steering; decidir no Vertical Slice |
 | T-06 | Determinismo estrito (lockstep) | **Não** é requisito (sem multiplayer). Objetivo: reprodutível com semente para testes. Registar se mudar |
-| T-07 | Ambiente de execução de testes | Este contentor de desenvolvimento não tem Godot e bloqueia downloads do GitHub → necessário permitir o host ou CI (GitHub Actions) com Godot headless |
-| T-08 | Export Windows com ícone/metadados a partir de Linux | `rcedit` requer Wine; alternativa: job de export em runner Windows |
+| T-07 | Ambiente de execução de testes | **Resolvido (F0.1):** Godot 4.7.2 + templates instalados a partir das *releases* oficiais; suite, lint, smoke e exports correm headless. Workflow CI em `.github/workflows/ci.yml` (inativo enquanto o projeto viver numa subpasta de outro repositório) |
+| T-08 | Export Windows com ícone/metadados a partir de Linux | F0.1: `application/modify_resources=false` (sem rcedit). O Wine 9.0 deste contentor falha no próprio `wineboot` (`free(): invalid pointer`), por isso o `.exe` é validado com o motor Linux via `--main-pack` (mesmo PCK embebido). **Pendente:** smoke test do `.exe` em Windows real ou runner `windows-latest` |
 | T-09 | Localização de nomes de unidades históricas | Chaves de tradução desde a Fase 0; glossário PT/EN em HISTORICAL_REFERENCE.md |
-| T-10 | Git LFS para PNG/áudio/`.aseprite`/`.blend` | Recomendado a partir do momento em que entre arte final (M3); decidir na F0.1 |
+| T-10 | Git LFS para PNG/áudio/`.aseprite`/`.blend` | F0.1: adiado — ainda não há binários de arte (só `icon.svg`). Decidir antes do primeiro lote de sprites (F0.2/S1) |
 | T-11 | Identificadores de código | Código, nomes de ficheiros e IDs em inglês; documentação em PT-PT; textos de jogo por chaves de tradução |

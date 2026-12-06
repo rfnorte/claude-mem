@@ -1,11 +1,12 @@
 # Empires of the Old World — Instruções para Claude Code
 
-RTS isométrico em pixel art 16-bit para Windows, em **Godot 4.x + GDScript tipado**. Modos: Campanha e Batalha Livre vs IA.
+RTS isométrico em pixel art 16-bit para Windows, em **Godot 4.7.2 + GDScript tipado**. Modos: Campanha e Batalha Livre vs IA.
 Referência de gameplay: *Age of Empires II* — **experiência, nunca conteúdo** (ver `.claude/rules/ip-originality.md`).
 
 ## Estado atual
-- Milestone: **M0 — Pré-produção** (documentação em revisão). **Nenhum código de jogo deve ser escrito sem aprovação explícita.**
-- Versão do Godot: _a fixar na F0.1_ (ADR-010).
+- Milestone: **M1 — Fundação técnica**. Fase **F0.1 (Fundação Godot) em revisão**; a F0.2 só começa com aprovação explícita.
+- Versão do Godot: **4.7.2-stable** (ADR-010), renderer Compatibility (ADR-012), GUT 9.7.1.
+- Autoloads (ordem): `Log`, `EventBus` (`scripts/core/`), `Settings`, `GameManager` (`scripts/app/` — ADR-011).
 
 ## Papéis
 Atuar como equipa: Game Director, Game Designer RTS, Software Architect Godot, Senior GDScript Developer, Technical Artist (pixel art), QA Engineer.
@@ -34,17 +35,22 @@ Questionar pressupostos, apresentar trade-offs e recomendar uma opção.
 | Fases e critérios | `docs/ROADMAP.md` |
 | Registo | `docs/DEVELOPMENT_LOG.md` |
 
-## Comandos (disponíveis a partir da F0.1)
+## Comandos
 ```bash
-tests/tools/run_tests.sh          # suite completa headless (GUT)
-tests/tools/check_console.sh      # import + testes + smoke match; falha com ERROR/WARNING na consola
-godot --headless --path . -s res://tests/tools/lint_deps.gd   # verifica o grafo de dependências
+tests/tools/run_tests.sh          # suite completa headless (GUT, .gutconfig.json)
+tests/tools/check_console.sh      # import + lint + testes + smoke; falha com ERROR/WARNING na consola
+godot --headless --path . -s res://tests/tools/lint_deps.gd   # grafo de dependências / pureza / ≤400 linhas
+godot --headless --path . -- --smoke-test --settings=user://smoke_settings.cfg   # smoke do jogo real
+tools/export.sh [windows|linux|all] [--release]               # builds em builds/ + smoke de cada build
 ```
+Argumentos do jogo (depois de `--`): `--smoke-test`, `--settings=<caminho>`, `--log-level=debug|info|warning|error`.
+Logs em `user://logs/` (Windows: `%APPDATA%/EmpiresOfTheOldWorld/logs`). F12 mostra o overlay de diagnóstico.
 
 ## Convenções
 - Código, ficheiros, IDs e commits em **inglês**; documentação em **PT-PT**; textos de jogo via chaves de tradução (`tr()`).
 - Commits: `<tipo>(<fase>): <resumo>` — ex.: `feat(F03): add path request budget`. Tipos: feat, fix, refactor, test, docs, chore, perf, art, data.
 - Branch por fase: `phase/F03-navigation`; *tag* por milestone: `m2-mvp`.
+  Exceção atual: nas sessões cloud o ambiente impõe a branch `claude/empires-old-world-design-obvccn`; os commits continuam separados por fase.
 
 ## Regras especializadas (`.claude/rules/`)
 | Ficheiro | Âmbito |

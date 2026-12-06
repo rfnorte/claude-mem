@@ -24,8 +24,12 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 
 ## 3. M1 — Fundação técnica (detalhe)
 
-### F0.1 — Repositório e projeto base · S
+### F0.1 — Repositório e projeto base · S → M (alargada) · **Em revisão (2026-12-06)**
 - **Objetivo:** projeto Godot vazio mas profissional, a abrir e testar sem erros.
+- **Alargamento aprovado pelo brief "Fase 1 — Godot Foundation":** além do previsto, inclui serviços base que estavam na F0.3
+  (máquina de estados da aplicação, `Log`, `EventBus`, `Settings`) e um menu principal temporário (Nova partida, Continuar, Opções, Sair)
+  com partida *placeholder*, pausa e fim de partida. Sem economia, combate nem IA. `SimClock`, `DataRegistry`, `Rng` e World continuam na F0.3.
+- **Resultado:** ver DEVELOPMENT_LOG 2026-12-06 — F0.1. Pendentes: CI ativo (depende de R-13) e smoke do `.exe` em Windows real (T-08).
 - **Ficheiros:** `project.godot`, estrutura de pastas (TECHNICAL_ARCHITECTURE §4) com `.gdignore`, `addons/gut/`, `tests/tools/run_tests.sh`, `tests/tools/check_console.sh`, `.github/workflows/ci.yml`, `.gitignore`, `.gitattributes` (LFS para PNG/áudio — decisão T-10), `CREDITS.md`, InputMap base, definições de rendering pixel-perfect e avisos-como-erro.
 - **Aceitação:** abre no Godot sem erros/avisos · 1 teste de exemplo verde em headless · `check_console.sh` passa · CI verde · versão do Godot registada (ADR-010).
 - **Pré-requisito:** resolver T-07 (acesso ao Godot no ambiente de execução ou CI).
@@ -37,7 +41,7 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 
 ### F0.3 — Núcleo (Game Core + World) · M
 - **Objetivo:** esqueleto da simulação pura.
-- **Ficheiros:** `scripts/core/` (SimClock, EventBus, DataRegistry, Rng, Log, SessionManager), `scripts/defs/` (EntityDef, UnitDef, BuildingDef, GameRules — mínimos), `scripts/world/` (World, MapGrid, SpatialGrid, EntityRegistry, PlayerState), `scripts/commands/` (Command, CommandQueue, CommandProcessor), `scripts/persistence/` (SaveSerializer mínimo), `tests/tools/lint_deps.gd`.
+- **Ficheiros:** `scripts/core/` (SimClock, DataRegistry, Rng — EventBus, Log e a FSM de estados já existem desde a F0.1), `scripts/defs/` (EntityDef, UnitDef, BuildingDef, GameRules — mínimos), `scripts/world/` (World, MapGrid, SpatialGrid, EntityRegistry, PlayerState), `scripts/commands/` (Command, CommandQueue, CommandProcessor), `scripts/persistence/` (SaveSerializer mínimo). O lint de dependências já existe desde a F0.1.
 - **Aceitação:** World avança ticks headless de forma reprodutível (hash de estado igual com a mesma semente) · DataRegistry carrega e valida defs · round-trip de gravação de um World vazio + 10 entidades · lint de dependências ativo no CI · cobertura de testes unitários do núcleo ≥ 80% das funções públicas.
 
 ## 4. M2 — MVP (detalhe)
@@ -123,6 +127,7 @@ graph LR
 | R-08 | Retrofit da gravação | Baixa (mitigado) | Alto | Contrato `to_dict/from_dict` desde F0.3 + round-trip em CI | Estado novo sem teste de gravação |
 | R-09 | Propriedade intelectual (semelhança com jogos de referência) | Média | Muito alto | Regras de originalidade, checklist por fase, revisão de nomes/ícones | Qualquer asset/nome sinalizado |
 | R-10 | Rigor histórico / sensibilidade cultural | Média | Médio | HISTORICAL_REFERENCE + revisão por leitor com formação em história | Antes do Beta |
-| R-11 | Ambiente de desenvolvimento sem Godot (T-07) | Certa (hoje) | Alto | Permitir host de downloads ou CI com Godot headless | Antes de F0.1 |
+| R-11 | Ambiente de desenvolvimento sem Godot (T-07) | **Fechado (F0.1)** | — | Godot 4.7.2 + templates instalados a partir das *releases* oficiais | — |
 | R-12 | Atualizações do Godot quebram o projeto | Baixa | Médio | Versão fixada (ADR-010); upgrades como fase própria | Nova versão com funcionalidade necessária |
-| R-13 | Projeto alojado dentro do repositório `claude-mem` | Certa (hoje) | Médio | Mover para repositório dedicado antes de F0.1 | Antes de F0.1 |
+| R-13 | Projeto alojado dentro do repositório `claude-mem` | Certa (hoje) | Médio | Mover para repositório dedicado; até lá o CI (`.github/workflows/ci.yml`) e `.claude/rules/` não ficam ativos na raiz | Antes de F0.2 |
+| R-14 | `.exe` Windows não executado em Windows real (Wine do contentor falha) | Média | Médio | PCK embebido validado com `--main-pack`; job `windows-smoke` no CI; teste manual pelo utilizador | Antes de fechar M1 |

@@ -25,11 +25,19 @@ Estado: proposta · Framework: GUT (ADR-007) · Pastas: `tests/`
 | Playtest | manual | Sessões guiadas com guião e questionário | Fim de milestone | — |
 
 ## 3. Verificação da consola do Godot (obrigatória)
-`tests/tools/check_console.sh`:
-1. `godot --headless --path . --import` (importação; falha se houver erros de parse/import).
-2. `godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit` (suite).
-3. Arranque *smoke*: `godot --headless --path . --scene res://scenes/debug/smoke_match.tscn --quit-after <N frames>` — partida IA vs IA curta.
-4. Captura `stdout`/`stderr` e **falha se encontrar** `ERROR`, `SCRIPT ERROR`, `WARNING`, `Leaked instance`, `ObjectDB instances leaked`.
+`tests/tools/check_console.sh` (implementado na F0.1; `GODOT_BIN` permite outro binário):
+1. **import** — `godot --headless --path . --import`.
+2. **lint** — `godot --headless --path . -s res://tests/tools/lint_deps.gd` (grafo de dependências, pureza da simulação, ≤ 400 linhas).
+3. **tests** — `tests/tools/run_tests.sh` → `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`.
+   O script falha também se algum ficheiro de teste não carregar (o GUT apenas avisa e ignora esses ficheiros).
+4. **smoke** — `godot --headless --path . -- --smoke-test --settings=user://smoke_settings.cfg`: o `SmokeTest` conduz o jogo real
+   pelos botões e ações de input (menu → opções → nova partida → pausa → suspender/continuar → vitória → reiniciar → rendição → menu)
+   e sai com 0/1 (2 = *timeout*). A partir de F0.3/MVP passa a incluir uma partida IA vs IA curta.
+5. Cada passo falha se o código de saída ≠ 0 ou se a saída contiver `ERROR:`/`WARNING:` do motor, `SCRIPT ERROR`, `Parse Error`,
+   linhas `[WARN]`/`[ERROR]` do `Log`, `GUT ERROR/WARNING` ou `leaked`.
+
+Builds: `tools/export.sh [windows|linux|all] [--release]` exporta para `builds/` e corre o smoke em cada build
+(Windows: PCK embebido via `--main-pack`; o `.exe` em si com `WINE_SMOKE=1` ou no job `windows-smoke` do CI).
 Avisos do GDScript relevantes (tipagem não segura, variáveis não usadas, *shadowing*) configurados como **erro** no `project.godot`.
 
 ## 4. Convenções
@@ -39,14 +47,15 @@ Avisos do GDScript relevantes (tipagem não segura, variáveis não usadas, *sha
 - Sem `await` de tempo real em testes de simulação; avança-se `World.tick()` manualmente.
 - Cada bug corrigido ganha um teste de regressão.
 
-## 5. Integração contínua (proposta)
+## 5. Integração contínua (`.github/workflows/ci.yml`, criado na F0.1)
 GitHub Actions:
 - **Job `test` (Linux):** Godot headless fixado (versão do ADR-010) + export templates em cache → estático, dados, unitário, integração, cenário, gravação, consola.
 - **Job `export` (Windows, por tag/milestone):** export Windows + arranque *smoke* no runner Windows.
 - **Job noturno:** soak IA + benchmarks; resultados guardados como artefactos CSV (tendência de desempenho ao longo do tempo).
 
-> Restrição atual (T-07): o ambiente cloud desta sessão não tem Godot e bloqueia downloads do GitHub. Antes da Fase 0 é necessário
-> permitir o acesso de rede ao host de downloads do Godot **ou** correr os testes apenas em CI.
+> Estado F0.1: os jobs `test` (Linux: gate de consola + exports) e `windows-smoke` (runner Windows executa o `.exe`) estão escritos,
+> mas o GitHub só lê workflows na raiz do repositório — ficam ativos quando o projeto tiver repositório próprio (R-13).
+> T-07 resolvido: o ambiente de desenvolvimento tem Godot 4.7.2 e corre tudo localmente.
 
 ## 6. Revisão técnica (gate de cada fase)
 Checklist obrigatória antes de declarar uma fase concluída (ver `.claude/rules/workflow-phases.md`):
