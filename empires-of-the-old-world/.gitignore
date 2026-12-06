@@ -1,0 +1,6 @@
+# Godot
+.godot/
+*.tmp
+# Exported builds and test output
+builds/*
+!builds/.gdignore
