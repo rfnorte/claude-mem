@@ -1,0 +1,150 @@
+class_name SmokeTest
+extends Node
+## End-to-end smoke test of the application shell, run inside the real game
+## (editor build or exported build): `<game> --headless -- --smoke-test`.
+##
+## Drives the menus through their actual buttons and input actions, checks the
+## game state after every step and quits with exit code 0 (pass), 1 (failed
+## checks) or 2 (timeout). Used by tests/tools/check_console.sh and to verify
+## exported Windows builds.
+
+const LOG_CATEGORY: StringName = &"smoke"
+const TIMEOUT_SECONDS: float = 60.0
+const STEP_FRAMES: int = 3
+
+var _root: GameRoot
+var _failures: PackedStringArray = []
+var _checks: int = 0
+var _finished: bool = false
+
+
+func _init(root: GameRoot) -> void:
+	_root = root
+	name = "SmokeTest"
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	get_tree().create_timer(TIMEOUT_SECONDS, true).timeout.connect(_on_timeout)
+	_run()
+
+
+func _run() -> void:
+	Log.info(LOG_CATEGORY, "smoke test started")
+	await _frames(STEP_FRAMES)
+	_expect_state(GameStateMachine.State.MAIN_MENU, "boot enters main menu")
+	_expect(_root.get_main_menu().visible, "main menu visible")
+	_expect(_root.get_main_menu().continue_button.disabled, "continue disabled without a suspended match")
+
+	await _press(_root.get_main_menu().options_button)
+	_expect(_root.get_options_menu().visible, "options open from main menu")
+	await _press(_root.get_options_menu().back_button)
+	_expect(not _root.get_options_menu().visible, "options closed")
+
+	await _press(_root.get_main_menu().new_game_button)
+	_expect_state(GameStateMachine.State.IN_MATCH, "new game starts a match")
+	_expect(GameManager.get_session() != null, "session created")
+	await _frames(10)
+	_expect(GameManager.get_session().elapsed_seconds > 0.0, "game time advances while playing")
+
+	await _send_action(&"pause_menu")
+	_expect_state(GameStateMachine.State.PAUSED, "Esc pauses the match")
+	_expect(get_tree().paused, "scene tree paused")
+	var elapsed_at_pause: float = GameManager.get_session().elapsed_seconds
+	await _frames(10)
+	_expect(is_equal_approx(GameManager.get_session().elapsed_seconds, elapsed_at_pause), "game time frozen while paused")
+	await _press(_root.get_pause_menu().options_button)
+	_expect(_root.get_options_menu().visible, "options open from pause menu")
+	await _press(_root.get_options_menu().back_button)
+	await _press(_root.get_pause_menu().resume_button)
+	_expect_state(GameStateMachine.State.IN_MATCH, "resume returns to the match")
+	_expect(not get_tree().paused, "scene tree resumed")
+
+	await _send_action(&"pause_menu")
+	await _press(_root.get_pause_menu().main_menu_button)
+	_expect_state(GameStateMachine.State.MAIN_MENU, "pause menu returns to main menu")
+	_expect(not _root.get_main_menu().continue_button.disabled, "continue enabled for the suspended match")
+	var suspended: GameSession = GameManager.get_session()
+	await _press(_root.get_main_menu().continue_button)
+	_expect_state(GameStateMachine.State.IN_MATCH, "continue resumes the match")
+	_expect(GameManager.get_session() == suspended, "same session instance resumed")
+
+	await _press(GameManager.get_session().get_hud().victory_button)
+	_expect_state(GameStateMachine.State.GAME_OVER, "victory ends the match")
+	_expect(_root.get_game_over_screen().visible, "game over screen visible")
+	_expect(_root.get_game_over_screen().get_outcome() == MatchOutcome.Value.VICTORY, "outcome is victory")
+	await _press(_root.get_game_over_screen().restart_button)
+	_expect_state(GameStateMachine.State.IN_MATCH, "restart starts a new match")
+	_expect(GameManager.get_session() != suspended, "restart creates a new session")
+
+	await _send_action(&"pause_menu")
+	await _press(_root.get_pause_menu().surrender_button)
+	_expect_state(GameStateMachine.State.GAME_OVER, "surrender ends the match")
+	_expect(_root.get_game_over_screen().get_outcome() == MatchOutcome.Value.SURRENDER, "outcome is surrender")
+	await _press(_root.get_game_over_screen().main_menu_button)
+	_expect_state(GameStateMachine.State.MAIN_MENU, "game over returns to main menu")
+	_expect(GameManager.get_session() == null, "finished session discarded")
+	_expect(_root.get_main_menu().continue_button.disabled, "continue disabled after the match ended")
+
+	_finish()
+
+
+func _finish() -> void:
+	if _finished:
+		return
+	_finished = true
+	var stats: Dictionary = Log.get_stats()
+	if _failures.is_empty():
+		Log.info(LOG_CATEGORY, "SMOKE TEST PASSED (%d checks; engine errors %d)" % [_checks, stats["engine_errors"]])
+		GameManager.request_quit(0)
+	else:
+		Log.error(LOG_CATEGORY, "SMOKE TEST FAILED (%d of %d checks): %s" % [_failures.size(), _checks, "; ".join(_failures)])
+		GameManager.request_quit(1)
+
+
+func _on_timeout() -> void:
+	if _finished:
+		return
+	_finished = true
+	Log.error(LOG_CATEGORY, "SMOKE TEST TIMEOUT after %.0f s (state %s)" % [TIMEOUT_SECONDS, GameManager.get_state_name()])
+	GameManager.request_quit(2)
+
+
+func _expect(condition: bool, description: String) -> void:
+	_checks += 1
+	if condition:
+		Log.debug(LOG_CATEGORY, "ok: %s" % description)
+	else:
+		_failures.append(description)
+		Log.error(LOG_CATEGORY, "check failed: %s" % description)
+
+
+func _expect_state(expected: GameStateMachine.State, description: String) -> void:
+	_expect(GameManager.get_state() == expected, "%s (expected %s, got %s)" % [
+		description, GameStateMachine.state_name(expected), GameManager.get_state_name()])
+
+
+func _press(button: BaseButton) -> void:
+	if button.disabled:
+		_expect(false, "button %s is enabled" % button.name)
+	else:
+		button.pressed.emit()
+	await _frames(STEP_FRAMES)
+
+
+func _send_action(action: StringName) -> void:
+	var event: InputEventAction = InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	Input.parse_input_event(event)
+	await _frames(STEP_FRAMES)
+	var release: InputEventAction = InputEventAction.new()
+	release.action = action
+	release.pressed = false
+	Input.parse_input_event(release)
+	await _frames(1)
+
+
+func _frames(count: int) -> void:
+	for _i: int in count:
+		await get_tree().process_frame

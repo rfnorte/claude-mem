@@ -1,0 +1,132 @@
+class_name GameRoot
+extends Node
+## Main scene script: boot sequence and screen routing.
+##
+## Boot: logs the diagnostic report, registers the session container with the
+## GameManager, wires UI screens to the GameManager/Settings API and enters the
+## main menu. Afterwards it only reacts to EventBus notifications to show the
+## screen that matches the current game state.
+## `-- --smoke-test` attaches SmokeTest, which drives the whole flow and quits.
+
+const LOG_CATEGORY: StringName = &"boot"
+const SMOKE_TEST_ARG: String = "--smoke-test"
+
+@onready var _session_container: Node2D = %SessionContainer
+@onready var _main_menu: MainMenu = %MainMenu
+@onready var _game_over_screen: GameOverScreen = %GameOverScreen
+@onready var _pause_menu: PauseMenu = %PauseMenu
+@onready var _options_menu: OptionsMenu = %OptionsMenu
+@onready var _diagnostics: DiagnosticsOverlay = %DiagnosticsOverlay
+
+
+func _ready() -> void:
+	Log.info(LOG_CATEGORY, "Empires of the Old World v%s starting" % str(ProjectSettings.get_setting("application/config/version")))
+	for line: String in Diagnostics.format_report(Diagnostics.build_report()):
+		Log.info(&"diagnostics", line)
+	_wire_screens()
+	EventBus.game_state_changed.connect(_on_game_state_changed)
+	EventBus.settings_applied.connect(refresh_ui_scale)
+	EventBus.match_started.connect(_on_match_started)
+	get_viewport().size_changed.connect(refresh_ui_scale)
+	GameManager.register_session_container(_session_container)
+	_diagnostics.visible = Settings.data.get_show_diagnostics()
+	_options_menu.hide()
+	refresh_ui_scale()
+	_show_screen_for(GameManager.get_state())
+	if not GameManager.boot_completed():
+		Log.error(LOG_CATEGORY, "boot could not enter the main menu (state %s)" % GameManager.get_state_name())
+	if OS.get_cmdline_user_args().has(SMOKE_TEST_ARG):
+		add_child(SmokeTest.new(self))
+
+
+func _exit_tree() -> void:
+	GameManager.unregister_session_container(_session_container)
+
+
+# --- Accessors (used by SmokeTest and integration tests) -----------------------------------
+
+func get_main_menu() -> MainMenu:
+	return _main_menu
+
+
+func get_pause_menu() -> PauseMenu:
+	return _pause_menu
+
+
+func get_game_over_screen() -> GameOverScreen:
+	return _game_over_screen
+
+
+func get_options_menu() -> OptionsMenu:
+	return _options_menu
+
+
+func get_diagnostics_overlay() -> DiagnosticsOverlay:
+	return _diagnostics
+
+
+## Pushes the effective UI scale to every UIRoot (menus, overlays, match HUD).
+func refresh_ui_scale() -> void:
+	var viewport_height: int = int(get_viewport().get_visible_rect().size.y)
+	var ui_scale: float = DisplayMath.effective_ui_scale(Settings.data.get_ui_scale(), viewport_height)
+	get_tree().call_group(UIRoot.GROUP, &"set_ui_scale", ui_scale)
+	EventBus.ui_scale_changed.emit(ui_scale)
+
+
+# --- Wiring -------------------------------------------------------------------------------
+
+func _wire_screens() -> void:
+	_main_menu.new_game_requested.connect(GameManager.start_new_match)
+	_main_menu.continue_requested.connect(GameManager.continue_match)
+	_main_menu.options_requested.connect(_open_options)
+	_main_menu.quit_requested.connect(GameManager.request_quit)
+	_pause_menu.resume_requested.connect(GameManager.resume_match)
+	_pause_menu.options_requested.connect(_open_options)
+	_pause_menu.main_menu_requested.connect(GameManager.return_to_main_menu)
+	_pause_menu.surrender_requested.connect(GameManager.surrender)
+	_game_over_screen.restart_requested.connect(GameManager.restart_match)
+	_game_over_screen.main_menu_requested.connect(GameManager.return_to_main_menu)
+	_options_menu.applied.connect(_on_options_applied)
+	_options_menu.closed.connect(_on_options_closed)
+
+
+func _open_options() -> void:
+	_options_menu.open(Settings.data)
+
+
+func _on_options_applied(new_settings: SettingsData) -> void:
+	Settings.commit(new_settings)
+	_diagnostics.visible = Settings.data.get_show_diagnostics()
+
+
+func _on_options_closed() -> void:
+	_focus_current_screen()
+
+
+func _on_match_started(_is_new_match: bool) -> void:
+	refresh_ui_scale()
+
+
+func _on_game_state_changed(_previous: GameStateMachine.State, current: GameStateMachine.State) -> void:
+	_options_menu.close()
+	_show_screen_for(current)
+
+
+func _show_screen_for(state: GameStateMachine.State) -> void:
+	_main_menu.visible = state == GameStateMachine.State.MAIN_MENU
+	_pause_menu.visible = state == GameStateMachine.State.PAUSED
+	_game_over_screen.visible = state == GameStateMachine.State.GAME_OVER
+	if state == GameStateMachine.State.MAIN_MENU:
+		_main_menu.set_continue_available(GameManager.can_continue())
+	elif state == GameStateMachine.State.GAME_OVER:
+		_game_over_screen.show_outcome(GameManager.get_last_outcome())
+	_focus_current_screen()
+
+
+func _focus_current_screen() -> void:
+	if _main_menu.visible:
+		_main_menu.focus_default_button()
+	elif _pause_menu.visible:
+		_pause_menu.focus_default_button()
+	elif _game_over_screen.visible:
+		_game_over_screen.focus_default_button()

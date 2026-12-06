@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/scripts/placeholder_match_hud.gd" id="1_script"]
+
+[node name="PlaceholderMatchHud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="TopBar" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 44.0
+grow_horizontal = 2
+
+[node name="Row" type="HBoxContainer" parent="TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="TitleLabel" type="Label" parent="TopBar/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "MATCH_PLACEHOLDER_TITLE"
+
+[node name="ElapsedLabel" type="Label" parent="TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+text = "00:00"
+
+[node name="HintLabel" type="Label" parent="TopBar/Row"]
+modulate = Color(1, 1, 1, 0.6)
+layout_mode = 2
+text = "MATCH_PAUSE_HINT"
+
+[node name="DebugPanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = -120.0
+offset_right = 356.0
+offset_bottom = -16.0
+grow_vertical = 0
+
+[node name="Buttons" type="VBoxContainer" parent="DebugPanel"]
+layout_mode = 2
+
+[node name="VictoryButton" type="Button" parent="DebugPanel/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+text = "DEBUG_FORCE_VICTORY"
+
+[node name="DefeatButton" type="Button" parent="DebugPanel/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 40)
+layout_mode = 2
+text = "DEBUG_FORCE_DEFEAT"
+

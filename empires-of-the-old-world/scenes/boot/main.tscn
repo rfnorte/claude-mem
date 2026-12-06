@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/app/game_root.gd" id="1_root"]
+[ext_resource type="Script" path="res://ui/scripts/ui_root.gd" id="2_ui_root"]
+[ext_resource type="PackedScene" path="res://ui/scenes/main_menu.tscn" id="3_main_menu"]
+[ext_resource type="PackedScene" path="res://ui/scenes/game_over_screen.tscn" id="4_game_over"]
+[ext_resource type="PackedScene" path="res://ui/scenes/pause_menu.tscn" id="5_pause"]
+[ext_resource type="PackedScene" path="res://ui/scenes/options_menu.tscn" id="6_options"]
+[ext_resource type="PackedScene" path="res://ui/scenes/diagnostics_overlay.tscn" id="7_diagnostics"]
+
+[node name="Main" type="Node"]
+process_mode = 3
+script = ExtResource("1_root")
+
+[node name="SessionContainer" type="Node2D" parent="."]
+unique_name_in_owner = true
+process_mode = 1
+
+[node name="ScreenLayer" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="UIRoot" type="Control" parent="ScreenLayer"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("2_ui_root")
+
+[node name="MainMenu" parent="ScreenLayer/UIRoot" instance=ExtResource("3_main_menu")]
+unique_name_in_owner = true
+layout_mode = 1
+
+[node name="GameOverScreen" parent="ScreenLayer/UIRoot" instance=ExtResource("4_game_over")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="OverlayLayer" type="CanvasLayer" parent="."]
+layer = 20
+
+[node name="UIRoot" type="Control" parent="OverlayLayer"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("2_ui_root")
+
+[node name="PauseMenu" parent="OverlayLayer/UIRoot" instance=ExtResource("5_pause")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="OptionsMenu" parent="OverlayLayer/UIRoot" instance=ExtResource("6_options")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="DiagnosticsLayer" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="UIRoot" type="Control" parent="DiagnosticsLayer"]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("2_ui_root")
+
+[node name="DiagnosticsOverlay" parent="DiagnosticsLayer/UIRoot" instance=ExtResource("7_diagnostics")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
