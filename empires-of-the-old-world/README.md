@@ -1,0 +1,32 @@
+# Empires of the Old World
+
+RTS isométrico em pixel art 16-bit para Windows, desenvolvido em **Godot 4.x + GDScript tipado**.
+Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina, Viking, Mongol e Chinesa.
+
+> **Estado:** M0 — Pré-produção. Documentação em revisão; **nenhum código de jogo implementado**.
+> A implementação só começa após aprovação explícita.
+
+## Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [docs/GDD.md](docs/GDD.md) | Game Design Document: visão, modos, economia, unidades, civilizações, UI, decisões em aberto |
+| [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) | Viabilidade, camadas, estrutura de pastas, módulos, dados, gravação, desempenho, ADRs |
+| [docs/systems/ISOMETRIC.md](docs/systems/ISOMETRIC.md) | Estratégia isométrica: coordenadas, ordenação, picking, spikes |
+| [docs/systems/NAVIGATION.md](docs/systems/NAVIGATION.md) | Pathfinding A*, regiões, steering, formações |
+| [docs/systems/COMBAT.md](docs/systems/COMBAT.md) | Modelo de dano, ciclo de ataque, projéteis |
+| [docs/systems/ECONOMY.md](docs/systems/ECONOMY.md) | Recolha, depósitos, mercado, população, construção |
+| [docs/systems/AI.md](docs/systems/AI.md) | Arquitetura e dificuldades da IA |
+| [docs/systems/CAMPAIGN.md](docs/systems/CAMPAIGN.md) | Missões, triggers, narrativa, progressão |
+| [docs/TESTING_STRATEGY.md](docs/TESTING_STRATEGY.md) | Pirâmide de testes, consola, CI, gate de revisão |
+| [docs/ART_GUIDELINES.md](docs/ART_GUIDELINES.md) | Especificações visuais, paleta, animação, inventário, pipeline |
+| [docs/GAME_BALANCE.md](docs/GAME_BALANCE.md) | Valores v0, fórmulas, counters, KPIs |
+| [docs/HISTORICAL_REFERENCE.md](docs/HISTORICAL_REFERENCE.md) | Base histórica, campanhas propostas, fontes, glossário |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones M0–M7, fases do MVP, critérios de aceitação, riscos |
+| [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) | Registo de fases e decisões |
+| [CLAUDE.md](CLAUDE.md) · [.claude/rules/](.claude/rules/) | Instruções e regras para desenvolvimento com Claude Code |
+
+## Nota sobre a localização do projeto
+O projeto está temporariamente numa subpasta do repositório `claude-mem` (único repositório disponível na sessão).
+**Recomendação:** mover para um repositório dedicado antes da F0.1. Só aí `CLAUDE.md` e `.claude/rules/` funcionam
+plenamente como configuração da raiz do projeto.

@@ -1,0 +1,401 @@
+# Arquitetura Técnica — Empires of the Old World
+
+| Campo | Valor |
+|---|---|
+| Versão | 0.2 — proposta para revisão |
+| Motor | Godot 4.x estável (mínimo 4.4; versão exata fixada na Fase 0.1 e registada em §14) |
+| Linguagem | GDScript **tipado** (avisos de tipagem tratados como erros) |
+| Alvo | Windows 10/11 x64 |
+
+Planos detalhados por sistema: [ISOMETRIC](systems/ISOMETRIC.md) · [NAVIGATION](systems/NAVIGATION.md) ·
+[COMBAT](systems/COMBAT.md) · [ECONOMY](systems/ECONOMY.md) · [AI](systems/AI.md) · [CAMPAIGN](systems/CAMPAIGN.md) ·
+Testes: [TESTING_STRATEGY](TESTING_STRATEGY.md).
+
+---
+
+## 1. Viabilidade técnica em Godot 4
+
+| Requisito | Suporte em Godot 4 | Avaliação |
+|---|---|---|
+| Mapa isométrico em tiles | `TileMapLayer` com `TileSet.tile_shape = ISOMETRIC`, terrenos/autotiling | ✅ Nativo |
+| Ordenação de profundidade | `y_sort_enabled` em `Node2D`, `z_index` | ⚠️ Nativo para unidades; **edifícios multi-célula exigem técnica própria** (ver ISOMETRIC.md §5) |
+| Pathfinding A* em grelha | `AStarGrid2D` (implementado em C++) | ✅ Rápido; atualização dinâmica de células sólidas |
+| Dados configuráveis | `Resource` personalizados (`class_name`, `@export`), ficheiros `.tres` em texto | ✅ Ideal (editáveis no inspetor, comparáveis em Git) |
+| Eventos | Sinais tipados, autoload EventBus | ✅ |
+| Lógica independente do rendering | Acumulador de tempo fixo + interpolação | ✅ (implementação própria, simples) |
+| Gravações | `FileAccess` (com compressão), `JSON`, `var_to_bytes` | ✅ |
+| Testes automatizados | GUT / gdUnit4, execução `--headless` | ✅ |
+| Exportação Windows | Export templates oficiais | ✅ (pode ser feita a partir de Linux em CI) |
+| **Centenas de unidades** | Sem framework RTS; GDScript ~10–50× mais lento que C++ | ⚠️ **Principal risco**. Viável com sistemas centralizados, *spatial hashing*, ticks escalonados e uso de APIs C++ do motor. Plano de escape: GDExtension (C++) para os 1–2 hot paths medidos |
+
+**Conclusão:** viável. O risco não está no motor, está em (1) desempenho do GDScript com centenas de agentes,
+(2) ordenação isométrica de edifícios grandes e (3) custo de produção de arte isométrica em 8 direções.
+Os três são atacados com *spikes* técnicos na Fase 0 **antes** de construir sistemas (ROADMAP.md M1).
+
+---
+
+## 2. Princípios arquiteturais
+
+1. **Simulação pura, apresentação separada.** O estado do jogo vive em objetos `RefCounted` sem `Node`. As cenas (`.tscn`) apenas *mostram* esse estado. Permite testes headless, gravação trivial, IA sem rendering e substituição da arte sem tocar na lógica.
+2. **Tudo o que muda o mundo é um Comando.** Jogador, IA e campanha emitem `Command`s validados pelo mesmo `CommandProcessor`. Sem atalhos para a IA.
+3. **Dados, não código, definem conteúdo.** Unidades, edifícios, tecnologias, civilizações, eras, perfis de IA, missões e formações são `Resource`s. Adicionar uma civilização = adicionar ficheiros `.tres` + arte.
+4. **Tempo fixo.** A simulação avança em *ticks* de duração fixa (20 Hz por defeito), independentes do FPS.
+5. **Dependências num só sentido.** Camadas inferiores nunca conhecem as superiores. Verificado automaticamente (§5.3).
+6. **Medir antes de otimizar; não assumir escala sem benchmark.** Orçamentos de desempenho com testes (§12).
+7. **Ficheiros pequenos e coesos.** Limite indicativo de 300 linhas por script; >400 exige justificação na revisão.
+8. **Reprodutibilidade.** RNG com semente por partida, iteração ordenada por ID, sem `randf()` global na simulação.
+
+---
+
+## 3. Visão em camadas
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ L5  UI (HUD, menus, painéis)            ── lê estado, emite comandos   │
+├──────────────────────────────────────────────────────────────────────┤
+│ L4  Apresentação (vistas iso, câmara, seleção, input, VFX, áudio)     │
+├──────────────────────────────────────────────────────────────────────┤
+│ L3  Controladores (AI, Campaign)        ── só via Comandos/Consultas  │
+├──────────────────────────────────────────────────────────────────────┤
+│ L2  Sistemas de simulação (Navigation, Formations, Economy,          │
+│     Construction, Units, Combat, Technology, Civilizations, Vision)  │
+├──────────────────────────────────────────────────────────────────────┤
+│ L1  World (estado: entidades, componentes, grelhas, jogadores)        │
+│     Commands (definições + processador)  ·  Persistence (Save)       │
+├──────────────────────────────────────────────────────────────────────┤
+│ L0  Game Core (relógio, RNG, EventBus, DataRegistry, Log, Settings)   │
+│     Defs (classes Resource de dados)                                  │
+└──────────────────────────────────────────────────────────────────────┘
+        Godot Engine (TileMapLayer, AStarGrid2D, Rendering, Audio, Input)
+```
+
+Fluxo de um frame:
+```
+Input ─► SelectionController ─► Command ─► CommandQueue
+                                              │ (aplicado no próximo tick)
+SimClock (acumulador) ─► N × World.tick():   ▼
+    CommandProcessor → Technology → Production/Construction → Economy
+    → Navigation(pedidos) → Movement/Formations → Combat → Vision → Victory
+    → flush de eventos de simulação ─► EventBus
+Render: Views interpolam posições (alpha = acumulador/tick) ─► UI atualiza por eventos
+```
+
+---
+
+## 4. Estrutura de pastas
+
+A raiz do repositório **é** a raiz do projeto Godot (`res://`). Pastas sem conteúdo de jogo têm `.gdignore`.
+
+```
+empires-of-the-old-world/
+├── project.godot
+├── CLAUDE.md                     # instruções para Claude Code
+├── CREDITS.md                    # licenças de assets de terceiros (criado na Fase 0)
+├── .claude/rules/                # regras especializadas (ver CLAUDE.md)
+├── docs/            (.gdignore)  # documentação (este ficheiro, GDD, …)
+│   └── systems/                  # planos detalhados por sistema
+├── art_source/      (.gdignore)  # ficheiros fonte: .aseprite, .blend, paletas, concept art
+├── addons/                       # plugins (gut, importador aseprite) — versões fixadas
+├── assets/
+│   ├── sprites/
+│   │   ├── units/{common,byzantine,viking,mongol,chinese}/
+│   │   ├── buildings/{common,byzantine,viking,mongol,chinese}/
+│   │   ├── resources/  terrain/  effects/  projectiles/  portraits/  icons/
+│   ├── tilesets/                 # TileSet .tres isométricos
+│   ├── palettes/                 # paleta mestra + rampas de cor de equipa (PNG)
+│   ├── shaders/                  # team_color, outline_highlight, fog
+│   ├── fonts/
+│   └── placeholders/             # placeholders gerados por ferramenta (nunca em release)
+├── audio/
+│   ├── sfx/{units,combat,economy,ui,ambience}/
+│   ├── music/
+│   ├── voice/                    # (reservado — D-09)
+│   └── default_bus_layout.tres
+├── data/                         # CONTEÚDO de jogo (.tres) — sem lógica
+│   ├── units/  buildings/  resources/  technologies/  ages/
+│   ├── civilizations/{byzantine,viking,mongol,chinese}/
+│   ├── formations/  ai_profiles/  build_orders/
+│   ├── maps/{templates,handmade}/
+│   ├── campaigns/{prologue,byzantine,viking,mongol,chinese}/
+│   ├── codex/
+│   └── balance/                  # constantes globais (GameRules.tres)
+├── localization/                 # CSV → .translation (pt_PT, en)
+├── scenes/
+│   ├── boot/  main_menu/  skirmish_setup/  campaign_map/  loading/
+│   ├── game/                     # game_session.tscn, world_view.tscn
+│   ├── entities/                 # unit_view.tscn, building_view.tscn, resource_view.tscn, projectile_view.tscn
+│   ├── map/  effects/
+│   └── debug/                    # overlays (grelha, paths, regiões, profiler)
+├── scripts/
+│   ├── core/                     # GAME CORE: autoloads e serviços base
+│   ├── defs/                     # classes Resource (UnitDef, BuildingDef, …)
+│   ├── world/                    # WORLD: World, MapGrid, SpatialGrid, EntityRegistry, PlayerState
+│   ├── commands/                 # Command + CommandProcessor + registo de handlers
+│   ├── units/                    # UNITS: Entity, componentes, máquina de estados de comportamento
+│   ├── navigation/               # NAVIGATION: Pathfinder, PathRequestQueue, RegionMap, Steering
+│   ├── formations/               # FORMATIONS
+│   ├── economy/                  # ECONOMY
+│   ├── construction/             # CONSTRUCTION
+│   ├── combat/                   # COMBAT
+│   ├── technology/               # TECHNOLOGY: ModifierStack, TechSystem, AgeSystem
+│   ├── civilizations/            # CIVILIZATIONS: aplicação de CivilizationDef
+│   ├── vision/                   # nevoeiro de guerra (Vertical Slice)
+│   ├── victory/                  # condições de vitória
+│   ├── ai/                       # AI
+│   ├── campaign/                 # CAMPAIGN: MissionRunner, triggers, objetivos, diálogos
+│   ├── persistence/              # SAVE SYSTEM
+│   ├── presentation/             # IsoMath, vistas, câmara, VFX/áudio bridges
+│   ├── selection/                # SELECTION (input → seleção → comandos)
+│   └── tools/                    # scripts de ferramentas (validação de dados, export de balanceamento)
+├── ui/
+│   ├── scenes/   scripts/   themes/   icons/
+└── tests/
+    ├── unit/  integration/  scenario/  ai_soak/  performance/  save_compat/
+    ├── fixtures/                 # mapas e gravações de teste
+    └── tools/                    # run_tests.sh, check_console.sh, lint_deps.gd
+```
+
+**Trade-off assumido:** o brief pede separação por tipo (scenes/scripts/data/…). A convenção Godot recomenda cena+script juntos.
+Optámos pela separação por tipo **com subpastas espelhadas por módulo** (ex.: `scenes/entities/unit_view.tscn` ↔
+`scripts/presentation/views/unit_view.gd`). A UI é um módulo autocontido (`ui/`) por ser desenvolvida e testada de forma independente.
+
+---
+
+## 5. Módulos e responsabilidades
+
+### 5.1 Tabela de módulos
+
+| Módulo | Camada | Responsabilidade | Não faz |
+|---|---|---|---|
+| **Game Core** | L0 | `SimClock` (ticks fixos, pausa, velocidade), `EventBus`, `DataRegistry` (carrega/indexa defs por ID), `Rng` com semente, `Log`, `Settings`, `SessionManager` (transições de cena/modo) | Lógica de jogo |
+| **Defs** | L0 | Classes `Resource` tipadas (§6) + validação estrutural | Estado de partida |
+| **World** | L1 | Contentor do estado: entidades, componentes, `MapGrid` (terreno/ocupação), `SpatialGrid` (consultas espaciais), `PlayerState` (recursos, pop, era, techs) | Regras de jogo |
+| **Commands** | L1 | Definições de comandos serializáveis, fila, validação (dono, custo, requisitos), *dispatch* para handlers registados pelos módulos | Conhecer módulos concretos (inversão de dependência) |
+| **Units** | L2 | Entidade, componentes (Health, Mover, Attacker, Gatherer, Builder, Producer, Garrison…), FSM de comportamento por unidade (Idle, Move, Gather, Build, Attack, Garrisoned, Dead) | Pathfinding, cálculo de dano |
+| **Navigation** | L2 | `AStarGrid2D`, regiões conectadas, fila de pedidos com orçamento, seguimento de caminho, *steering* local, deteção de bloqueio | Decidir para onde ir |
+| **Formations** | L2 | Geração de *slots*, atribuição unidade→slot, sincronização de velocidade, orientação | Pathfinding (usa Navigation) |
+| **Economy** | L2 | Fontes de recursos, ciclo recolha/depósito, stock, população, Mercado, estatísticas económicas | UI |
+| **Construction** | L2 | Validação de colocação, fundações, progresso, reparação, muralhas (segmentos/portões), atualização de ocupação | Desenho do *ghost* (Apresentação) |
+| **Combat** | L2 | Aquisição de alvos, ciclo de ataque, `DamageCalculator`, projéteis, dano de área, guarnição ofensiva, morte | Animações |
+| **Technology** | L2 | Investigação, eras, `ModifierStack` (aplicação de modificadores a stats), desbloqueios | Bónus específicos de civilização em código |
+| **Civilizations** | L2 | Aplicar `CivilizationDef` no arranque: bónus (modificadores), árvore tecnológica (lacunas), unidades/edifícios únicos, mapeamento visual | Conter código por civilização |
+| **Vision** | L2 | Nevoeiro de guerra por jogador (grelha de visibilidade), consultas "é visível para P?" | Desenho do nevoeiro |
+| **Victory** | L2 | Avaliar condições de vitória/derrota por modo | — |
+| **AI** | L3 | Jogadores IA: estratégia, economia, construção, militar; apenas `Command`s + consultas filtradas por visão | Alterar estado diretamente |
+| **Campaign** | L3 | Executar `MissionDef`: objetivos, triggers, diálogos, heróis, progressão de perfil | Regras de combate/economia |
+| **Save System** | L1 (+L3) | Serializar/desserializar World + controladores, versão de esquema, migrações, autosave, perfis | Saber detalhes internos (cada componente serializa-se) |
+| **Selection** | L4 | *Picking* isométrico, caixa de seleção, grupos de controlo, resolução de ordem contextual → `Command` | Alterar o mundo |
+| **Presentation** | L4 | `IsoMath`, vistas de entidades (sprites, animação, interpolação), câmara, ordenação, VFX, ponte de áudio | Regras |
+| **UI** | L5 | HUD, painéis, menus, ecrãs de configuração, diálogos, Códex; lê estado e emite comandos | Lógica de jogo |
+
+### 5.2 Grafo de dependências permitidas
+
+```mermaid
+graph BT
+  core[Game Core] --> defs[Defs]
+  world[World] --> core
+  world --> defs
+  commands[Commands] --> world
+  persistence[Save System] --> world
+  units[Units] --> world
+  navigation[Navigation] --> world
+  technology[Technology] --> world
+  civilizations[Civilizations] --> technology
+  formations[Formations] --> navigation
+  formations --> units
+  economy[Economy] --> units
+  construction[Construction] --> units
+  construction --> navigation
+  combat[Combat] --> units
+  combat --> technology
+  vision[Vision] --> world
+  victory[Victory] --> world
+  ai[AI] --> commands
+  ai --> vision
+  campaign[Campaign] --> commands
+  campaign --> victory
+  presentation[Presentation] --> world
+  selection[Selection] --> commands
+  selection --> presentation
+  ui[UI] --> commands
+  ui --> presentation
+```
+(As setas apontam para a dependência. Módulos L2 registam handlers no `CommandProcessor`; o `CommandProcessor` não os importa.)
+
+### 5.3 Regras anti-dependência circular (verificadas automaticamente)
+- Um script em `scripts/<módulo>/` só pode referenciar (`preload`, `load`, `class_name` usado como tipo) módulos permitidos no grafo acima.
+- **Proibido em L0–L3:** `Node`, `get_tree()`, `Input`, `get_viewport()`, cenas, texturas. A simulação é *headless by design*.
+- Comunicação ascendente (L2 → L4/L5) **apenas por eventos** (`EventBus`).
+- Teste `tests/tools/lint_deps.gd` analisa os scripts e falha o CI se uma dependência proibida aparecer.
+
+---
+
+## 6. Modelo de dados (Resources)
+
+### 6.1 Princípios
+- Cada def tem um `id: StringName` único e estável (ex.: `&"unit.militia"`). Gravações e referências cruzadas usam IDs, **nunca caminhos de ficheiro**.
+- Defs são **imutáveis em jogo**. Valores efetivos = def base + `ModifierStack` do jogador.
+- Defs não contêm lógica (no máximo *getters* triviais).
+- `DataRegistry` carrega todas as defs de `res://data/` no arranque e valida referências (teste dedicado).
+
+### 6.2 Classes principais (esboço — sem implementação)
+
+| Classe | Campos principais |
+|---|---|
+| `EntityDef` (base) | `id`, `display_name_key`, `icon`, `tags: Array[StringName]`, `cost: ResourceAmounts`, `hp`, `armor_melee`, `armor_pierce`, `los`, `footprint: Vector2i`, `age_required`, `prerequisites` |
+| `UnitDef` | `speed`, `attack: AttackDef`, `pop_cost`, `train_time`, `trained_at`, `upgrades_to`, `gather_rates`, `carry_capacity`, `build_rate`, `view_scene` |
+| `BuildingDef` | `build_time`, `pop_provided`, `dropoff_types`, `trains: Array[UnitDef]`, `researches: Array[TechDef]`, `garrison_capacity`, `blocks_movement`, `era_visuals` |
+| `AttackDef` | `damage_melee`, `damage_pierce`, `bonuses: Array[BonusDamage]`, `range_min`, `range_max`, `cooldown`, `impact_time`, `projectile: ProjectileDef`, `area_radius`, `friendly_fire` |
+| `ResourceNodeDef` | `resource_type`, `amount`, `max_gatherers`, `blocks_movement`, `regrows` |
+| `TechDef` | `cost`, `research_time`, `researched_at`, `modifiers: Array[ModifierDef]`, `unlocks`, `age_required` |
+| `AgeDef` | `index`, `name_key`, `cost`, `research_time`, `required_buildings_count` |
+| `ModifierDef` | `target_tags`/`target_ids`, `stat`, `op` (`add`, `mul`, `set`), `value` |
+| `CivilizationDef` | `bonuses: Array[ModifierDef]`, `unique_units`, `unique_buildings`, `unique_techs`, `disabled_techs`, `disabled_units`, `architecture_set`, `palette`, `start_overrides` |
+| `FormationDef` | `type`, `spacing`, `row_width_rule`, `class_order` |
+| `AIProfileDef` | parâmetros de dificuldade (ver AI.md §6) |
+| `BuildOrderDef` | passos ordenados (treinar/construir/investigar/alocar) |
+| `MapTemplateDef` | tamanho, regras do gerador, distribuição de recursos, terreno |
+| `CampaignDef` / `MissionDef` / `ObjectiveDef` / `TriggerDef` / `DialogueDef` / `CharacterDef` | ver CAMPAIGN.md |
+| `GameRules` | constantes globais (tick rate, capacidades base, multiplicadores de construção, taxas do mercado) |
+
+### 6.3 Sistema de modificadores (base de tecnologias e civilizações)
+- Cada jogador tem um `ModifierStack`. Bónus de civilização entram no arranque; tecnologias quando concluídas.
+- Consulta: `stats.get(player, unit_def, &"speed")` → valor base × multiplicadores + aditivos (ordem fixa: `set` → `add` → `mul`).
+- Valores derivados são **cacheados por (jogador, def)** e invalidados quando o stack muda (evita recálculo por tick).
+- Bónus que não são stats (ex.: *Saque* viking, auras) são **efeitos parametrizados** de um catálogo fechado (`EffectDef` com tipo enumerado), implementados uma vez no módulo competente — não código por civilização.
+
+---
+
+## 7. Modelo de entidades e simulação
+
+### 7.1 Entidades
+- `Entity` (`RefCounted`): `id: int` (sequencial, nunca reutilizado na partida), `def`, `owner`, `cell`/`position` (coordenadas lógicas cartesianas — ver ISOMETRIC.md §2), e componentes opcionais.
+- Componentes são objetos de dados com `to_dict()/from_dict()`. Sistemas iteram listas de componentes registadas no `World` (não há `_process` por entidade).
+- Referências entre entidades são **por ID**, resolvidas via `World.get_entity(id)` (que pode devolver `null` se morreu).
+
+### 7.2 Relógio de simulação
+- `SimClock`: acumulador em `_process(delta)`; executa `World.tick()` enquanto `acc ≥ TICK` (máx. 4 ticks por frame para evitar *spiral of death*).
+- `TICK = 1/20 s` (configurável em `GameRules`). Velocidade de jogo altera ticks por segundo real.
+- Sistemas caros correm escalonados: aquisição de alvos 5 Hz em *buckets* por ID, IA 1–2 Hz, visão 5 Hz.
+- Vistas interpolam entre posição anterior e atual (`alpha = acc / TICK`) → movimento suave a 60+ FPS.
+
+### 7.3 Ordem do tick (fixa e documentada)
+1. Aplicar comandos da fila (ordem: jogador, IA por índice, campanha)
+2. Technology (concluir investigações) → 3. Production → 4. Construction → 5. Economy (recolha/depósito)
+6. Navigation (processar pedidos com orçamento) → 7. Movement + Formations + Steering → 8. Combat (ataques, projéteis, mortes)
+9. Vision → 10. Victory → 11. Campaign triggers → 12. Flush de eventos para o `EventBus`
+
+### 7.4 Eventos
+- **Dentro da simulação:** sistemas acumulam eventos numa fila do `World` (ex.: `EntityDied`, `ResourceDeposited`, `BuildingCompleted`); processados no passo 12 em ordem determinística. Evita reentrância.
+- **Para fora (L4/L5, áudio, estatísticas):** `EventBus` com sinais tipados, emitidos no flush.
+- Regra: sinais diretos entre nós de UI são permitidos *dentro* do módulo UI; entre módulos usa-se `EventBus`.
+
+---
+
+## 8. Selection (seleção)
+
+- Seleção é estado de **apresentação** (não é gravada; IDs validados quando entidades morrem via evento).
+- *Picking* por clique: candidatos via `SpatialGrid` numa vizinhança do ponto convertido para lógica; teste final em **espaço de ecrã** contra o retângulo de *hit* do sprite (unidades altas sobressaem da célula); desempate por profundidade (o que está à frente ganha).
+- Caixa: retângulo de ecrã → paralelogramo no espaço lógico → AABB de células → filtragem em espaço de ecrã pelo ponto dos pés.
+- Regras: unidades têm prioridade sobre edifícios; só entidades próprias em seleção múltipla; máx. 60 por seleção (configurável); duplo clique = mesmo tipo visível.
+- Resolução de ordem contextual (clique direito) por tabela: alvo recurso → `Gather`; fundação própria → `Build`; inimigo → `Attack`; chão → `Move`/`FormationMove`.
+
+---
+
+## 9. Formations
+
+Resumo (detalhe em NAVIGATION.md §7): `FormationDef` gera *slots* relativos ao destino e direção; atribuição gulosa
+unidade→slot por distância (custo O(n²) aceitável até 60 unidades por grupo); o grupo move-se à velocidade da unidade mais lenta;
+reformação no destino. Grupos são entidades lógicas leves (`GroupState`) gravadas com a partida.
+
+---
+
+## 10. Civilizations & Technology
+
+- Arranque de partida: `CivilizationApplier` aplica `CivilizationDef` ao `PlayerState` (modificadores, árvore filtrada, unidades únicas, conjunto arquitetónico).
+- `TechTree` por jogador = tecnologias globais − `disabled_techs` + `unique_techs`. UI lê a árvore resultante.
+- Teste de dados obrigatório: cada civilização tem os elementos mínimos do modelo de assimetria (GDD §8) e nenhuma referência quebrada.
+
+---
+
+## 11. Save System
+
+| Aspeto | Decisão |
+|---|---|
+| Formato | `Dictionary` → JSON → compressão (Zstd via `FileAccess.open_compressed`) |
+| Porquê JSON | Legível para debug, migrações simples, independente da serialização interna de Variants entre versões do Godot |
+| Conteúdo | `schema_version`, `game_version`, `created_at`, `mode`, `mission_id`, `tick`, `rng_state`, `rules_hash`, `players`, `entities`, estado dos sistemas (filas, pedidos pendentes, grupos), estado da IA, estado da campanha (triggers disparados, objetivos, variáveis) |
+| Referências | IDs de entidades e IDs de defs; nunca caminhos ou referências a nós |
+| Momento | Só entre ticks (nunca a meio) |
+| Versões | `SaveMigrator` com cadeia `v(n) → v(n+1)`; gravações antigas de teste em `tests/fixtures/saves/` |
+| Perfis | `user://profiles/<id>/profile.json` (campanha, desbloqueios, Códex, opções) separado das gravações |
+| Integridade | Escrita atómica (ficheiro temporário + renomear); *checksum* para detetar corrupção |
+
+Contrato: **cada componente e sistema implementa `to_dict()` e `from_dict()`** desde a primeira fase em que existe.
+Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI desde a Fase 2 — preparar cedo é barato, retrofitar é caro.
+
+---
+
+## 12. Desempenho
+
+### 12.1 Orçamentos (validados por benchmark, não assumidos)
+
+| Cenário | Unidades ativas | Alvo | Medição |
+|---|---|---|---|
+| MVP | 100 + 40 edifícios | ≥ 60 FPS; tick ≤ 5 ms (p95) | `tests/performance/` |
+| Vertical Slice | 250 | ≥ 60 FPS; tick ≤ 8 ms (p95) | idem |
+| v1.0 (4 jogadores) | 500 | ≥ 45 FPS; tick ≤ 12 ms (p95) | idem + teste manual em PC de referência |
+
+**PC de referência (proposta):** Windows 10/11, CPU 4–6 núcleos de 2019 (ex.: Ryzen 5 3600 / i5-9400), 8 GB RAM, GPU integrada Iris Xe ou GTX 1050, 1920×1080.
+
+### 12.2 Técnicas previstas
+- Sem `CharacterBody2D`/física para unidades; movimento e separação próprios sobre `SpatialGrid` (células de 4×4 tiles).
+- Pathfinding em C++ (`AStarGrid2D`), pedidos com orçamento por tick, cache de caminhos por grupo, pré-verificação de regiões.
+- Ticks escalonados para sistemas caros; sem alocações por tick nos *hot paths* (arrays reutilizados, `PackedInt32Array`).
+- Rendering: atlas por civilização/categoria para *batching*; cor de equipa via vértice/`modulate` + shader de paleta (não quebra batching); *pooling* de projéteis e efeitos; *culling* de vistas fora do ecrã (só sincroniza vistas visíveis).
+- Plano de escalada: (1) perfilar → (2) algoritmo → (3) frequência de atualização → (4) GDExtension C++ apenas para o hot path medido.
+
+---
+
+## 13. Resolução e rendering
+
+- Janela base 1920×1080; suporte a 1280×720 até 3840×2160, janela/ecrã inteiro/sem bordas.
+- `stretch_mode = disabled` para o mundo; **zoom inteiro** da câmara (1×, 2×, 3×) com `Camera2D` arredondada ao pixel → pixel art nítida em qualquer resolução. Zoom por defeito: 1× até 1440p, 2× em 4K.
+- `textures/canvas_textures/default_texture_filter = Nearest`; `rendering/2d/snap/snap_2d_transforms_to_pixel = true`.
+- UI num `CanvasLayer` separado com tema próprio e **escala de UI** independente (100%–200%, passos de 25% com fonte pixel em múltiplos inteiros quando possível).
+- Validação na Fase 0: capturas a 720p, 1080p, 1440p e 4K (ver ISOMETRIC.md §8).
+
+---
+
+## 14. Registo de decisões técnicas (ADR)
+
+| ID | Decisão | Alternativas consideradas | Justificação | Estado |
+|---|---|---|---|---|
+| ADR-001 | Simulação pura em `RefCounted`, vistas em cenas | Nós com componentes filhos; ECS externo | Testes headless, gravação, IA sem rendering, desempenho previsível | Proposta |
+| ADR-002 | Isométrico 2:1 apenas na apresentação; lógica em grelha cartesiana | Lógica em coordenadas iso | Pathfinding, distâncias e colisões simples; projeção isolada em `IsoMath` | Proposta (iso imposto pelo brief) |
+| ADR-003 | `AStarGrid2D` + regiões + steering próprio | `NavigationServer2D` (navmesh + RVO) | Atualização barata ao construir edifícios, controlo, reprodutibilidade, sem re-bake | Proposta |
+| ADR-004 | Tick fixo 20 Hz com interpolação | Lógica em `_physics_process` | Independência de FPS, velocidade de jogo variável, reprodutibilidade | Proposta |
+| ADR-005 | Defs como `Resource` `.tres` | JSON/CSV | Tipagem, inspetor, referências cruzadas, diffs legíveis. Export CSV para análise de balanceamento | Proposta |
+| ADR-006 | Gravações em JSON comprimido com migrações | `var_to_bytes`/`store_var` | Migrabilidade e debug > tamanho | Proposta |
+| ADR-007 | GUT como framework de testes | gdUnit4 | Maturidade, 100% GDScript, CLI simples. Reavaliar na Fase 0 se a versão do Godot fixada não for suportada | Proposta |
+| ADR-008 | Edifícios multi-célula ordenados por fatias verticais | Ordenação topológica; `z_index` manual | Correção visual robusta sem custo O(n²) — **validar em spike** | Proposta |
+| ADR-009 | Comandos como única via de mutação | Chamadas diretas da IA/UI | Paridade jogador/IA, gravação, replays futuros, testes de cenário | Proposta |
+| ADR-010 | Versão do Godot fixada por projeto | Seguir sempre a última | Estabilidade; upgrades são fases próprias com testes completos | Proposta |
+
+---
+
+## 15. Problemas técnicos e decisões em aberto
+
+| ID | Questão | Proposta / próximo passo |
+|---|---|---|
+| T-01 | Versão exata do Godot 4.x | Última estável à data da Fase 0.1; registar aqui e em CLAUDE.md |
+| T-02 | Ordenação de edifícios grandes (ADR-008) | Spike S2 na Fase 0 com 3 técnicas e capturas comparativas |
+| T-03 | Escala real com 500 unidades | Spike S4: 500 agentes headless + 500 vistas renderizadas; decidir necessidade de GDExtension |
+| T-04 | Cor de equipa sem quebrar batching | Spike S3: shader com índice de equipa em `modulate`/vertex color |
+| T-05 | Unidades grandes (cerco) com raio > 0,5 célula | Pathfinding com *clearance* (grelha por tamanho) vs. caminho normal + steering; decidir no Vertical Slice |
+| T-06 | Determinismo estrito (lockstep) | **Não** é requisito (sem multiplayer). Objetivo: reprodutível com semente para testes. Registar se mudar |
+| T-07 | Ambiente de execução de testes | Este contentor de desenvolvimento não tem Godot e bloqueia downloads do GitHub → necessário permitir o host ou CI (GitHub Actions) com Godot headless |
+| T-08 | Export Windows com ícone/metadados a partir de Linux | `rcedit` requer Wine; alternativa: job de export em runner Windows |
+| T-09 | Localização de nomes de unidades históricas | Chaves de tradução desde a Fase 0; glossário PT/EN em HISTORICAL_REFERENCE.md |
+| T-10 | Git LFS para PNG/áudio/`.aseprite`/`.blend` | Recomendado a partir do momento em que entre arte final (M3); decidir na F0.1 |
+| T-11 | Identificadores de código | Código, nomes de ficheiros e IDs em inglês; documentação em PT-PT; textos de jogo por chaves de tradução |

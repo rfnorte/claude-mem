@@ -1,0 +1,128 @@
+# Roadmap — Empires of the Old World
+
+Estado: proposta · Planeamento em **onda deslizante**: as milestones próximas (M1, M2) estão detalhadas por fase;
+as seguintes são detalhadas quando a anterior estiver aprovada.
+
+## 1. Regras de execução (resumo — completo em `.claude/rules/workflow-phases.md`)
+- Uma fase de cada vez; **nenhuma fase começa sem aprovação explícita** da anterior.
+- Cada fase: objetivo · âmbito · ficheiros · critérios de aceitação · testes · documentação · revisão técnica · relatório (resultados, limitações, riscos, próximo passo).
+- Commits organizados por fase (`feat(F03): …`), branch por fase, *tag* por milestone.
+- Tamanho das fases: **S** (≤ 1 sessão de trabalho) · **M** (2–3) · **L** (4–6). Fases L são divididas se possível.
+
+## 2. Milestones
+
+| ID | Milestone | Objetivo | Critério de saída |
+|---|---|---|---|
+| **M0** | Pré-produção | Documentação e decisões aprovadas | Esta proposta aprovada; decisões D-xx/T-xx fechadas ou adiadas conscientemente |
+| **M1** | Fundação técnica | Projeto, ferramentas, CI e riscos técnicos validados por spikes | Spikes S1–S5 com resultados e ADRs atualizados; suite e consola verdes |
+| **M2** | **MVP jogável** | Partida completa 1v1 contra IA na Era da Fundação | Critérios §4 todos verificados |
+| **M3** | Vertical Slice | Qualidade final numa fatia: 2 civilizações, Eras I–III, gravação, nevoeiro, formações, 1 missão | Arte final de 1 civilização; playtest ≥ 3,5/5 em clareza e diversão |
+| **M4** | Alpha (sistemas completos) | Todas as mecânicas, 4 civilizações, IA com dificuldades, gerador de mapas, tutorial | Feature-complete; 0 bloqueadores |
+| **M5** | Campanhas | 4 campanhas × 4 missões + Códex | Todas as missões concluíveis por teste automático |
+| **M6** | Beta | Arte e áudio finais, balanceamento por simulação, desempenho com 500 unidades, acessibilidade, localização | KPIs de GAME_BALANCE §8 e orçamentos de desempenho cumpridos |
+| **M7** | Release 1.0 (Windows) | Candidato a lançamento | 0 bloqueadores/críticos; build Windows assinada e testada |
+
+## 3. M1 — Fundação técnica (detalhe)
+
+### F0.1 — Repositório e projeto base · S
+- **Objetivo:** projeto Godot vazio mas profissional, a abrir e testar sem erros.
+- **Ficheiros:** `project.godot`, estrutura de pastas (TECHNICAL_ARCHITECTURE §4) com `.gdignore`, `addons/gut/`, `tests/tools/run_tests.sh`, `tests/tools/check_console.sh`, `.github/workflows/ci.yml`, `.gitignore`, `.gitattributes` (LFS para PNG/áudio — decisão T-10), `CREDITS.md`, InputMap base, definições de rendering pixel-perfect e avisos-como-erro.
+- **Aceitação:** abre no Godot sem erros/avisos · 1 teste de exemplo verde em headless · `check_console.sh` passa · CI verde · versão do Godot registada (ADR-010).
+- **Pré-requisito:** resolver T-07 (acesso ao Godot no ambiente de execução ou CI).
+
+### F0.2 — Spikes técnicos · M
+- **Objetivo:** validar os maiores riscos antes de construir sistemas. Código de spike vive em `scenes/debug/spikes/` + `tests/spikes/` e só é promovido a produção se cumprir as regras de código.
+- **Spikes:** S1 Projeção/picking · S2 Ordenação de edifícios · S3 Cor de equipa/batching · S4 Desempenho 500 agentes (headless + render) · S5 Resoluções/pixel-perfect.
+- **Aceitação:** critérios de cada spike (ISOMETRIC.md §10, NAVIGATION.md §10) com evidência (números, capturas); ADR-002/003/008 confirmados ou revistos; relatório com recomendação.
+
+### F0.3 — Núcleo (Game Core + World) · M
+- **Objetivo:** esqueleto da simulação pura.
+- **Ficheiros:** `scripts/core/` (SimClock, EventBus, DataRegistry, Rng, Log, SessionManager), `scripts/defs/` (EntityDef, UnitDef, BuildingDef, GameRules — mínimos), `scripts/world/` (World, MapGrid, SpatialGrid, EntityRegistry, PlayerState), `scripts/commands/` (Command, CommandQueue, CommandProcessor), `scripts/persistence/` (SaveSerializer mínimo), `tests/tools/lint_deps.gd`.
+- **Aceitação:** World avança ticks headless de forma reprodutível (hash de estado igual com a mesma semente) · DataRegistry carrega e valida defs · round-trip de gravação de um World vazio + 10 entidades · lint de dependências ativo no CI · cobertura de testes unitários do núcleo ≥ 80% das funções públicas.
+
+## 4. M2 — MVP (detalhe)
+
+| Fase | Nome | Tam. | Depende de | Entregável principal |
+|---|---|---|---|---|
+| F1 | Mapa isométrico e câmara | M | F0.3 | Mapa 96² carregado de dados, câmara (bordas/teclado/arrasto/zoom inteiro), limites, overlay de grelha |
+| F2 | Entidades, vistas, seleção e comandos | L | F1 | Vistas de unidades/edifícios ligadas ao World, interpolação, ordenação, seleção (clique/caixa/Shift/duplo clique), ordem Move em linha reta |
+| F3 | Navegação e movimento de grupo | L | F2 | AStarGrid2D, regiões, fila com orçamento, steering, deteção de bloqueio, grupos (formação compacta), overlays de debug |
+| F4 | Economia — recolha | M | F3 | Fontes, FSM de recolha, depósito no TC/Serração/Mina, stock, HUD de recursos |
+| F5 | Construção | M | F4 | Ghost, validação, fundação, construção multi-aldeão, Casa/Serração/Mina/Fazenda/Quartel, população |
+| F6 | Produção | M | F5 | Treino no TC/Quartel, fila (5), rally point, bloqueio por população, painel de comandos/fila |
+| F7 | Combate | M | F6 | Ataque corpo-a-corpo, aquisição de alvos, dano, morte, ataque a edifícios, barras de vida |
+| F8 | IA básica | L | F7 | AIPlayer com Economy/Build/Military/Defense simplificados e build order de abertura |
+| F9 | Fluxo de partida e vitória | S | F8 | Menu mínimo → partida → vitória/derrota (Conquista, Rendição) → ecrã final com estatísticas → reiniciar |
+| F10 | Estabilização do MVP | M | F9 | Benchmarks, correção de bugs, playtest, checklist de aceitação completa |
+
+### 4.1 Critérios de aceitação do MVP (objetivos e verificáveis)
+
+| # | Critério | Verificação |
+|---|---|---|
+| A1 | Mapa 96×96 isométrico carrega em < 3 s com terreno, floresta, arbustos, ouro e pedra para 2 bases simétricas | Teste de cenário + medição |
+| A2 | Jogador começa com 1 Centro Urbano, 3 aldeões e recursos iniciais; IA idem | Teste de cenário |
+| A3 | Seleção: clique, caixa, Shift (adicionar/remover), duplo clique (mesmo tipo); seleção correta em 50/50 testes de picking scriptados incluindo unidades atrás de edifícios | Teste automatizado + manual |
+| A4 | Movimento: em 20 cenários fixos de navegação, 100% das unidades chegam ao destino (ou ponto alcançável mais próximo) e 0 ficam presas > 3 s | Teste de cenário |
+| A5 | Recolha: 1 aldeão a 3 células de distância de uma árvore deposita madeira a ±2% do valor teórico (GAME_BALANCE §2.2) | Teste de integração |
+| A6 | Construção: Casa, Serração, Mina, Fazenda e Quartel construíveis; custo descontado; colocação inválida assinalada a vermelho e recusada; população +5 por Casa | Teste de cenário + manual |
+| A7 | Produção: Aldeões no TC e Milicianos no Quartel; fila de 5; cancelamento devolve 100%; rally point; bloqueio por população com mensagem | Teste de cenário |
+| A8 | Combate: 5 vs 5 Milicianos resolve-se em ≤ 30 s; unidades mortas são removidas; edifícios podem ser destruídos | Teste de integração |
+| A9 | IA (Normal): em 10 partidas headless de 20 min, constrói ≥ 15 aldeões, ≥ 1 Quartel, e ataca o jogador antes do minuto 14 em ≥ 8/10 | Soak IA |
+| A10 | Vitória/derrota: eliminar todas as unidades e edifícios relevantes do adversário mostra o ecrã correspondente em ≤ 1 s; Rendição funciona | Teste de cenário |
+| A11 | UI: barra de recursos/população atualiza no mesmo frame do evento; painel de seleção e grelha de comandos com atalhos; legível a 1280×720, 1920×1080 e 2560×1440 | Manual com capturas |
+| A12 | Desempenho: 100 unidades em movimento/combate + 40 edifícios ≥ 60 FPS no PC de referência; tick p95 ≤ 5 ms | Benchmark |
+| A13 | Estabilidade: suite completa verde; 0 erros/avisos na consola durante 30 min de partida automatizada; 0 fugas de memória reportadas | `check_console.sh` + soak |
+| A14 | Gravação (preparação): round-trip do estado completo do World (sem UI) idêntico | Teste save_compat |
+
+**Fora do MVP:** ver GDD §1.2 e o âmbito de M3+.
+
+## 5. M3–M7 (visão — detalhada quando a milestone anterior for aprovada)
+
+| Milestone | Pacotes de trabalho principais |
+|---|---|
+| **M3 Vertical Slice** | Eras I–III + sistema de tecnologias/modificadores · roster: lanceiro, escaramuçador, arqueiro, batedor, cavaleiro · projéteis e combate à distância · formações completas e posturas · nevoeiro de guerra + minimapa · gravação/carregamento completos + autosave · ecrã de Batalha Livre · Bizantinos e Mongóis (bónus, únicos) · Mercado · sistema de campanha + 1 missão de demonstração · **arte final de 1 civilização** + terreno · primeira passagem de áudio · export Windows |
+| **M4 Alpha** | Vikings e Chineses · Era IV · cerco, muralhas, portões, torres, castelos, guarnição · Maravilha e Pontuação · IA com 4 dificuldades · gerador de mapas (5 tipos) · prólogo-tutorial · Códex · menu de opções (vídeo, áudio, controlos, escala UI) · localização PT/EN |
+| **M5 Campanhas** | 16 missões, diálogos, retratos, ilustrações, testes automáticos por missão, revisão factual |
+| **M6 Beta** | Arte final das 4 civilizações · música e SFX finais · balanceamento por soak (KPIs) · otimização para 500 unidades (GDExtension se medido necessário) · acessibilidade · polimento de UI · QA completo |
+| **M7 Release** | Correções finais, build Windows (instalador/loja a definir), notas de versão, `CREDITS.md` final |
+
+## 6. Dependências entre sistemas (ordem de construção)
+
+```mermaid
+graph LR
+  core[F0.3 Core/World] --> map[F1 Mapa/Câmara]
+  map --> sel[F2 Entidades/Seleção]
+  sel --> nav[F3 Navegação]
+  nav --> eco[F4 Economia]
+  eco --> con[F5 Construção]
+  con --> prod[F6 Produção]
+  prod --> com[F7 Combate]
+  com --> ai[F8 IA]
+  ai --> win[F9 Vitória/Fluxo]
+  win --> mvp[F10 MVP]
+  mvp --> tech[M3 Eras/Tecnologias]
+  tech --> civ[M3 Civilizações]
+  mvp --> fog[M3 Nevoeiro]
+  fog --> aiplus[M4 IA dificuldades]
+  mvp --> save[M3 Gravação]
+  save --> camp[M3 Campanha]
+  civ --> camp
+```
+
+## 7. Registo de riscos
+
+| ID | Risco | Prob. | Impacto | Mitigação | Gatilho de revisão |
+|---|---|---|---|---|---|
+| R-01 | Desempenho do GDScript com centenas de unidades | Média | Alto | Simulação centralizada, ticks escalonados, spatial hash, spike S4 cedo, GDExtension para hot paths medidos | S4 ou benchmark F10 fora do orçamento |
+| R-02 | Pathfinding: unidades presas, congestionamento, grupos | Alta | Alto | Regiões, steering, deteção de bloqueio, 20 cenários fixos, overlays de debug | > 0 presas nos cenários |
+| R-03 | Ordenação isométrica incorreta (edifícios grandes) | Média | Médio | Fatias verticais (ADR-008), spike S2 | Erros visuais no S2 |
+| R-04 | Seleção imprecisa em iso (sprites sobrepostos/altos) | Média | Médio | Hit rects, desempate por profundidade, contornos de oclusão | < 50/50 no teste A3 |
+| R-05 | **Produção de arte** (8 direções × civs × animações) | Alta | Muito alto | Placeholders gerados até M3; pipeline 3D→pixel; corpo base partilhado; style guide validado numa civ. antes de escalar | Atraso > 25% no Vertical Slice |
+| R-06 | Scope creep (campanha + 4 civs + IA) | Alta | Alto | Onda deslizante, gates por fase, D-01 ajustável (nº de missões) | Fase excede 2× o tamanho estimado |
+| R-07 | IA fraca ou exploráveis | Média | Alto | Paridade por comandos, soak tests, métricas, perfis de dificuldade em dados | Playtest ≤ 2,5/5 em desafio |
+| R-08 | Retrofit da gravação | Baixa (mitigado) | Alto | Contrato `to_dict/from_dict` desde F0.3 + round-trip em CI | Estado novo sem teste de gravação |
+| R-09 | Propriedade intelectual (semelhança com jogos de referência) | Média | Muito alto | Regras de originalidade, checklist por fase, revisão de nomes/ícones | Qualquer asset/nome sinalizado |
+| R-10 | Rigor histórico / sensibilidade cultural | Média | Médio | HISTORICAL_REFERENCE + revisão por leitor com formação em história | Antes do Beta |
+| R-11 | Ambiente de desenvolvimento sem Godot (T-07) | Certa (hoje) | Alto | Permitir host de downloads ou CI com Godot headless | Antes de F0.1 |
+| R-12 | Atualizações do Godot quebram o projeto | Baixa | Médio | Versão fixada (ADR-010); upgrades como fase própria | Nova versão com funcionalidade necessária |
+| R-13 | Projeto alojado dentro do repositório `claude-mem` | Certa (hoje) | Médio | Mover para repositório dedicado antes de F0.1 | Antes de F0.1 |
