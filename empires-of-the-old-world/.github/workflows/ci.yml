@@ -1,0 +1,60 @@
+# CI for Empires of the Old World (TESTING_STRATEGY §5).
+# NOTE: GitHub only runs workflows from the repository root. While the project lives
+# in a subfolder of another repository this file is inactive; it becomes active
+# unchanged once the project moves to its own repository (risk R-13).
+name: ci
+
+on:
+  push:
+  pull_request:
+
+env:
+  GODOT_VERSION: "4.7.2"
+  GODOT_RELEASE: "4.7.2-stable"
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_RELEASE }}
+      - name: Download Godot and export templates
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}"
+          curl -fsSLO "$base/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          unzip -q "Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+      - name: Install Godot
+        run: |
+          sudo ln -sf ~/godot/Godot_v${GODOT_RELEASE}_linux.x86_64 /usr/local/bin/godot
+          templates=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$templates"
+          unzip -q -o ~/godot/Godot_v${GODOT_RELEASE}_export_templates.tpz -d /tmp/tpl
+          cp -r /tmp/tpl/templates/* "$templates/"
+      - name: Console gate (import, lint, tests, smoke)
+        run: tests/tools/check_console.sh
+      - name: Export test builds (Windows + Linux) and smoke them
+        run: tools/export.sh all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-debug-build
+          path: builds/windows/
+          retention-days: 14
+
+  windows-smoke:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-debug-build
+      - name: Smoke test the real Windows executable
+        shell: bash
+        run: ./EmpiresOfTheOldWorld.console.exe --headless -- --smoke-test --settings=user://smoke_settings.cfg
