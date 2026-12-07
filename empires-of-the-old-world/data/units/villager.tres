@@ -11,3 +11,6 @@ max_hp = 25
 speed = 1.8
 movement_class = &"foot"
 visual_id = &"villager"
+carry_capacity = 10
+can_build = true
+population_cost = 1

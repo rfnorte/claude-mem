@@ -14,3 +14,14 @@ extends Resource
 @export var movement_class: StringName = &"foot"
 ## Key of the visual set used by the presentation layer.
 @export var visual_id: StringName = &""
+
+@export_group("Work")
+## Resources carried per trip (0 = cannot gather).
+@export var carry_capacity: int = 0
+## Multiplier on the source's gather rate.
+@export var gather_multiplier: float = 1.0
+@export var can_build: bool = false
+## Population used by one unit (0 for animals).
+@export var population_cost: int = 1
+## Hunting: map object left where the animal is taken (empty = not huntable).
+@export var harvest_obstacle: StringName = &""

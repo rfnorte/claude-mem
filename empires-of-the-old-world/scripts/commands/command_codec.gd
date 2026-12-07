@@ -17,4 +17,14 @@ static func create(type: StringName) -> Command:
 			return MoveCommand.new()
 		StopCommand.TYPE:
 			return StopCommand.new()
+		GatherCommand.TYPE:
+			return GatherCommand.new()
+		DepositCommand.TYPE:
+			return DepositCommand.new()
+		BuildCommand.TYPE:
+			return BuildCommand.new()
+		PlaceBuildingCommand.TYPE:
+			return PlaceBuildingCommand.new()
+		CancelBuildingCommand.TYPE:
+			return CancelBuildingCommand.new()
 	return null

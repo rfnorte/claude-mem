@@ -1,0 +1,19 @@
+class_name BuildingDef
+extends ObstacleDef
+## Static data of a building type. A building is a map object (footprint,
+## blocking rules and depth sorting come from ObstacleDef) owned by a player,
+## built in stages by workers. A farm is a building that is also a resource.
+
+## Cost paid when the foundation is placed (resource id -> amount).
+@export var cost: Dictionary[StringName, int] = {}
+## Seconds for one worker; n workers take build_time * 3 / (n + 2) (GAME_BALANCE §1).
+@export var build_time: float = 10.0
+@export var max_hp: int = 100
+## Population capacity provided once complete.
+@export var population: int = 0
+## Resources workers can deposit here once complete.
+@export var dropoff_types: Array[StringName] = []
+## Position in the build menu (ascending).
+@export var menu_order: int = 0
+## False for buildings the player cannot place (scenario-only).
+@export var player_buildable: bool = true

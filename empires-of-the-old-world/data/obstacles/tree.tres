@@ -11,3 +11,7 @@ blocks_movement = true
 blocks_building = true
 allowed_terrains = Array[StringName]([&"terrain.forest", &"terrain.grass"])
 map_color = Color(0.1, 0.25, 0.08, 1)
+resource_type = &"wood"
+resource_amount = 100
+gather_rate = 0.38
+max_gatherers = 2

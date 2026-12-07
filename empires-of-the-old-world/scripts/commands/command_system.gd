@@ -22,7 +22,8 @@ func tick(world: World) -> void:
 		world.add_stat(&"commands")
 		if not result.ok:
 			world.add_stat(&"commands_rejected")
-			world.push_event(&"command_rejected", {"command": String(command.type), "reason": String(result.reason)})
+			world.push_event(&"command_rejected", {"command": String(command.type), "reason": String(result.reason),
+				"player": command.player})
 		history.append({"tick": world.tick_count, "command": command.to_dict(), "ok": result.ok})
 		if history.size() > LOG_LIMIT:
 			history.pop_front()

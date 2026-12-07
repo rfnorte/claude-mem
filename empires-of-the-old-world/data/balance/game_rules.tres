@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="GameRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/game_rules.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"rules.default"
+starting_resources = Dictionary[StringName, int]({&"food": 200, &"wood": 200, &"stone": 150, &"gold": 100})
+population_max = 200
+start_villagers = 3
+resource_search_radius = 8
+stock_limit = 999999

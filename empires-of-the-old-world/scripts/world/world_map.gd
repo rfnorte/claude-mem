@@ -7,7 +7,8 @@ extends RefCounted
 ## Rules (docs/systems/ISOMETRIC.md §9 and TECHNICAL_ARCHITECTURE §6):
 ## - walkable  = terrain.walkable and no movement-blocking occupant;
 ## - buildable = terrain.buildable and no occupant at all;
-## - units never occupy cells (NAVIGATION.md §2), only map objects do.
+## - units never occupy map cells here (they have their own UnitOccupancy, ADR-019);
+## - buildings (BuildingDef) are map objects too; their state lives in World.
 
 signal obstacle_added(obstacle: MapObstacle)
 signal obstacle_removed(obstacle: MapObstacle)
@@ -18,6 +19,7 @@ const MIN_SIZE: int = 16
 const MAX_SIZE: int = 256
 const TERRAIN_DIR: String = "res://data/terrain"
 const OBSTACLE_DIR: String = "res://data/obstacles"
+const BUILDING_DIR: String = "res://data/buildings"
 
 var grid: MapGrid
 var terrains: DefCatalog
@@ -41,7 +43,12 @@ static func is_valid_size(map_size: Vector2i) -> bool:
 
 ## Convenience constructor with the catalogs loaded from res://data.
 static func create_default(map_size: Vector2i) -> WorldMap:
-	return WorldMap.new(map_size, DefCatalog.load_directory(TERRAIN_DIR), DefCatalog.load_directory(OBSTACLE_DIR))
+	return WorldMap.new(map_size, DefCatalog.load_directory(TERRAIN_DIR), load_object_defs())
+
+
+## Every map object type: natural obstacles/resources and buildings (one id space).
+static func load_object_defs() -> DefCatalog:
+	return DefCatalog.load_directories([OBSTACLE_DIR, BUILDING_DIR])
 
 
 # --- Queries ------------------------------------------------------------------------

@@ -41,6 +41,20 @@ func order_move(world: World, entity: Entity, destination: Vector2i, queued: Arr
 	request_path(entity)
 
 
+## Walks `entity` to a work position of the object covering `rect` (Approach).
+## True when it is already there or a path was requested; false when no
+## position is free or reachable now.
+func order_approach(world: World, entity: Entity, rect: Rect2i, inside: bool) -> bool:
+	var cell: Vector2i = Approach.work_cell(world, entity, rect, inside)
+	if cell == NO_CELL:
+		return false
+	if cell == entity.get_cell() and not entity.locomotion.stepping:
+		stop(world, entity)
+		return true
+	order_move(world, entity, cell)
+	return true
+
+
 ## Appends a target executed after the current order (Shift-queue).
 func queue_target(entity: Entity, target: Vector2i) -> bool:
 	var loco: Locomotion = entity.locomotion

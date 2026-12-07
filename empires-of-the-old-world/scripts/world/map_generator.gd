@@ -8,7 +8,9 @@ extends RefCounted
 ## - TEST_PATTERN: fixed layout with every terrain, every obstacle size ringed by
 ##   trees (depth-sort check), axis markers and corner rocks (orientation check);
 ## - CONTINENTAL: noise-based terrain (lakes, shores, forests, mountains) with
-##   scattered rocks, boulders and outcrops.
+##   scattered rocks, boulders, outcrops and gold/stone mines.
+## Player start positions (town centre, villagers, nearby resources) are added
+## by the match setup, not here.
 
 const GRASS: StringName = &"terrain.grass"
 const DIRT: StringName = &"terrain.dirt"
@@ -20,6 +22,9 @@ const TREE: StringName = &"obstacle.tree"
 const ROCK: StringName = &"obstacle.rock"
 const BOULDER: StringName = &"obstacle.boulder"
 const OUTCROP: StringName = &"obstacle.outcrop"
+const GOLD_MINE: StringName = &"obstacle.gold_mine"
+const STONE_MINE: StringName = &"obstacle.stone_mine"
+const CARCASS: StringName = &"obstacle.carcass"
 
 ## Continental thresholds on noise in [-1, 1] (tuned for ~15% water+mountain, ~20% forest).
 const WATER_BELOW: float = -0.30
@@ -31,20 +36,20 @@ const DRY_MOISTURE_BELOW: float = -0.35
 const ROCK_CHANCE: float = 0.006
 const CELLS_PER_BOULDER: int = 1400
 const CELLS_PER_OUTCROP: int = 3500
+const CELLS_PER_GOLD_MINE: int = 1800
+const CELLS_PER_STONE_MINE: int = 2400
 
 var _terrain_dir: String
-var _obstacle_dir: String
 
 
-func _init(terrain_dir: String = WorldMap.TERRAIN_DIR, obstacle_dir: String = WorldMap.OBSTACLE_DIR) -> void:
+func _init(terrain_dir: String = WorldMap.TERRAIN_DIR) -> void:
 	_terrain_dir = terrain_dir
-	_obstacle_dir = obstacle_dir
 
 
 func generate(request: MapRequest) -> WorldMap:
 	assert(WorldMap.is_valid_size(request.size), "invalid map size %s" % request.size)
 	var world_map: WorldMap = WorldMap.new(request.size,
-		DefCatalog.load_directory(_terrain_dir), DefCatalog.load_directory(_obstacle_dir))
+		DefCatalog.load_directory(_terrain_dir), WorldMap.load_object_defs())
 	match request.template:
 		MapRequest.Template.FLAT:
 			pass
@@ -84,6 +89,11 @@ func _build_test_pattern(world_map: WorldMap) -> void:
 	for y: int in range(22, 31, 2):
 		for x: int in range(33, 43, 2):
 			world_map.place_obstacle(TREE, Vector2i(x, y))
+	# One of each natural resource source (economy checks and captures).
+	for entry: Array in [[GOLD_MINE, Vector2i(4, 36)], [STONE_MINE, Vector2i(9, 36)], [CARCASS, Vector2i(13, 36)]]:
+		var resource_id: StringName = entry[0]
+		var resource_origin: Vector2i = entry[1]
+		world_map.place_obstacle(resource_id, resource_origin)
 	# Corner rocks mark the map extent.
 	for corner: Vector2i in [Vector2i(1, 1), Vector2i(size.x - 1, 1), Vector2i(1, size.y - 1), size - Vector2i.ONE]:
 		world_map.place_obstacle(ROCK, corner)
@@ -111,6 +121,8 @@ func _build_continental(world_map: WorldMap, rng_seed: int) -> void:
 	var cells: int = size.x * size.y
 	_scatter(world_map, rng, OUTCROP, cells / CELLS_PER_OUTCROP)
 	_scatter(world_map, rng, BOULDER, cells / CELLS_PER_BOULDER)
+	_scatter(world_map, rng, GOLD_MINE, cells / CELLS_PER_GOLD_MINE)
+	_scatter(world_map, rng, STONE_MINE, cells / CELLS_PER_STONE_MINE)
 	for y: int in size.y:
 		for x: int in size.x:
 			if rng.randf() < ROCK_CHANCE:

@@ -21,6 +21,14 @@ static func load_directory(directory: String) -> DefCatalog:
 	return from_defs(defs)
 
 
+## Loads and merges several directories into one catalog (ids must stay unique).
+static func load_directories(directories: PackedStringArray) -> DefCatalog:
+	var defs: Array[Resource] = []
+	for directory: String in directories:
+		defs.append_array(load_directory(directory)._defs)
+	return from_defs(defs)
+
+
 static func from_defs(defs: Array[Resource]) -> DefCatalog:
 	var catalog: DefCatalog = DefCatalog.new()
 	var sorted: Array[Resource] = defs.duplicate()

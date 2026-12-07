@@ -12,8 +12,10 @@ var navigator: Navigator
 var commands: CommandQueue = CommandQueue.new()
 var processor: CommandProcessor = CommandProcessor.new()
 var command_system: CommandSystem
-## Kept alive here: the processor only holds Callables bound to it.
+## Kept alive here: the processor only holds Callables bound to them.
 var move_orders: MoveOrderHandler
+var gather_orders: GatherOrderHandler
+var construction_orders: ConstructionOrderHandler
 var paused: bool = false
 
 ## Wall-clock cost of the last ticks in microseconds (diagnostics only).
@@ -25,19 +27,33 @@ func _init(match_world: World) -> void:
 	navigator = Navigator.new(world)
 	move_orders = MoveOrderHandler.new(navigator)
 	move_orders.register(processor)
+	gather_orders = GatherOrderHandler.new(navigator)
+	gather_orders.register(processor)
+	construction_orders = ConstructionOrderHandler.new(navigator)
+	construction_orders.register(processor)
 	command_system = CommandSystem.new(commands, processor)
 	world.systems = [
 		command_system,
+		ConstructionSystem.new(navigator),
+		EconomySystem.new(navigator),
 		PathfindingSystem.new(navigator),
 		MovementSystem.new(navigator),
 		UnitBehaviourSystem.new(),
+		PopulationSystem.new(),
 	]
+	PopulationSystem.recount(world)
 	# Region labels are computed now rather than inside the first move order's tick.
 	world.regions.region_count()
 
 
 static func create(world_map: WorldMap, unit_defs: DefCatalog) -> MatchSimulation:
 	return MatchSimulation.new(World.new(world_map, unit_defs))
+
+
+func add_player(player_id: int) -> PlayerState:
+	var player: PlayerState = world.add_player(player_id)
+	PopulationSystem.recount(world)
+	return player
 
 
 ## Simulation state of the match: the world plus the queues that are part of
@@ -95,11 +111,18 @@ func get_alpha() -> float:
 	return clock.get_alpha()
 
 
-func spawn_units(def_id: StringName, owner: int, near: Vector2i, count: int) -> Array[Entity]:
+## Debug/setup spawning (not a Command): ignores costs; with `respect_population`
+## it creates at most the owner's free population room.
+func spawn_units(def_id: StringName, owner: int, near: Vector2i, count: int, respect_population: bool = false) -> Array[Entity]:
 	var def: UnitDef = world.unit_defs.get_by_id(def_id) as UnitDef
 	if def == null:
 		return []
-	return UnitFactory.spawn_group(world, def, owner, near, count)
+	var player: PlayerState = world.get_player(owner)
+	if respect_population and player != null and def.population_cost > 0:
+		count = mini(count, player.population_room() / def.population_cost)
+	var spawned: Array[Entity] = UnitFactory.spawn_group(world, def, owner, near, count)
+	PopulationSystem.recount(world)
+	return spawned
 
 
 ## Average and maximum tick cost (ms) over the last TICK_SAMPLES ticks.

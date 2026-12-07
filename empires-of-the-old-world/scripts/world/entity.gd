@@ -1,12 +1,13 @@
 class_name Entity
 extends RefCounted
-## A unit of the match (buildings and resources will follow). Pure state:
-## behaviour lives in systems (units, navigation). Referenced by `id` only.
+## A unit of the match (buildings and resources are map objects with state in
+## World). Pure state: behaviour lives in systems (units, navigation, economy,
+## construction). Referenced by `id` only.
 
 ## Behaviour state shown to the player and used by animations.
-enum State { IDLE, MOVING, WAITING }
+enum State { IDLE, MOVING, WAITING, GATHERING, BUILDING }
 
-const STATE_NAMES: PackedStringArray = ["idle", "moving", "waiting"]
+const STATE_NAMES: PackedStringArray = ["idle", "moving", "waiting", "gathering", "building"]
 
 var id: int
 var def: UnitDef
@@ -17,6 +18,7 @@ var position: Vector2
 var previous_position: Vector2
 var state: State = State.IDLE
 var locomotion: Locomotion = Locomotion.new()
+var work: Work = Work.new()
 
 
 func _init(entity_id: int, unit_def: UnitDef, owner_id: int, cell: Vector2i) -> void:
@@ -39,7 +41,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "def": String(def.id), "owner": owner,
 		"position": [position.x, position.y], "previous_position": [previous_position.x, previous_position.y],
-		"state": state, "locomotion": locomotion.to_dict(),
+		"state": state, "locomotion": locomotion.to_dict(), "work": work.to_dict(),
 	}
 
 
@@ -58,6 +60,11 @@ static func from_dict(data: Dictionary, unit_defs: DefCatalog) -> Entity:
 	entity.state = clampi(state_value, 0, State.size() - 1) as State
 	var loco_data: Dictionary = data.get("locomotion", {})
 	entity.locomotion = Locomotion.from_dict(loco_data)
+	var work_data: Dictionary = data.get("work", {})
+	var restored_work: Work = Work.from_dict(work_data)
+	if restored_work == null:
+		return null
+	entity.work = restored_work
 	return entity
 
 
