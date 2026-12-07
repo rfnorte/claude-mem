@@ -34,6 +34,8 @@ func test_test_pattern_contains_every_terrain_and_obstacle() -> void:
 	for obstacle: MapObstacle in world_map.get_obstacles():
 		found[obstacle.def.id] = true
 	for obstacle_id: StringName in world_map.obstacle_defs.ids():
+		if world_map.obstacle_defs.get_by_id(obstacle_id) is BuildingDef:
+			continue  # buildings are placed by players, not by the generator
 		assert_true(found.has(obstacle_id), "%s present" % obstacle_id)
 	assert_eq(world_map.get_terrain_id(Vector2i(10, 0)), &"terrain.dirt", "+X axis marker")
 	assert_eq(world_map.get_terrain_id(Vector2i(0, 10)), &"terrain.sand", "+Y axis marker")

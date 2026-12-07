@@ -15,6 +15,16 @@ const EXPECTED_FOOTPRINTS: Dictionary[StringName, Vector2i] = {
 	&"obstacle.rock": Vector2i(1, 1),
 	&"obstacle.boulder": Vector2i(2, 2),
 	&"obstacle.outcrop": Vector2i(3, 3),
+	&"obstacle.gold_mine": Vector2i(2, 2),
+	&"obstacle.stone_mine": Vector2i(2, 1),
+	&"obstacle.carcass": Vector2i(1, 1),
+}
+## Natural resource sources: id -> resource type (ECONOMY.md §2).
+const EXPECTED_SOURCES: Dictionary[StringName, StringName] = {
+	&"obstacle.tree": &"wood",
+	&"obstacle.gold_mine": &"gold",
+	&"obstacle.stone_mine": &"stone",
+	&"obstacle.carcass": &"food",
 }
 
 
@@ -49,6 +59,10 @@ func test_obstacle_catalog() -> void:
 		assert_true(def.blocks_movement and def.blocks_building, "%s blocks" % obstacle_id)
 		assert_true(ObjectVisuals.has_visual(obstacle_id), "%s has a placeholder visual" % obstacle_id)
 		assert_eq(ObjectVisuals.footprint(obstacle_id), def.footprint, "%s visual footprint" % obstacle_id)
+		var expected_type: StringName = EXPECTED_SOURCES.get(obstacle_id, &"")
+		assert_eq(def.resource_type, expected_type, "%s resource" % obstacle_id)
+		assert_eq(def.is_resource(), EXPECTED_SOURCES.has(obstacle_id))
+		assert_ne(tr(def.name_key), def.name_key, "%s is translated" % def.name_key)
 
 
 func test_catalog_order_and_lookup() -> void:

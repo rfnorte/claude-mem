@@ -1,7 +1,8 @@
 extends GutTest
-## Units inside the real match scene: spawning, views, selection (click, box,
-## double click, Shift), right-click orders through the CommandQueue, control
-## groups, stop, debug panel spawn and navigation overlays, pause.
+## Units inside the real match scene: the start (MatchSetup), views, selection
+## (click, box, double click, Shift), right-click orders through the
+## CommandQueue, control groups, stop, debug panel spawn (population cap) and
+## navigation overlays, pause.
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/boot/main.tscn")
 
@@ -51,6 +52,18 @@ func _unit_screen(unit_id: int) -> Vector2:
 	return view.world_to_screen(view.get_unit_layer().get_feet(unit_id) + Vector2(0, -12))
 
 
+## Units of the local player (the starting villagers come first).
+func _own_count() -> int:
+	return _session().simulation.world.owned_units(GameSession.PLAYER, _all_ids()).size()
+
+
+func _all_ids() -> PackedInt32Array:
+	var ids: PackedInt32Array = PackedInt32Array()
+	for entity: Entity in _session().simulation.world.get_entities():
+		ids.append(entity.id)
+	return ids
+
+
 func _first_ids(count: int) -> PackedInt32Array:
 	var ids: PackedInt32Array = PackedInt32Array()
 	for entity: Entity in _session().simulation.world.get_entities().slice(0, count):
@@ -61,8 +74,9 @@ func _first_ids(count: int) -> PackedInt32Array:
 func test_match_spawns_villagers_with_views() -> void:
 	var session: GameSession = _session()
 	var world: World = session.simulation.world
-	assert_eq(world.entity_count(), GameSession.START_VILLAGERS)
-	assert_eq(session.get_world_view().get_unit_layer().view_count(), GameSession.START_VILLAGERS)
+	assert_eq(_own_count(), world.rules.start_villagers, "starting villagers")
+	assert_eq(world.entity_count(), world.rules.start_villagers + MatchSetup.ANIMALS, "plus the huntable animals")
+	assert_eq(session.get_world_view().get_unit_layer().view_count(), world.entity_count())
 	for entity: Entity in world.get_entities():
 		var sprite: Sprite2D = session.get_world_view().get_unit_layer().get_sprite(entity.id)
 		assert_eq(sprite.get_parent(), session.get_world_view().get_entity_layer(), "y-sorted with the map objects")
@@ -83,11 +97,13 @@ func test_click_and_shift_click_select_units() -> void:
 	assert_eq(controller.model.count(), 2, "Shift adds")
 	controller.click_at(_unit_screen(ids[1]), true)
 	assert_eq(controller.model.get_ids(), PackedInt32Array([ids[0]]), "Shift on a selected unit removes it")
-	controller.click_at(_unit_screen(ids[0]), false, true)
 	var view: WorldView = _session().get_world_view()
+	view.get_camera().center_on(view.get_unit_layer().get_feet(ids[0]))
+	controller.click_at(_unit_screen(ids[0]), false, true)
 	var visible: PackedInt32Array = view.get_unit_layer().units_in_rect(view.get_camera().get_visible_world_rect())
-	assert_gt(visible.size(), 1)
-	assert_eq(controller.model.count(), visible.size(), "double click: every visible villager")
+	var own_visible: int = _session().simulation.world.owned_units(GameSession.PLAYER, visible).size()
+	assert_gt(own_visible, 1)
+	assert_eq(controller.model.count(), own_visible, "double click: every visible own villager")
 
 
 func test_click_on_empty_ground_inspects_the_cell() -> void:
@@ -109,7 +125,8 @@ func test_box_select_and_right_click_move_through_real_input() -> void:
 	_push_motion(rect.end)
 	_push_mouse(MOUSE_BUTTON_LEFT, false, rect.end)
 	var controller: SelectionController = session.get_selection()
-	assert_eq(controller.model.count(), GameSession.START_VILLAGERS, "drag box selects every unit inside")
+	assert_eq(controller.model.count(), _own_count(), "drag box selects every own unit inside")
+	var selected: PackedInt32Array = controller.model.get_ids()
 	var target: Vector2i = Vector2i(10, 10)
 	_push_mouse(MOUSE_BUTTON_RIGHT, true, view.world_to_screen(IsoMath.cell_to_iso(target)))
 	assert_eq(view.get_decals().marker_count(), 1, "order marker shown")
@@ -120,7 +137,7 @@ func test_box_select_and_right_click_move_through_real_input() -> void:
 	var command_type: String = data["type"]
 	assert_eq(command_type, "move", "right click became a MoveCommand")
 	session.simulation.step(600)
-	for entity: Entity in session.simulation.world.get_entities():
+	for entity: Entity in session.simulation.world.owned_units(GameSession.PLAYER, selected):
 		assert_lte((entity.get_cell() - target).length_squared(), 9, "unit %d arrived around the target" % entity.id)
 		assert_eq(entity.state, Entity.State.IDLE)
 
@@ -146,17 +163,24 @@ func test_control_groups_and_stop() -> void:
 func test_debug_panel_spawns_and_nav_overlays_toggle() -> void:
 	var session: GameSession = _session()
 	var panel: WorldDebugPanel = session.get_hud().world_debug_panel
+	var start: int = session.simulation.world.entity_count()
+	var room: int = session.simulation.world.get_player(GameSession.PLAYER).population_room()
 	panel.spawn_spin.value = 25
 	panel.spawn_button.pressed.emit()
-	assert_eq(session.simulation.world.entity_count(), GameSession.START_VILLAGERS + 25)
-	assert_eq(session.get_world_view().get_unit_layer().view_count(), GameSession.START_VILLAGERS + 25)
+	assert_eq(session.simulation.world.entity_count(), start + room, "debug spawning stops at the population cap")
+	assert_eq(session.get_hud().get_message(), tr("REJECT_population_cap"))
+	panel.ignore_population_check.button_pressed = true
+	panel.spawn_button.pressed.emit()
+	start += room + 25
+	assert_eq(session.simulation.world.entity_count(), start, "the debug bypass ignores the cap")
+	assert_eq(session.get_world_view().get_unit_layer().view_count(), start)
 	var overlay: WorldDebugOverlay = session.get_world_view().get_debug_overlay()
 	for flag: WorldDebugOverlay.Flag in [WorldDebugOverlay.Flag.PATHS, WorldDebugOverlay.Flag.RESERVATIONS, WorldDebugOverlay.Flag.REGIONS]:
 		panel.flag_toggled.emit(flag, true)
 		assert_true(overlay.is_flag_enabled(flag))
 	await wait_process_frames(3)
 	session.update_stats()
-	assert_string_contains(panel.get_nav_stats(), "%d" % (GameSession.START_VILLAGERS + 25))
+	assert_string_contains(panel.get_nav_stats(), "%d" % start)
 
 
 func test_regenerate_rebinds_units_and_pause_freezes_the_simulation() -> void:
@@ -165,7 +189,8 @@ func test_regenerate_rebinds_units_and_pause_freezes_the_simulation() -> void:
 	session.get_selection().model.set_ids(_first_ids(2))
 	session.regenerate(MapRequest.new(MapRequest.Template.FLAT, Vector2i(32, 32), 9))
 	assert_ne(session.simulation.world, old_world)
-	assert_eq(session.get_world_view().get_entity_layer().get_child_count(), GameSession.START_VILLAGERS, "old views freed")
+	assert_eq(session.get_world_view().get_entity_layer().get_child_count(),
+		session.simulation.world.entity_count() + session.world_map.obstacle_count(), "old views freed")
 	GameManager.pause_match()
 	var frozen_tick: int = session.simulation.world.tick_count
 	await wait_process_frames(6)

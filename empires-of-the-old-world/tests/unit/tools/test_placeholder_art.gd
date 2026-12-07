@@ -24,6 +24,40 @@ func test_villager_atlas_matches_committed_png() -> void:
 	assert_true(generated.get_data() == committed.get_data(), "villager.png is up to date (run tools/generate_placeholders.sh)")
 
 
+func test_deer_and_building_atlases_match_committed_pngs() -> void:
+	var deer: Image = UnitPlaceholderArt.build_deer_atlas()
+	assert_eq(deer.get_size(), UnitVisuals.ATLAS_SIZE)
+	assert_true(deer.get_data() == _load_png(UnitVisuals.atlas_path(&"deer")).get_data(), "deer.png is up to date")
+	var buildings: Image = BuildingPlaceholderArt.build_atlas()
+	assert_eq(buildings.get_size(), BuildingVisuals.ATLAS_SIZE)
+	assert_true(buildings.get_data() == _load_png(BuildingVisuals.ATLAS_PATH).get_data(), "buildings.png is up to date")
+
+
+func test_every_building_def_has_four_stage_frames_inside_the_atlas() -> void:
+	var defs: DefCatalog = DefCatalog.load_directory(WorldMap.BUILDING_DIR)
+	var bounds: Rect2i = Rect2i(Vector2i.ZERO, BuildingVisuals.ATLAS_SIZE)
+	var atlas: Image = BuildingPlaceholderArt.build_atlas()
+	for building_id: StringName in defs.ids():
+		assert_true(BuildingVisuals.has_visual(building_id), "%s has a visual" % building_id)
+		if not BuildingVisuals.has_visual(building_id):
+			continue
+		var def: BuildingDef = defs.get_by_id(building_id) as BuildingDef
+		assert_eq(BuildingVisuals.footprint(building_id), def.footprint, "%s footprint" % building_id)
+		assert_eq(BuildingVisuals.is_flat(building_id), not def.blocks_movement, "%s flat iff walkable" % building_id)
+		var previous: Rect2i = Rect2i()
+		for stage: int in BuildingVisuals.STAGES:
+			var rect: Rect2i = BuildingVisuals.frame(building_id, stage)
+			assert_true(bounds.encloses(rect), "%s/%d inside" % [building_id, stage])
+			assert_false(rect.intersects(previous), "%s/%d does not overlap" % [building_id, stage])
+			assert_true(atlas.get_region(rect).get_used_rect().has_area(), "%s/%d drawn" % [building_id, stage])
+			previous = rect
+
+
+func test_unknown_visual_ids_fall_back_to_the_villager() -> void:
+	assert_eq(UnitVisuals.atlas_path(&"villager"), UnitVisuals.ATLAS_PATH)
+	assert_eq(UnitVisuals.atlas_path(&"dragon"), UnitVisuals.ATLAS_PATH)
+
+
 func test_villager_frames_stand_on_the_feet_and_fit_the_figure_height() -> void:
 	var atlas: Image = UnitPlaceholderArt.build_atlas()
 	for row: int in UnitVisuals.Row.size():
@@ -53,7 +87,7 @@ func test_terrain_tiles_follow_diamond_mask() -> void:
 
 func test_object_frames_fit_the_atlas() -> void:
 	var bounds: Rect2i = Rect2i(Vector2i.ZERO, ObjectVisuals.ATLAS_SIZE)
-	for object_id: StringName in [&"obstacle.tree", &"obstacle.rock", &"obstacle.boulder", &"obstacle.outcrop", &"decor.peak"]:
+	for object_id: StringName in ObjectVisuals.LAYOUT:
 		for variant: int in ObjectVisuals.variant_count(object_id):
 			assert_true(bounds.encloses(ObjectVisuals.frame(object_id, variant)), "%s/%d" % [object_id, variant])
 

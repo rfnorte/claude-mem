@@ -22,6 +22,30 @@ func test_stop_command_round_trip_and_invalid() -> void:
 	assert_null(CommandCodec.from_dict({"type": "stop", "player": -1}))
 
 
+func test_economy_commands_round_trip() -> void:
+	var units: PackedInt32Array = PackedInt32Array([5, 6])
+	var commands: Array[Command] = [
+		GatherCommand.new(1, units, 12), GatherCommand.new(1, units, 0, 9), DepositCommand.new(2, units, 4),
+		BuildCommand.new(1, units, 8), PlaceBuildingCommand.new(1, units, &"building.house", Vector2i(3, 7)),
+		CancelBuildingCommand.new(2, 8),
+	]
+	for command: Command in commands:
+		var data: Dictionary = JSON.parse_string(JSON.stringify(command.to_dict()))
+		var restored: Command = CommandCodec.from_dict(data)
+		assert_not_null(restored, String(command.type))
+		if restored != null:
+			assert_eq(restored.to_dict(), command.to_dict(), String(command.type))
+
+
+func test_economy_commands_reject_malformed_data() -> void:
+	assert_null(CommandCodec.from_dict({"type": "gather", "player": 1, "units": [1]}), "no target")
+	assert_null(CommandCodec.from_dict({"type": "gather", "player": 1, "units": [1], "target_id": 3, "target_unit": 4}), "two targets")
+	assert_null(CommandCodec.from_dict({"type": "deposit", "player": 1, "units": [1]}))
+	assert_null(CommandCodec.from_dict({"type": "build", "player": 1, "units": [1]}))
+	assert_null(CommandCodec.from_dict({"type": "place_building", "player": 1, "units": [], "origin": [1, 1]}), "no def")
+	assert_null(CommandCodec.from_dict({"type": "cancel_building", "player": 1}))
+
+
 func test_queue_keeps_order() -> void:
 	var queue: CommandQueue = CommandQueue.new()
 	queue.submit(StopCommand.new(1))

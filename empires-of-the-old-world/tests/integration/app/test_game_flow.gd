@@ -225,9 +225,10 @@ func test_debug_panel_drives_overlay_and_regeneration() -> void:
 	panel.regenerate_requested.emit(MapRequest.new(MapRequest.Template.FLAT, Vector2i(96, 64), 3))
 	assert_eq(session.world_map.get_size(), Vector2i(96, 64))
 	assert_eq(session.get_world_view().get_terrain_layer().get_used_cells().size(), 96 * 64)
-	assert_eq(session.get_world_view().get_entity_layer().get_child_count(), session.simulation.world.entity_count(),
-			"flat map: only the test villagers in the entity layer")
-	assert_eq(session.simulation.world.entity_count(), GameSession.START_VILLAGERS, "a new simulation per map")
+	var world: World = session.simulation.world
+	assert_eq(session.get_world_view().get_entity_layer().get_child_count(), world.entity_count() + session.world_map.obstacle_count(),
+			"flat map: the start (units, town centre, resources) in the entity layer")
+	assert_eq(world.entity_count(), world.rules.start_villagers + MatchSetup.ANIMALS, "a new simulation per map")
 	assert_eq(panel.build_request().size, Vector2i(96, 64), "non-preset size shown in the panel")
 
 
