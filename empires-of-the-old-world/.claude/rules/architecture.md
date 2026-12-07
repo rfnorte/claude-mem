@@ -7,7 +7,7 @@ L0 core/defs → L1 world/commands/persistence → L2 sistemas → L3 ai/campaig
 Uma camada só depende de camadas inferiores, segundo o grafo em TECHNICAL_ARCHITECTURE §5.2.
 
 ## Simulação pura
-- Pastas de simulação (`scripts/{core,defs,world,commands,units,navigation,formations,economy,construction,combat,technology,civilizations,vision,victory,ai,campaign,persistence}`) **não usam** `Node`, `get_tree()`, `Input`, `get_viewport()`, `PackedScene`, `Texture2D`, `AudioStream`.
+- Pastas de simulação (`scripts/{core,defs,world,commands,units,navigation,formations,economy,construction,production,combat,technology,civilizations,vision,victory,ai,campaign,persistence}`) **não usam** `Node`, `get_tree()`, `Input`, `get_viewport()`, `PackedScene`, `Texture2D`, `AudioStream`.
   Exceção: autoloads de `core/` são `Node` apenas como contentores; a lógica vive em `RefCounted`.
 - Estado de jogo em `RefCounted`; nenhum `_process`/`_physics_process` por entidade. Sistemas iteram listas no `World.tick()`.
 - Ordem do tick é fixa (TECHNICAL_ARCHITECTURE §7.3). Alterá-la é decisão estrutural (ADR).

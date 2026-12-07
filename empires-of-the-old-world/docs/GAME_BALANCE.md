@@ -19,6 +19,9 @@ Unidades: distâncias em **células**, velocidades em **células/s**, tempos em 
 | Recursos iniciais "Normais" | 200 Comida · 200 Madeira · 150 Pedra · 100 Ouro |
 | Unidades iniciais | 1 Paço da Vila + 3 Aldeões (+1 Batedor a partir do Vertical Slice); `MatchSetup` garante ouro, pedra, ≥ 8 árvores e 3 veados a ≤ 13 células |
 | Rendimento de construção | `t = t_base × 3 / (n + 2)` |
+| Fila de produção por edifício (F5) | 5 (`production_queue_max`); custo pago ao enfileirar, cancelar devolve 100% |
+| Trela de combate automático (F5) | 8 células (`combat_leash`) |
+| Aquisição de alvos (F5) | 5 Hz; responde ao último atacante a ≤ visão + 4; alvo automático "fugiu" a > visão + 2 |
 | Reparação | 50% do custo proporcional; 2× mais lenta que construção |
 
 ## 2. Economia
@@ -73,9 +76,9 @@ dano = max(1, max(0, atk_m − arm_m) + max(0, atk_p − arm_p) + Σ bónus_clas
 | Unidade | Era | Custo | Treino | HP | Ataque | Arm. m/p | Alc. | CD | Vel. | Bónus |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Aldeão | I | 50 C | 20 | 25 | 3 m | 0/0 | 0 | 2,0 | 1,8 | — |
-| Miliciano | I | 50 C · 20 O | 18 | 45 | 5 m | 0/1 | 0 | 2,0 | 1,6 | +3 vs edifícios |
-| Lanceiro | II | 35 C · 25 M | 20 | 45 | 3 m | 0/0 | 0 | 2,5 | 1,6 | +12 vs cavalaria, +3 vs arq. montado |
-| Escaramuçador | II | 25 C · 35 M | 22 | 30 | 2 p | 0/3 | 4 | 3,0 | 1,6 | +3 vs arqueiros, +2 vs haste |
+| Peão (`unit.militia`) | I | 50 C · 20 O | 18 | 45 | 5 m | 0/1 | 0 | 2,0 | 1,6 | +3 vs edifícios, **+4 vs cerco** (F5) |
+| Lanceiro | II | 35 C · 25 M | 20 | 45 | 3 m | 0/0 | 0 | 2,5 | 1,6 | **+15** vs cavalaria (F5; era +12), +3 vs arq. montado |
+| Dardeiro (`unit.skirmisher`) | II | 25 C · 35 M | 22 | 30 | 2 p | 0/3 | 4 | 3,0 | 1,6 | +3 vs arqueiros, +2 vs haste |
 | Arqueiro | II | 25 M · 45 O | 25 | 30 | 4 p | 0/0 | 4 | 2,0 | 1,6 | +3 vs haste |
 | Batedor | II | 80 C | 28 | 70 | 4 m | 0/2 | 0 | 2,0 | 2,6 | +4 vs arqueiros, +4 vs cerco |
 | Soldado de Linha | III | 60 C · 20 O | 18 | 60 | 9 m | 1/1 | 0 | 2,0 | 1,6 | +6 vs edifícios |
@@ -84,9 +87,27 @@ dano = max(1, max(0, atk_m − arm_m) + max(0, atk_p − arm_p) + Σ bónus_clas
 | Cavaleiro | III | 60 C · 75 O | 30 | 120 | 10 m | 2/2 | 0 | 1,8 | 2,3 | — |
 | Arqueiro Montado | III | 40 M · 70 O | 32 | 55 | 6 p | 0/0 | 4 | 2,0 | 2,4 | — |
 | Aríete | III | 160 M · 75 O | 36 | 175 | 2 m | 0/150 | 0 | 5,0 | 0,9 | +125 vs edifícios |
-| Catapulta | III | 120 M · 135 O | 40 | 60 | 35 m (área 1,0) | 0/6 | 7 | 6,0 | 0,9 | +40 vs edifícios |
+| Catapulta | III | 120 M · 135 O | 40 | 60 | 35 m (área 1,0) | 0/6 | 7 (**mín. 2**, F5) | 6,0 | 0,9 | +40 vs edifícios |
 | Guarda Veterano | IV | 60 C · 20 O | 18 | 70 | 12 m | 2/2 | 0 | 2,0 | 1,6 | +8 vs edifícios |
 | Trabuco | IV | 200 M · 200 O | 50 | 150 | 200 m | 2/8 | 12 (mín. 3) | 10,0 | 0,8 | +250 vs edifícios |
+
+**Implementados na F5** (`data/units/`, todas com população 1 e `auto_attack`): Peão, Lanceiro, Arqueiro, Dardeiro, Batedor, Cavaleiro,
+Aríete e Catapulta, com os valores da tabela (as eras ainda não restringem o treino). Valores novos da F5:
+
+| Unidade | Windup (s) | Visão | Projétil (células/s) | Notas |
+|---|---|---|---|---|
+| Peão / Lanceiro | 0,4 | 6 | — | |
+| Arqueiro / Dardeiro | 0,5 | 7 | 7 | Projétil persegue o alvo (ADR-030) |
+| Batedor / Cavaleiro | 0,3 | 8 / 6 | — | |
+| Aríete | 1,0 | 4 | — | Só ataca edifícios (`attacks_units = false`) |
+| Catapulta | 1,0 | 8 | 4 | Área 1,0 com queda 100% → 50% para a borda; fogo amigo |
+| Aldeão | — | — | — | Ataca por ordem (3 m, CD 2,0), não adquire alvos sozinho |
+
+Mudanças face à proposta, todas medidas no teste de counters com dados reais:
+- **Lanceiro +15 vs cavalaria** (era +12): com +12 a vantagem contra o Cavaleiro dependia do lado do mapa (0/10 sobreviventes num dos lados);
+  com +15 passa nos dois lados (8/10 e 5/10 sobreviventes, ≥ 40%).
+- **Peão +4 vs cerco**: sem ele o Peão contra Catapulta ficava em 3/9 (choque → cerco é ✔✔ na matriz).
+- **Catapulta com alcance mínimo 2**: sem ele atingia-se a si própria (fogo amigo) a curta distância.
 
 ### 3.3 Unidades únicas (valores provisórios — afinados no M4)
 | Unidade | Civ. | Custo | HP | Ataque | Arm. m/p | Vel. | Particularidade |
@@ -111,15 +132,19 @@ Valores = vantagem esperada em combate de **custo igual** (✔✔ forte · ✔ l
 ### 4.1 Verificações de tempo-para-matar (1v1, sem tecnologias)
 | Duelo | Dano/golpe | Golpes | Tempo | Vencedor |
 |---|---|---|---|---|
-| Lanceiro → Batedor | 3+12−0 = 15 | 5 | 12,5 s | **Lanceiro** (Batedor precisa de 12 golpes = 24 s) |
+| Lanceiro → Batedor | 3+15−0 = 18 | 4 | 10 s | **Lanceiro** (Batedor precisa de 12 golpes = 24 s) |
 | Batedor → Arqueiro | 4+4 = 8 | 4 | 8 s | **Batedor** (Arqueiro: 4−2 = 2 → 35 golpes) |
 | Arqueiro → Lanceiro | 4+3 = 7 | 7 | 14 s | **Arqueiro** (com distância) |
 | Escaramuçador → Arqueiro | 2+3 = 5 | 6 | 18 s | **Escaramuçador** (Arqueiro: 4−3 = 1 → 30 golpes) |
-| Miliciano → Lanceiro | 5 | 9 | 18 s | **Miliciano** (Lanceiro: 3 → 15 golpes = 37,5 s) |
+| Peão → Lanceiro | 5 | 9 | 18 s | **Peão** (Lanceiro: 3 → 15 golpes = 37,5 s) |
+
+Na F5 estes cinco duelos são verificados por teste com os dados reais (`test_counters.gd`): nº de golpes exato e vencedor.
 
 ### 4.2 Regra de eficiência de custo
 Um counter "✔✔" deve vencer um combate de custo igual (≥ 600 recursos de cada lado) mantendo **≥ 40% do exército**.
-Verificado por teste automático com os dados reais (COMBAT.md §10).
+Verificado por teste automático com os dados reais (COMBAT.md §12): **F5 — 9 pares ✔✔ verificados nos dois lados do mapa**
+(Choque→Escaram./Cerco, Haste→Cav. lig./Cav. pes., Arqueiro→Haste, Escaram.→Arqueiro, Cav. lig.→Arqueiro/Cerco, Cav. pes.→Arqueiro),
+cada um com ≥ 40% sobrevivente; espelhos corpo-a-corpo sem lado decisivo (≤ 50% de diferença).
 
 ## 5. Edifícios
 
@@ -132,16 +157,18 @@ Verificado por teste automático com os dados reais (COMBAT.md §10).
 
 Implementados na F4: Paço da Vila, Casa, Moinho, Serração, Entreposto mineiro e Campo de cultivo (`data/buildings/`). Cancelar devolve
 `floor(custo × (1 − progresso))`; HP em construção = `max_hp × (0,1 + 0,9 × progresso)`.
-| Quartel | I | 175 M | 50 | 1200 | 0/5 | 3×3 | — | |
+**F5:** Quartel, Campo de tiro, Estábulo e Oficina de cerco implementados (sem restrição de era ainda); o Paço da Vila treina Aldeões (50 C, 20 s)
+e tem armadura 3/5; os restantes edifícios 0/5. HP atual = HP construído − dano (ADR-036).
+| Quartel | I | 175 M | 50 | 1200 | 0/5 | 3×3 | — | Treina Peão, Lanceiro (F5) |
 | Paliçada (segmento) | I | 2 M | 6 | 250 | 2/5 | 1×1 | — | |
-| Campo de Tiro / Estábulo | II | 175 M | 50 | 1200 | 0/5 | 3×3 | — | |
+| Campo de Tiro / Estábulo | II | 175 M | 50 | 1200 | 0/5 | 3×3 | — | Treinam Arqueiro, Dardeiro / Batedor, Cavaleiro (F5) |
 | Ferraria | II | 150 M | 40 | 1100 | 0/5 | 3×3 | — | |
 | Mercado | II | 175 M | 60 | 1300 | 0/5 | 4×4 | — | |
 | Torre de Vigia | II | 25 M · 125 P | 80 | 1000 | 1/7 | 1×1 | — | Alcance 7, ataque 5 p |
 | Muralha de pedra (segmento) | II | 5 P | 8 | 1500 | 8/10 | 1×1 | — | |
 | Portão | II | 30 P | 70 | 2750 | 6/6 | 4×1 | — | |
 | Universidade | III | 200 M | 60 | 2100 | 2/8 | 3×3 | — | |
-| Oficina de Cerco | III | 200 M | 50 | 1500 | 0/5 | 4×4 | — | |
+| Oficina de Cerco | III | 200 M | 50 | 1500 | 0/5 | 4×4 | — | Treina Aríete, Catapulta (F5) |
 | Castelo | III | 650 P | 200 | 4800 | 8/11 | 4×4 | +20 | Alcance 8, 4 flechas +1/unidade guarnecida |
 | Maravilha | IV | 1000 de cada | 2400 | 4800 | 0/0 | 5×5 | — | Vitória por Maravilha |
 

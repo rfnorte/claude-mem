@@ -4,7 +4,7 @@ RTS isométrico em pixel art 16-bit para Windows, em **Godot 4.7.2 + GDScript ti
 Referência de gameplay: *Age of Empires II* — **experiência, nunca conteúdo** (ver `.claude/rules/ip-originality.md`).
 
 ## Estado atual
-- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2"), F1★b (unidades e navegação — brief "Fase 3") e F1★c (economia e construção — brief "Fase 4") em revisão**;
+- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2"), F1★b (unidades e navegação — brief "Fase 3"), F1★c (economia e construção — brief "Fase 4") e F1★d (sistema militar e combate — brief "Fase 5") em revisão**;
   a fase seguinte só começa com aprovação explícita.
 - Versão do Godot: **4.7.2-stable** (ADR-010), renderer Compatibility (ADR-012), GUT 9.7.1.
 - Autoloads (ordem): `Log`, `EventBus` (`scripts/core/`), `Settings`, `GameManager` (`scripts/app/` — ADR-011).
@@ -17,7 +17,7 @@ Questionar pressupostos, apresentar trade-offs e recomendar uma opção.
 1. **Uma fase de cada vez.** Nunca avançar para a fase seguinte sem aprovação explícita do utilizador.
 2. Antes de alterações estruturais: `git status`, ler os documentos afetados e preservar o trabalho existente.
 3. **Não remover funcionalidades** nem substituir sistemas funcionais por versões provisórias sem autorização e justificação.
-4. **A simulação não conhece a apresentação.** Nada de `Node`, cenas, `Input` ou texturas em `scripts/{core,defs,world,commands,units,navigation,formations,economy,construction,combat,technology,civilizations,vision,victory,ai,campaign,persistence}`.
+4. **A simulação não conhece a apresentação.** Nada de `Node`, cenas, `Input` ou texturas em `scripts/{core,defs,world,commands,units,navigation,formations,economy,construction,production,combat,technology,civilizations,vision,victory,ai,campaign,persistence}`.
 5. **Tudo o que muda o mundo é um `Command`** — jogador, IA e campanha igualmente.
 6. **Conteúdo é dados** (`Resource` `.tres` em `data/`); nunca código específico por civilização, unidade ou missão.
 7. **Toda a lógica nova tem testes** e o estado novo tem `to_dict()/from_dict()` com teste de round-trip.
@@ -48,7 +48,8 @@ tools/generate_placeholders.sh                                 # regenera a arte
 godot --headless --path . -s res://tests/performance/bench_world.gd   # benchmark do mundo (geração, vista, nós)
 godot --headless --path . -s res://tests/performance/bench_units.gd -- [--ticks=600] [--budget=16]   # tick com 100/250/500 unidades
 godot --headless --path . -s res://tests/performance/bench_economy.gd -- [--ticks=1200]   # recolha/construção com 100/250/500 aldeões + custo por sistema
-godot --headless --path . -s res://tests/performance/bench_unit_view.gd   # custo das vistas de unidades (xvfb-run para frame time)
+godot --headless --path . -s res://tests/performance/bench_unit_view.gd [-- --battle]   # custo das vistas de unidades, em marcha ou em batalha (xvfb-run para frame time)
+godot --headless --path . -s res://tests/performance/bench_combat.gd -- [--ticks=1200]   # batalhas de 100/200/250/500 unidades: p95, pico, custo por sistema
 ```
 Argumentos do jogo (depois de `--`): `--smoke-test`, `--settings=<caminho>`, `--log-level=debug|info|warning|error`,
 `--map-template=flat|test_pattern|continental`, `--map-size=<n>|<w>x<h>`, `--map-seed=<n>`, `--capture=<pasta>`.
@@ -57,6 +58,9 @@ Unidades: clique/caixa selecionam (Shift alterna, duplo clique = mesmo tipo vis�
 Ctrl+1–9 grava grupo, 1–9 chama (duas vezes centra), F5 caminhos · F6 reservas · F7 regiões.
 Economia: painel de comandos (Construir → edifício → fantasma; clique esquerdo confirma, Shift mantém, clique direito/Esc cancela;
 Recolher → clique numa fonte), clique num edifício seleciona-o (fundação: Cancelar construção devolve a parte não usada).
+Combate: clique direito num inimigo/edifício inimigo ataca (soldados atacam animais; aldeões caçam), `R` ou botão Recuar volta ao edifício próprio mais próximo;
+edifício de produção selecionado: botões de treino (custo, tempo), fila (clique cancela, devolve tudo), clique direito define o ponto de reunião.
+Debug: "Exército próprio"/"Exército inimigo" (mistos, tamanho = contagem) e "+1000 recursos" no painel Mundo (debug).
 Logs em `user://logs/` (Windows: `%APPDATA%/EmpiresOfTheOldWorld/logs`). F12 mostra o overlay de diagnóstico.
 
 ## Convenções

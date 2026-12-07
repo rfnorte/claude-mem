@@ -21,6 +21,89 @@ Cada fase concluída **tem** de ter uma entrada (ver `.claude/rules/documentatio
 
 ---
 
+## 2026-12-07 — F1★d Sistema militar e combate (brief "Fase 5 — Military System & Combat")
+**Estado:** Em revisão (aguarda aprovação explícita). F1★, F1★b e F1★c continuam em revisão; esta fase foi construída por cima delas.
+
+**Objetivo:** sistema militar — infantaria, arqueiros, cavalaria e cerco; Quartel, Campo de tiro, Estábulo e Oficina de cerco; produção com
+filas, custos e tempos; HP, ataque corpo a corpo e à distância, armadura, dano, alcance, recarga, estados de combate, aquisição de alvos,
+perseguição, recuo, morte e remoção, destruição de edifícios; vantagens entre categorias; informação da unidade na interface; combate
+legível com vários confrontos. **Sem IA estratégica.** Mapeamento no ROADMAP: F6 (produção) e F7 (combate) do MVP, adaptadas ao brief.
+
+**Âmbito executado:**
+- **Dados:** 8 `UnitDef` militares (Peão, Lanceiro, Arqueiro, Dardeiro, Batedor, Cavaleiro, Aríete, Catapulta) com ataque, armadura
+  corpo a corpo/distância, alcance mínimo e máximo, recarga, *windup*, visão, bónus por classe e área; 4 `BuildingDef` de produção com
+  `trains`; `GameRules` com fila máxima (5), trela (8 células) e cadência de aquisição. 9 pares de vantagem (GAME_BALANCE §4).
+- **Simulação (pura):** `CombatState` por entidade (alvo, ordem, recarga, *windup*, recuo, regresso), `DamageCalculator`
+  (`max(1, ataque − armadura) + bónus`), `TargetFinder` por `SpatialGrid` com prioridades (ADR-032), `CombatSystem` (perseguição,
+  golpe, projéteis de alvo único e de área — ADR-030, golpes simultâneos — ADR-031, trela e recuo — ADR-033, morte, remoção e destruição
+  de edifícios — ADR-036), `ProductionSystem` (fila, custo ao enfileirar, cancelamento com reembolso total, bloqueio por população, saída
+  e ponto de reunião — ADR-035). Comandos `Attack`, `Retreat`, `TrainUnit`, `CancelTrain`, `SetRallyPoint`. Nova ordem do tick (ADR-034);
+  `World` v3 com migração v2 → v3 e fixture `world_v2.json` (ADR-037).
+- **Interface:** clique direito contextual ataca unidades/edifícios inimigos; `R`/botão Recuar; painel de produção (treino com custo e
+  tempo, fila com progresso, clique cancela); clique direito com edifício de produção = ponto de reunião; painel de seleção com HP,
+  ataque, armadura, alcance, estado e alvo (composição para grupos); botões de debug de exércitos e recursos.
+- **Legibilidade:** cor de equipa por shader de paleta (ADR-038); barras de HP só para selecionados e atingidos (3 s); setas e pedras
+  em arco; marca do alvo (linhas só até 4 selecionados); flash de impacto, investida de 3 px, corpos que desvanecem em 3 s, entulho de
+  edifícios e marca de impacto de área — tudo dirigido por eventos da simulação (ADR-039).
+- **Arte provisória gerada por código (ADR-018):** 8 atlas de unidades militares (com azul de equipa) e 4 edifícios de produção × 4 etapas.
+- **QA visual:** `WorldCapture` ganhou duelo, batalha de 2×16 e ponto de reunião, a 1280×720, 1920×1080, 2560×1440 e 3840×2160.
+
+**Ficheiros criados/alterados:** ~150 ficheiros (93 novos) nos commits `feat(F5)` ×2, `test(F5)` ×2, `art(F5)`, `perf(F5)` e `docs(F5)`
+(+~5 200 linhas). Novos módulos `scripts/combat/` e `scripts/production/`; `scripts/presentation/{team_colours,combat_overlay}.gd`;
+`assets/shaders/team_colour.gdshader`; `scripts/tools/military_placeholder_art.gd`; `tests/fixtures/combat_fixture.gd`.
+Maior script: `world.gd` (366 linhas, ≤ 400); `selection_controller.gd` 353.
+
+**Testes:**
+- `tests/tools/run_tests.sh` → **346/346** verdes, 5 969 asserções, 49 ficheiros, ~16 s (F1★c: 283).
+- Novos: `test_damage_calculator`, `test_target_finder`, `test_combat_state` (round-trip), `test_production` (fila, custos, reembolso,
+  população, reunião), cenários `test_combat_behaviour` (estados, perseguição, trela, recuo, recarga, alcance mínimo),
+  `test_counters` (os 9 pares, com dados reais), `test_battles_and_destruction` (grupos 20 contra 20 mistos, colisões sem sobreposição, destruição,
+  gravar/carregar a meio da batalha, determinismo), compatibilidade de gravação v2 → v3, `test_combat_orders`, `test_combat_visuals`,
+  integração `test_combat_session` (ataque e alvo, feedback, treino/cancelamento/reunião, recuo) e atlas militares no `test_placeholder_art`.
+- Smoke em jogo: **52** verificações (48 → 52; inclui exércitos de 6 contra 6 por clique direito, baixas e corpos).
+- Bug encontrado e corrigido: erro de parse no smoke (`Variant` passado a `bool`) que o `run_tests` não carregava — só o `--check-only` o mostrou.
+
+**Consola Godot:** `check_console.sh` → import, lint (**0 violações**), testes e smoke limpos.
+
+**Métricas:**
+
+`bench_combat.gd` (dois exércitos mistos, mapa 128², 1200 ticks, headless):
+
+| Unidades | Tick médio | p95 | máx | `CombatSystem` | Pico de projéteis | Mortes | Orçamento p95 (§12) |
+|---|---|---|---|---|---|---|---|
+| 100 | 0,73 ms | 1,29 ms | 6,3 ms | 0,45 ms | 12 | 80 | 5 ms ✔ |
+| 200 | 2,11 ms | 3,15 ms | 15,9 ms | 1,34 ms | 13 | 106 | — |
+| 250 | 3,15 ms | 4,93 ms | 13,9 ms | 2,08 ms | 18 | 121 | 8 ms ✔ |
+| 500 | 8,29 ms | 11,51 ms | 24,8 ms | 5,88 ms | 9 | 124 | 12 ms ✔ (margem curta) |
+
+- 0 sobreposições de unidades em todas as corridas; `MovementSystem` a 500: 1,13 ms.
+- Vistas (`bench_unit_view.gd`, refresh headless, mediana de 3): marcha de 500 antes/depois da camada de combate 1,24 → 1,34 ms (ruído,
+  depois de otimizar `UnitLayer` — posição escrita uma vez, `modulate` só quando há flash — e redesenhar o `CombatOverlay` só quando
+  tem conteúdo); batalha 100/250/500: 0,30 / ~0,65 / ~1,65 ms.
+- Frame em xvfb/llvmpipe a 1920×1080 (batalha vs marcha): 100 → 27,0 / 25,2 ms; 250 → 37,8 / 30,3 ms; 500 → 49,5 / 40,4 ms (T-22).
+- Escalonar os repedidos de caminho da perseguição foi medido sem ganho mensurável e alterava o desfecho da batalha → revertido.
+
+**Decisões (ADR/D/T):** ADR-030 (projéteis), ADR-031 (golpes simultâneos), ADR-032 (prioridades de alvo), ADR-033 (trela e recuo),
+ADR-034 (ordem do tick), ADR-035 (módulo Production), ADR-036 (dano de edifícios), ADR-037 (World v3), ADR-038 (cor de equipa por
+shader), ADR-039 (feedback por eventos). T-04 e T-13 resolvidos; novos T-18 a T-23.
+
+**Limitações e riscos:**
+- p95 a 500 unidades em batalha (11,5 ms) perto do orçamento de 12 ms; aquisição ≈ 55% do `CombatSystem` (T-18); pico no primeiro tick (T-19).
+- Sem posturas nem ataque-movimento (T-20); animações de ataque/morte provisórias (T-21); cerco ocupa 1 célula (T-23).
+- Sem IA militar: o inimigo só reage (aquisição automática, trela); exércitos de teste via painel de debug.
+- Sem tecnologias, formações, muralhas/torres nem nevoeiro; aldeões não lutam (caça continua sem combate — ADR-026).
+- Frame de batalha em llvmpipe acima de 33 ms com 250+ unidades — medir em GPU real antes de otimizar o desenho.
+- Nomes a confirmar pelo utilizador (IP): Peão, Lanceiro, Dardeiro, Batedor, Cavaleiro, Aríete, Catapulta, Quartel, Campo de tiro,
+  Estábulo, Oficina de cerco são descritivos/históricos, mas vários coincidem com termos do género; os ids internos `militia`,
+  `skirmisher`, `scout`, `barracks`, `archery_range`, `siege_workshop` espelham termos de *Age of Empires II*.
+
+**Próximo passo proposto:** aprovação de F1★/F1★b/F1★c/F1★d; depois a fase seguinte do brief (tecnologias/eras ou IA), ou antes
+consolidar o núcleo (F0.3: `DataRegistry`, `Rng`, `SpatialGrid` partilhado) e resolver T-18/T-19.
+
+**Aprovação:** pendente.
+
+---
+
 ## 2026-12-07 — F1★c Economia e construção (brief "Fase 4 — Economy & Construction")
 **Estado:** Em revisão (aguarda aprovação explícita). F1★ e F1★b continuam em revisão; esta fase foi construída por cima delas.
 

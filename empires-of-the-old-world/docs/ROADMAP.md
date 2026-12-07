@@ -63,6 +63,17 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
   colocar/confirmar/cancelar; edifícios em dados. **Sem combate nem IA.**
 - **Resultado:** ver DEVELOPMENT_LOG 2026-12-07 — F1★c e ECONOMY.md §13. Pendente: teste económico de referência de 5 min (precisa de bagas).
 
+### F1★d — Sistema militar e combate (brief "Fase 5 — Military System & Combat") · L · **Em revisão (2026-12-07)**
+- **Mapeamento:** antecipa a **F6** (produção) e a **F7** (combate) do MVP, o Quartel que ficou fora da F1★c, e da **F0.2** o spike **S3**
+  (cor de equipa por shader, ADR-038). Acrescenta já arqueiros, cavalaria e cerco (previstos para o Vertical Slice) e o Campo de tiro, o Estábulo e a Oficina de cerco.
+- **Âmbito:** infantaria (Peão, Lanceiro), arqueiros (Arqueiro, Dardeiro), cavalaria (Batedor, Cavaleiro), cerco (Aríete, Catapulta);
+  Quartel, Campo de tiro, Estábulo, Oficina de cerco; produção com filas, custos, tempos e ponto de reunião; PV, ataque corpo-a-corpo e à distância,
+  armadura, dano, alcance, recarga, estados de combate, aquisição de alvos, perseguição, recuo, morte e remoção, destruição de edifícios;
+  counters entre categorias; informação da unidade selecionada; testes de combate individual/grupo, colisões, aquisição e desempenho.
+  **Sem IA estratégica**, posturas, ataque-movimento, guarnição nem edifícios defensivos.
+- **Resultado:** ver DEVELOPMENT_LOG 2026-12-07 — F1★d e COMBAT.md §10–12. 9 counters ✔✔ verificados dos dois lados; p95 com 500 unidades
+  em batalha 11,5 ms (orçamento 12). Pendente: medir vistas/shader em hardware de referência (T-22), pico do tick 1 (T-19).
+
 ### F0.2 — Spikes técnicos · M · *(S1, S2-estático e S5 já cumpridos na F1★)*
 - **Objetivo:** validar os maiores riscos antes de construir sistemas. Código de spike vive em `scenes/debug/spikes/` + `tests/spikes/` e só é promovido a produção se cumprir as regras de código.
 - **Spikes:** S1 Projeção/picking · S2 Ordenação de edifícios · S3 Cor de equipa/batching · S4 Desempenho 500 agentes (headless + render) · S5 Resoluções/pixel-perfect.
@@ -81,9 +92,9 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 | F2 | Entidades, vistas, seleção e comandos | L | F1 | **Antecipada como F1★b (em revisão)** para unidades; vistas de edifícios e *picking* com prioridade unidade > edifício ficam para a F5. Vistas de unidades/edifícios ligadas ao World, interpolação, ordenação, seleção (clique/caixa/Shift/duplo clique), ordem Move em linha reta |
 | F3 | Navegação e movimento de grupo | L | F2 | **Antecipada como F1★b (em revisão)**; sem *steering* contínuo (ADR-019). AStarGrid2D, regiões, fila com orçamento, steering, deteção de bloqueio, grupos (formação compacta), overlays de debug |
 | F4 | Economia — recolha | M | F3 | **Antecipada como F1★c (em revisão).** Fontes, FSM de recolha, depósito no TC/Serração/Mina, stock, HUD de recursos |
-| F5 | Construção | M | F4 | **Antecipada como F1★c (em revisão)**, exceto o Quartel (passa para a F6). Ghost, validação, fundação, construção multi-aldeão, Casa/Serração/Mina/Fazenda/Quartel, população |
-| F6 | Produção | M | F5 | Treino no TC/Quartel, fila (5), rally point, bloqueio por população, painel de comandos/fila |
-| F7 | Combate | M | F6 | Ataque corpo-a-corpo, aquisição de alvos, dano, morte, ataque a edifícios, barras de vida |
+| F5 | Construção | M | F4 | **Antecipada como F1★c (em revisão)**, exceto o Quartel (entregue na F1★d). Ghost, validação, fundação, construção multi-aldeão, Casa/Serração/Mina/Fazenda/Quartel, população |
+| F6 | Produção | M | F5 | **Antecipada como F1★d (em revisão).** Treino no TC/Quartel, fila (5), rally point, bloqueio por população, painel de comandos/fila |
+| F7 | Combate | M | F6 | **Antecipada como F1★d (em revisão)**, com unidades à distância e de cerco. Ataque corpo-a-corpo, aquisição de alvos, dano, morte, ataque a edifícios, barras de vida |
 | F8 | IA básica | L | F7 | AIPlayer com Economy/Build/Military/Defense simplificados e build order de abertura |
 | F9 | Fluxo de partida e vitória | S | F8 | Menu mínimo → partida → vitória/derrota (Conquista, Rendição) → ecrã final com estatísticas → reiniciar |
 | F10 | Estabilização do MVP | M | F9 | Benchmarks, correção de bugs, playtest, checklist de aceitação completa |

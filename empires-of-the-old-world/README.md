@@ -8,7 +8,10 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 > **F1★b (unidades e navegação) em revisão**: aldeões de teste com seleção (clique, caixa, grupos), ordens de movimento por comandos,
 > A* com regiões, reserva de células e resolução de congestionamento, animações em 8 direções; medido até 500 unidades.
 > **F1★c (economia e construção) em revisão**: comida, madeira, pedra e ouro; recolha em árvores, minas, campos e caça; depósitos;
-> construção por etapas com validação, custos e cancelamento; casas e limite populacional; Paço da Vila. Ainda sem combate ou IA.
+> construção por etapas com validação, custos e cancelamento; casas e limite populacional; Paço da Vila.
+> **F1★d (sistema militar e combate) em revisão**: infantaria, arqueiros, cavalaria e cerco produzidos em Quartel, Campo de tiro, Estábulo
+> e Oficina de cerco (filas, custos, tempos, ponto de reunião); ataque corpo-a-corpo e à distância, armaduras, bónus entre categorias,
+> aquisição de alvos, perseguição, recuo, morte e destruição de edifícios; cor de equipa, barras de vida e projéteis visíveis. Ainda sem IA.
 
 ## Começar
 1. Instalar **Godot 4.7.2-stable** (e os *export templates* 4.7.2 para gerar builds).
@@ -16,9 +19,11 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
    "Nova partida" gera um mapa continental 128² (painel "Mundo (debug)" para mudar modelo/tamanho/semente; F1–F4 para os overlays).
    A partida começa com o Paço da Vila, 3 aldeões, recursos e veados por perto: selecione aldeões e use o painel "Comandos"
    (Construir → escolher edifício → clicar no mapa; Recolher → clicar numa fonte) ou o clique direito contextual. F5–F7 mostram caminhos/reservas/regiões.
+   Combate: no painel "Mundo (debug)", "Exército próprio"/"Exército inimigo" criam exércitos mistos de teste; clique direito num inimigo ataca,
+   R recua; selecione um Quartel concluído para treinar unidades e use o clique direito para o ponto de reunião.
 3. Testes e verificação da consola (Linux/macOS/Git Bash):
    ```bash
-   tests/tools/check_console.sh                 # import + lint + 283 testes + smoke
+   tests/tools/check_console.sh                 # import + lint + 346 testes + smoke
    tools/export.sh windows                      # builds/windows/EmpiresOfTheOldWorld.exe
    ```
    Num terminal Windows: `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`.
@@ -31,7 +36,7 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 | [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) | Viabilidade, camadas, estrutura de pastas, módulos, dados, gravação, desempenho, ADRs |
 | [docs/systems/ISOMETRIC.md](docs/systems/ISOMETRIC.md) | Estratégia e implementação isométrica: coordenadas, terrenos, ordenação, câmara, picking, debug |
 | [docs/systems/NAVIGATION.md](docs/systems/NAVIGATION.md) | Pathfinding A*, regiões, ocupação de células, congestionamento, ordens de grupo, benchmarks |
-| [docs/systems/COMBAT.md](docs/systems/COMBAT.md) | Modelo de dano, ciclo de ataque, projéteis |
+| [docs/systems/COMBAT.md](docs/systems/COMBAT.md) | Modelo de dano, ciclo de ataque, aquisição, projéteis, produção militar, interface de combate, desempenho |
 | [docs/systems/ECONOMY.md](docs/systems/ECONOMY.md) | Recolha, depósitos, mercado, população, construção |
 | [docs/systems/AI.md](docs/systems/AI.md) | Arquitetura e dificuldades da IA |
 | [docs/systems/CAMPAIGN.md](docs/systems/CAMPAIGN.md) | Missões, triggers, narrativa, progressão |
