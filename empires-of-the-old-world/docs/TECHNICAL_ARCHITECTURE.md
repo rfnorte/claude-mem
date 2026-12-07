@@ -94,7 +94,7 @@ empires-of-the-old-world/
 ├── export_presets.cfg            # presets "Windows Desktop" e "Linux" (exclui tests/ e addons/gut/)
 ├── .gutconfig.json               # configuração do runner GUT
 ├── builds/          (.gdignore)  # saída de exports (ignorada pelo Git)
-├── tools/export.sh               # export + smoke test das builds
+├── tools/                        # export.sh (builds + smoke), generate_placeholders.sh, capture_world.sh (QA visual) — excluída dos exports
 ├── .claude/rules/                # regras especializadas (ver CLAUDE.md)
 ├── docs/            (.gdignore)  # documentação (este ficheiro, GDD, …)
 │   └── systems/                  # planos detalhados por sistema
@@ -116,6 +116,7 @@ empires-of-the-old-world/
 │   ├── voice/                    # (reservado — D-09)
 │   └── default_bus_layout.tres
 ├── data/                         # CONTEÚDO de jogo (.tres) — sem lógica
+│   ├── terrain/  obstacles/      # TerrainDef / ObstacleDef (F1)
 │   ├── units/  buildings/  resources/  technologies/  ages/
 │   ├── civilizations/{byzantine,viking,mongol,chinese}/
 │   ├── formations/  ai_profiles/  build_orders/
@@ -175,7 +176,7 @@ Optámos pela separação por tipo **com subpastas espelhadas por módulo** (ex.
 | **Game Core** | L0 | `GameStateMachine`, `EventBus`, `Log` (+`LogBuffer`, `LogFormatter`, `EngineLogCapture`), `SettingsData` (modelo puro), `MatchOutcome`; a partir da F0.3: `SimClock`, `DataRegistry`, `Rng` | Lógica de jogo, nós de cena, acesso a disco de settings |
 | **App Shell** | topo | Autoloads `GameManager` (estado da aplicação, ciclo de vida da sessão, pausa global, saída) e `Settings` (persistência + aplicação ao motor); `GameRoot` (boot e encaminhamento de ecrãs); `GameSession`; `Diagnostics`; `SmokeTest` (ADR-011) | Regras de jogo; UI própria (usa `ui/`) |
 | **Defs** | L0 | Classes `Resource` tipadas (§6) + validação estrutural | Estado de partida |
-| **World** | L1 | Contentor do estado: entidades, componentes, `MapGrid` (terreno/ocupação), `SpatialGrid` (consultas espaciais), `PlayerState` (recursos, pop, era, techs) | Regras de jogo |
+| **World** | L1 | Contentor do estado: entidades, componentes, `MapGrid` (terreno/ocupação), `SpatialGrid` (consultas espaciais), `PlayerState` (recursos, pop, era, techs). **Desde a F1:** `MapGrid`, `WorldMap` (terreno + obstáculos + regras de passagem), `DefCatalog`, `MapGenerator`/`MapRequest`/`MapAnalysis` | Regras de jogo |
 | **Commands** | L1 | Definições de comandos serializáveis, fila, validação (dono, custo, requisitos), *dispatch* para handlers registados pelos módulos | Conhecer módulos concretos (inversão de dependência) |
 | **Units** | L2 | Entidade, componentes (Health, Mover, Attacker, Gatherer, Builder, Producer, Garrison…), FSM de comportamento por unidade (Idle, Move, Gather, Build, Attack, Garrisoned, Dead) | Pathfinding, cálculo de dano |
 | **Navigation** | L2 | `AStarGrid2D`, regiões conectadas, fila de pedidos com orçamento, seguimento de caminho, *steering* local, deteção de bloqueio | Decidir para onde ir |
@@ -190,8 +191,8 @@ Optámos pela separação por tipo **com subpastas espelhadas por módulo** (ex.
 | **AI** | L3 | Jogadores IA: estratégia, economia, construção, militar; apenas `Command`s + consultas filtradas por visão | Alterar estado diretamente |
 | **Campaign** | L3 | Executar `MissionDef`: objetivos, triggers, diálogos, heróis, progressão de perfil | Regras de combate/economia |
 | **Save System** | L1 (+L3) | Serializar/desserializar World + controladores, versão de esquema, migrações, autosave, perfis | Saber detalhes internos (cada componente serializa-se) |
-| **Selection** | L4 | *Picking* isométrico, caixa de seleção, grupos de controlo, resolução de ordem contextual → `Command` | Alterar o mundo |
-| **Presentation** | L4 | `IsoMath`, vistas de entidades (sprites, animação, interpolação), câmara, ordenação, VFX, ponte de áudio | Regras |
+| **Selection** | L4 | *Picking* isométrico, caixa de seleção, grupos de controlo, resolução de ordem contextual → `Command`. **F1:** `CellPicker` (célula sob o cursor / selecionada) | Alterar o mundo |
+| **Presentation** | L4 | `IsoMath`, vistas de entidades (sprites, animação, interpolação), câmara, ordenação, VFX, ponte de áudio. **F1:** `WorldView`, `WorldCamera`/`CameraMath`, `DepthSort`, `MapObjectView`, `TerrainVisuals`/`ObjectVisuals`, `WorldDebugOverlay`, `CellHighlight` | Regras |
 | **UI** | L5 | HUD, painéis, menus, ecrãs de configuração, diálogos, Códex; lê estado e emite comandos | Lógica de jogo |
 
 ### 5.2 Grafo de dependências permitidas
@@ -379,7 +380,7 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 ## 13. Resolução e rendering
 
 - Janela base 1920×1080; suporte a 1280×720 até 3840×2160, janela/ecrã inteiro/sem bordas.
-- `stretch_mode = disabled` para o mundo; **zoom inteiro** da câmara (1×, 2×, 3×) com `Camera2D` arredondada ao pixel → pixel art nítida em qualquer resolução. Zoom por defeito: 1× até 1440p, 2× em 4K.
+- `stretch_mode = disabled` para o mundo; **zoom inteiro** da câmara (1×–4×, ADR-014) com `Camera2D` arredondada ao pixel → pixel art nítida em qualquer resolução. Zoom por defeito: 1× até 1440p, 2× em 4K.
 - `textures/canvas_textures/default_texture_filter = Nearest`; `rendering/2d/snap/snap_2d_transforms_to_pixel = true`.
 - UI num `CanvasLayer` separado com tema próprio e **escala de UI** independente (100%–200%, passos de 25% com fonte pixel em múltiplos inteiros quando possível).
   Implementação F0.1: cada camada de UI tem um `UIRoot` (grupo `ui_roots`) que escala o `CanvasLayer` e se dimensiona a `viewport / escala`;
@@ -393,18 +394,23 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 | ID | Decisão | Alternativas consideradas | Justificação | Estado |
 |---|---|---|---|---|
 | ADR-001 | Simulação pura em `RefCounted`, vistas em cenas | Nós com componentes filhos; ECS externo | Testes headless, gravação, IA sem rendering, desempenho previsível | Proposta |
-| ADR-002 | Isométrico 2:1 apenas na apresentação; lógica em grelha cartesiana | Lógica em coordenadas iso | Pathfinding, distâncias e colisões simples; projeção isolada em `IsoMath` | Proposta (iso imposto pelo brief) |
+| ADR-002 | Isométrico 2:1 apenas na apresentação; lógica em grelha cartesiana | Lógica em coordenadas iso | Pathfinding, distâncias e colisões simples; projeção isolada em `IsoMath` | **Aceite (F1)** — spike S1: `TileMapLayer` deslocada (−32, 0); 0 divergências em 1000 células |
 | ADR-003 | `AStarGrid2D` + regiões + steering próprio | `NavigationServer2D` (navmesh + RVO) | Atualização barata ao construir edifícios, controlo, reprodutibilidade, sem re-bake | Proposta |
 | ADR-004 | Tick fixo 20 Hz com interpolação | Lógica em `_physics_process` | Independência de FPS, velocidade de jogo variável, reprodutibilidade | Proposta |
 | ADR-005 | Defs como `Resource` `.tres` | JSON/CSV | Tipagem, inspetor, referências cruzadas, diffs legíveis. Export CSV para análise de balanceamento | Proposta |
 | ADR-006 | Gravações em JSON comprimido com migrações | `var_to_bytes`/`store_var` | Migrabilidade e debug > tamanho | Proposta |
 | ADR-007 | GUT como framework de testes | gdUnit4 | Maturidade, 100% GDScript, CLI simples. Reavaliar na Fase 0 se a versão do Godot fixada não for suportada | **Aceite (F0.1)** — GUT 9.7.1 em `addons/gut/`, compatível com 4.7.2 |
-| ADR-008 | Edifícios multi-célula ordenados por fatias verticais | Ordenação topológica; `z_index` manual | Correção visual robusta sem custo O(n²) — **validar em spike** | Proposta |
+| ADR-008 | Edifícios multi-célula ordenados por fatias verticais | Ordenação topológica; `z_index` manual | Correção visual robusta sem custo O(n²) — **validar em spike** | **Aceite para objetos estáticos (F1)** — fatias de 32 px criadas em runtime; prova automática 1×2–5×5; revalidar com unidades na F2 |
 | ADR-009 | Comandos como única via de mutação | Chamadas diretas da IA/UI | Paridade jogador/IA, gravação, replays futuros, testes de cenário | Proposta |
 | ADR-010 | Versão do Godot fixada por projeto | Seguir sempre a última | Estabilidade; upgrades são fases próprias com testes completos | **Aceite (F0.1)** — Godot **4.7.2-stable** (official, ed1daf0bf) |
 | ADR-011 | Módulo **App Shell** (`scripts/app/`) como raiz de composição: `GameManager` e `Settings` (autoloads), boot, sessão | Pôr GameManager/Settings em `core/` (como no plano 0.2) | `core/` é L0 e puro; o gestor de estado instancia cenas e controla a árvore (pausa, saída), e o serviço de settings toca no motor (janela, áudio). Em `app/` o grafo continua acíclico e `core/` continua testável headless | Aceite (F0.1) |
 | ADR-012 | Renderer **Compatibility** (OpenGL 3.3 / ANGLE em Windows) | Forward+ (Vulkan/D3D12); Mobile | Jogo 2D pixel art não usa funcionalidades Forward+; maior compatibilidade com GPUs integradas/antigas e drivers Windows; arranque mais rápido. Reavaliar se surgirem efeitos que o exijam | Aceite (F0.1) |
 | ADR-013 | "Continuar" = retomar a partida **suspensa em memória** (sessão guardada ao sair para o menu pela pausa) | Desativar "Continuar" até haver gravações; gravar já um ficheiro | Cumpre o menu pedido sem antecipar o Save System (F0.5/M2). Quando existir, "Continuar" passa a carregar o último autosave | Aceite (F0.1), provisório até ao Save System |
+| ADR-014 | Câmara: zoom só inteiro **1×–4×**; pan por **setas**, bordas e botão do meio; centro limitado ao losango com recuo de ½ meia-vista | Zoom contínuo/fracionário (incl. < 1×); WASD para pan; limite pelo retângulo envolvente | Pixel art sem *shimmering* em todos os níveis; < 1× tornaria o pixel art ilegível. WASD fica para atalhos de comando (convenção do género). O retângulo envolvente mostraria até 50% de vazio nas pontas; o recuo mantém as pontas visíveis com ≤ ~¼ do ecrã vazio | Aceite (F1) |
+| ADR-015 | Floresta = **chão** (`terrain.forest`, transitável) + uma **árvore-obstáculo** por célula; montanha = terreno bloqueado + pico decorativo na camada de entidades | Floresta como terreno bloqueado; árvores só visuais | O corte de árvores (F4) liberta a célula removendo o obstáculo, sem mudar o terreno; as regras de passagem vêm sempre de terreno + ocupação. Os picos são só visuais (a regra está no terreno) | Aceite (F1) |
+| ADR-016 | `DefCatalog` (catálogo ordenado por ID carregado de `data/<tipo>/`) como precursor do `DataRegistry` | Antecipar o `DataRegistry` completo da F0.3 | Âmbito da fase: só terreno e obstáculos. Índices estáveis por ID; gravações guardam IDs (paleta) e não índices. A F0.3 absorve-o no `DataRegistry` (validação, referências cruzadas) | Aceite (F1), provisório |
+| ADR-017 | `WorldMap` mutável diretamente (gerador, testes, debug) até existir o sistema de `Command`s | Criar já `Command`s de terreno/obstáculos | Hoje só há preparação do mapa (antes do primeiro tick) e ferramentas de debug; a regra de ouro 5 aplica-se a partir da F0.3, quando os comandos existirem (mutações em jogo — p. ex. cortar árvores — serão `Command`s) | Aceite (F1), provisório até F0.3 |
+| ADR-018 | Arte provisória **gerada por código** (`PlaceholderArt`, determinística) e versionada como PNG; um teste garante que os PNG correspondem ao gerador | Desenhar placeholders à mão; gerar em runtime | Pipeline reproduzível, sem IP de terceiros, PNG pequenos (sem LFS — T-10); gerar em runtime atrasaria o arranque e impediria a importação/atlas do motor | Aceite (F1) |
 
 ---
 
@@ -413,7 +419,7 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 | ID | Questão | Proposta / próximo passo |
 |---|---|---|
 | T-01 | Versão exata do Godot 4.x | **Resolvido (F0.1):** 4.7.2-stable (ADR-010) |
-| T-02 | Ordenação de edifícios grandes (ADR-008) | Spike S2 na Fase 0 com 3 técnicas e capturas comparativas |
+| T-02 | Ordenação de edifícios grandes (ADR-008) | **Resolvido para objetos estáticos (F1):** fatias verticais com prova automática e capturas. Revalidar com unidades em movimento na F2 |
 | T-03 | Escala real com 500 unidades | Spike S4: 500 agentes headless + 500 vistas renderizadas; decidir necessidade de GDExtension |
 | T-04 | Cor de equipa sem quebrar batching | Spike S3: shader com índice de equipa em `modulate`/vertex color |
 | T-05 | Unidades grandes (cerco) com raio > 0,5 célula | Pathfinding com *clearance* (grelha por tamanho) vs. caminho normal + steering; decidir no Vertical Slice |
@@ -421,5 +427,6 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 | T-07 | Ambiente de execução de testes | **Resolvido (F0.1):** Godot 4.7.2 + templates instalados a partir das *releases* oficiais; suite, lint, smoke e exports correm headless. Workflow CI em `.github/workflows/ci.yml` (inativo enquanto o projeto viver numa subpasta de outro repositório) |
 | T-08 | Export Windows com ícone/metadados a partir de Linux | F0.1: `application/modify_resources=false` (sem rcedit). O Wine 9.0 deste contentor falha no próprio `wineboot` (`free(): invalid pointer`), por isso o `.exe` é validado com o motor Linux via `--main-pack` (mesmo PCK embebido). **Pendente:** smoke test do `.exe` em Windows real ou runner `windows-latest` |
 | T-09 | Localização de nomes de unidades históricas | Chaves de tradução desde a Fase 0; glossário PT/EN em HISTORICAL_REFERENCE.md |
-| T-10 | Git LFS para PNG/áudio/`.aseprite`/`.blend` | F0.1: adiado — ainda não há binários de arte (só `icon.svg`). Decidir antes do primeiro lote de sprites (F0.2/S1) |
+| T-10 | Git LFS para PNG/áudio/`.aseprite`/`.blend` | F1: continua adiado — os únicos PNG são placeholders gerados (≈ 32 KB no total, ADR-018). Decidir antes do primeiro lote de arte final |
 | T-11 | Identificadores de código | Código, nomes de ficheiros e IDs em inglês; documentação em PT-PT; textos de jogo por chaves de tradução |
+| T-12 | Nº de nós da camada de entidades em mapas grandes | F1: 1 nó por árvore/obstáculo (+ fatias) → 128² ≈ 3,9 k nós, 256² ≈ 15,6 k. O *culling* do motor mantém o custo de frame estável no llvmpipe, mas falta medir em hardware de referência. Se exceder o orçamento: agrupar árvores por *chunk* (MultiMesh / desenho em lote) — com benchmark antes/depois |

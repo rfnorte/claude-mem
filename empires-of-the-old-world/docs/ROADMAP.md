@@ -24,7 +24,7 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 
 ## 3. M1 — Fundação técnica (detalhe)
 
-### F0.1 — Repositório e projeto base · S → M (alargada) · **Em revisão (2026-12-06)**
+### F0.1 — Repositório e projeto base · S → M (alargada) · **Concluída** (entregue 2026-12-06; o brief seguinte, "Fase 2", foi recebido como continuação)
 - **Objetivo:** projeto Godot vazio mas profissional, a abrir e testar sem erros.
 - **Alargamento aprovado pelo brief "Fase 1 — Godot Foundation":** além do previsto, inclui serviços base que estavam na F0.3
   (máquina de estados da aplicação, `Log`, `EventBus`, `Settings`) e um menu principal temporário (Nova partida, Continuar, Opções, Sair)
@@ -34,7 +34,16 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 - **Aceitação:** abre no Godot sem erros/avisos · 1 teste de exemplo verde em headless · `check_console.sh` passa · CI verde · versão do Godot registada (ADR-010).
 - **Pré-requisito:** resolver T-07 (acesso ao Godot no ambiente de execução ou CI).
 
-### F0.2 — Spikes técnicos · M
+### F1★ — Motor de mundo isométrico (brief "Fase 2 — Isometric World Engine") · M · **Em revisão (2026-12-07)**
+- **Mapeamento:** o brief do utilizador antecipa a **F1** do MVP (mapa isométrico e câmara) e absorve partes da **F0.2** (spikes **S1**
+  projeção/picking, **S2** ordenação — só objetos estáticos —, **S5** resoluções) e da **F0.3** (`MapGrid` e catálogo de defs de terreno/obstáculos).
+  Ficam por fazer: S3 (cor de equipa) e S4 (500 agentes) da F0.2; `SimClock`, `DataRegistry`, `Rng`, World/entidades e `Command`s da F0.3.
+- **Âmbito:** grelha lógica independente do visual, conversão grelha↔isométrico, TileSet isométrico, 6 terrenos com regras de passagem, ocupação
+  de células, obstáculos (1×1, 2×2, 3×3), câmara (setas, bordas, arrasto, zoom inteiro 1–4) com limites, ordenação de profundidade, seleção de
+  células, ferramentas de debug (grelha, coordenadas, ocupação, obstáculos), mapas de teste gerados, tamanhos 16²–256². **Sem unidades nem economia.**
+- **Resultado:** ver DEVELOPMENT_LOG 2026-12-07 — F1★. Pendente: revalidar a ordenação com unidades (F2) e medir frame time em hardware real (T-12).
+
+### F0.2 — Spikes técnicos · M · *(S1, S2-estático e S5 já cumpridos na F1★)*
 - **Objetivo:** validar os maiores riscos antes de construir sistemas. Código de spike vive em `scenes/debug/spikes/` + `tests/spikes/` e só é promovido a produção se cumprir as regras de código.
 - **Spikes:** S1 Projeção/picking · S2 Ordenação de edifícios · S3 Cor de equipa/batching · S4 Desempenho 500 agentes (headless + render) · S5 Resoluções/pixel-perfect.
 - **Aceitação:** critérios de cada spike (ISOMETRIC.md §10, NAVIGATION.md §10) com evidência (números, capturas); ADR-002/003/008 confirmados ou revistos; relatório com recomendação.
@@ -48,7 +57,7 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 
 | Fase | Nome | Tam. | Depende de | Entregável principal |
 |---|---|---|---|---|
-| F1 | Mapa isométrico e câmara | M | F0.3 | Mapa 96² carregado de dados, câmara (bordas/teclado/arrasto/zoom inteiro), limites, overlay de grelha |
+| F1 | Mapa isométrico e câmara | M | F0.3 | **Antecipada como F1★ (em revisão):** mapas gerados 16²–256² com terreno/obstáculos em dados, câmara (bordas/teclado/arrasto/zoom inteiro), limites, overlays de debug. Falta "mapa carregado de dados" (`data/maps/`, ficheiro de mapa feito à mão) — passa para a F0.3/F2 |
 | F2 | Entidades, vistas, seleção e comandos | L | F1 | Vistas de unidades/edifícios ligadas ao World, interpolação, ordenação, seleção (clique/caixa/Shift/duplo clique), ordem Move em linha reta |
 | F3 | Navegação e movimento de grupo | L | F2 | AStarGrid2D, regiões, fila com orçamento, steering, deteção de bloqueio, grupos (formação compacta), overlays de debug |
 | F4 | Economia — recolha | M | F3 | Fontes, FSM de recolha, depósito no TC/Serração/Mina, stock, HUD de recursos |
@@ -131,3 +140,4 @@ graph LR
 | R-12 | Atualizações do Godot quebram o projeto | Baixa | Médio | Versão fixada (ADR-010); upgrades como fase própria | Nova versão com funcionalidade necessária |
 | R-13 | Projeto alojado dentro do repositório `claude-mem` | Certa (hoje) | Médio | Mover para repositório dedicado; até lá o CI (`.github/workflows/ci.yml`) e `.claude/rules/` não ficam ativos na raiz | Antes de F0.2 |
 | R-14 | `.exe` Windows não executado em Windows real (Wine do contentor falha) | Média | Médio | PCK embebido validado com `--main-pack`; job `windows-smoke` no CI; teste manual pelo utilizador | Antes de fechar M1 |
+| R-15 | Nós de vista por árvore em mapas grandes (256² ≈ 15,6 k nós) | Média | Médio | Culling do motor hoje; *chunking*/MultiMesh se o benchmark em hardware de referência falhar (T-12) | Frame > 16,6 ms no PC de referência |

@@ -3,15 +3,17 @@
 RTS isométrico em pixel art 16-bit para Windows, desenvolvido em **Godot 4.7.2 + GDScript tipado**.
 Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina, Viking, Mongol e Chinesa.
 
-> **Estado:** M1 — Fundação técnica. **F0.1 (Fundação Godot) em revisão**: projeto, arranque, gestor de estados, settings,
-> eventos, logging, menu temporário, testes e builds. Ainda sem mecânicas de jogo (economia, combate, IA).
+> **Estado:** M1 — Fundação técnica. F0.1 (Fundação Godot) concluída. **F1★ (motor de mundo isométrico) em revisão**: mapas gerados
+> 16²–256² com 6 terrenos e obstáculos, câmara com zoom inteiro e limites, ordenação de profundidade, seleção de células e overlays de debug.
+> Ainda sem unidades, economia, combate ou IA.
 
 ## Começar
 1. Instalar **Godot 4.7.2-stable** (e os *export templates* 4.7.2 para gerar builds).
 2. Abrir `project.godot` no editor e correr (F5) — abre o menu temporário (Nova partida, Continuar, Opções, Sair).
+   "Nova partida" gera um mapa continental 128² (painel "Mundo (debug)" para mudar modelo/tamanho/semente; F1–F4 para os overlays).
 3. Testes e verificação da consola (Linux/macOS/Git Bash):
    ```bash
-   tests/tools/check_console.sh                 # import + lint + 74 testes + smoke
+   tests/tools/check_console.sh                 # import + lint + 136 testes + smoke
    tools/export.sh windows                      # builds/windows/EmpiresOfTheOldWorld.exe
    ```
    Num terminal Windows: `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`.
@@ -22,7 +24,7 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 |---|---|
 | [docs/GDD.md](docs/GDD.md) | Game Design Document: visão, modos, economia, unidades, civilizações, UI, decisões em aberto |
 | [docs/TECHNICAL_ARCHITECTURE.md](docs/TECHNICAL_ARCHITECTURE.md) | Viabilidade, camadas, estrutura de pastas, módulos, dados, gravação, desempenho, ADRs |
-| [docs/systems/ISOMETRIC.md](docs/systems/ISOMETRIC.md) | Estratégia isométrica: coordenadas, ordenação, picking, spikes |
+| [docs/systems/ISOMETRIC.md](docs/systems/ISOMETRIC.md) | Estratégia e implementação isométrica: coordenadas, terrenos, ordenação, câmara, picking, debug |
 | [docs/systems/NAVIGATION.md](docs/systems/NAVIGATION.md) | Pathfinding A*, regiões, steering, formações |
 | [docs/systems/COMBAT.md](docs/systems/COMBAT.md) | Modelo de dano, ciclo de ataque, projéteis |
 | [docs/systems/ECONOMY.md](docs/systems/ECONOMY.md) | Recolha, depósitos, mercado, população, construção |

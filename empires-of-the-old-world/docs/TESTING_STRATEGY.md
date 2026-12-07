@@ -20,8 +20,8 @@ Estado: proposta · Framework: GUT (ADR-007) · Pastas: `tests/`
 | Cenário | `tests/scenario/` | Mapa fixture + comandos gravados → asserções sobre o estado após N ticks (ex.: "aldeão constrói casa e pop sobe para 10") | Cada commit | < 5 min |
 | Gravação | `tests/save_compat/` | *Round-trip* + carregar gravações de versões antigas (migrações) | Cada commit | < 1 min |
 | Soak IA | `tests/ai_soak/` | N partidas IA vs IA headless (sementes fixas) | Noturno / fim de fase | 10–30 min |
-| Desempenho | `tests/performance/` | Benchmarks de tick (headless) com orçamentos; render benchmark manual | Fim de fase | 5 min |
-| Visual | manual + capturas | Ordenação iso, resoluções, legibilidade, animações | Fim de fase | Checklist |
+| Desempenho | `tests/performance/` | Benchmarks de tick (headless) com orçamentos; render benchmark manual. F1: `bench_world.gd` (geração, vista, nós, frame time) | Fim de fase | 5 min |
+| Visual | manual + capturas | Ordenação iso, resoluções, legibilidade, animações. F1: `tools/capture_world.sh` → `WorldCapture` no jogo real (zoom 1–4, pontas do mapa, overlays) nas 4 resoluções | Fim de fase | Checklist |
 | Playtest | manual | Sessões guiadas com guião e questionário | Fim de milestone | — |
 
 ## 3. Verificação da consola do Godot (obrigatória)
@@ -32,7 +32,8 @@ Estado: proposta · Framework: GUT (ADR-007) · Pastas: `tests/`
    O script falha também se algum ficheiro de teste não carregar (o GUT apenas avisa e ignora esses ficheiros).
 4. **smoke** — `godot --headless --path . -- --smoke-test --settings=user://smoke_settings.cfg`: o `SmokeTest` conduz o jogo real
    pelos botões e ações de input (menu → opções → nova partida → pausa → suspender/continuar → vitória → reiniciar → rendição → menu)
-   e sai com 0/1 (2 = *timeout*). A partir de F0.3/MVP passa a incluir uma partida IA vs IA curta.
+   e sai com 0/1 (2 = *timeout*). Desde a F1 verifica também o mundo (terreno construído, câmara, clique numa célula, F1, regenerar).
+   A partir de F0.3/MVP passa a incluir uma partida IA vs IA curta.
 5. Cada passo falha se o código de saída ≠ 0 ou se a saída contiver `ERROR:`/`WARNING:` do motor, `SCRIPT ERROR`, `Parse Error`,
    linhas `[WARN]`/`[ERROR]` do `Log`, `GUT ERROR/WARNING` ou `leaked`.
 

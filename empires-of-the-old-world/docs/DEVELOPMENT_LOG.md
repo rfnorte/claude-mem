@@ -21,6 +21,89 @@ Cada fase concluída **tem** de ter uma entrada (ver `.claude/rules/documentatio
 
 ---
 
+## 2026-12-07 — F1★ Motor de mundo isométrico (brief "Fase 2 — Isometric World Engine")
+**Estado:** Em revisão (aguarda aprovação explícita)
+
+**Objetivo:** mundo isométrico jogável sem unidades nem economia — grelha lógica independente do visual, conversão de coordenadas validada,
+TileSet isométrico, terrenos com regras de passagem, ocupação, obstáculos, câmara com zoom e limites, ordenação de profundidade, seleção de
+células, mapas de teste e ferramentas de debug. Mapeamento no ROADMAP: F1 antecipada + S1/S2(estático)/S5 da F0.2 + `MapGrid` da F0.3.
+
+**Âmbito executado:**
+- **Simulação (pura):** `TerrainDef`/`ObstacleDef` (`data/terrain`, `data/obstacles`), `DefCatalog` (ADR-016), `MapGrid` (arrays compactos),
+  `WorldMap` (regras: transitável = terreno ∧ sem ocupante bloqueante; construível = terreno ∧ sem ocupante; custo por terreno; sinais de mudança;
+  `to_dict/from_dict` com paleta de IDs e `state_hash`), `MapObstacle`, `MapRequest` (modelo, tamanho, semente; argumentos de linha de comando),
+  `MapGenerator` (`flat`, `test_pattern`, `continental` com ruído determinístico), `MapAnalysis` (histograma, regiões transitáveis).
+- **6 terrenos:** relva, terra, areia, floresta (chão + árvore em cada célula — ADR-015), água, montanha (bloqueada + picos decorativos).
+  **4 obstáculos:** árvore 1×1, rocha 1×1, penedo 2×2, afloramento 3×3.
+- **Apresentação:** `IsoMath` (projeção única; spike S1 → `TileMapLayer` deslocada (−32, 0)), `DepthSort` + `MapObjectView` (pés para 1×1,
+  fatias de 32 px para multi-célula — ADR-008), `TerrainVisuals`/`ObjectVisuals`, `WorldView` (terreno → entidades y-sort → overlay → realce → câmara),
+  `WorldCamera`/`CameraMath` (setas, bordas, botão do meio, zoom inteiro 1–4 no cursor, limites no losango, snap ao pixel — ADR-014).
+- **Seleção:** `CellPicker` (hover, clique esquerdo seleciona, direito limpa) + `CellHighlight` (footprint inteiro do ocupante).
+- **Debug:** `WorldDebugOverlay` F1 grelha · F2 coordenadas · F3 ocupação · F4 obstáculos/passagem (só células visíveis); `WorldDebugPanel`
+  (checkboxes sincronizadas com F1–F4, modelo/tamanho/semente, "Gerar mapa", tempos); `CellInfoPanel` (terreno, transitável, construível, custo, ocupante).
+- **Integração:** `GameSession` gera e mostra o mapa; `GameManager.map_request` com `--map-template`, `--map-size`, `--map-seed`
+  (sem semente fixa, cada nova partida sorteia uma; reiniciar repete o mapa); definições `edge_scroll_enabled`/`camera_pan_speed` aplicadas à câmara.
+- **Arte provisória gerada por código** (ADR-018): atlas de terreno 256×192 (6 terrenos × 4 variantes, máscara de losango exata, *dither*) e de
+  objetos 384×240; TileSet gerado (`tools/generate_placeholders.sh`).
+- **Ferramentas de QA:** `WorldCapture` (`-- --capture=<pasta>`) + `tools/capture_world.sh` (capturas por resolução); `tests/performance/bench_world.gd`.
+- 36 chaves de tradução novas (pt_PT/en); `tools/*` excluído dos exports.
+
+**Ficheiros criados/alterados:** `scripts/defs/*`, `scripts/world/*` (7), `scripts/presentation/{iso_math,depth_sort,terrain_visuals,object_visuals,
+map_object_view,camera_math,world_camera,world_view,world_debug_overlay,cell_highlight}.gd`, `scripts/selection/cell_picker.gd`,
+`scripts/app/{game_session,game_manager,game_root,smoke_test,world_capture}.gd`, `scripts/core/settings_data.gd` (getters de câmara),
+`scripts/tools/placeholder_art.gd`, `ui/scripts/{world_debug_panel,cell_info_panel,placeholder_match_hud}.gd`, `ui/scenes/*` (2 novas + HUD),
+`scenes/game/{world_view,game_session}.tscn`, `data/{terrain,obstacles}/*.tres`, `assets/{placeholders,tilesets}/*`, `project.godot` (10 ações),
+`export_presets.cfg`, `localization/ui.csv`, `tools/{generate_placeholders,capture_world}.*`, testes (8 ficheiros novos + 3 alargados),
+documentação (ISOMETRIC, TECHNICAL_ARCHITECTURE, ROADMAP, TESTING_STRATEGY, README, CLAUDE.md).
+
+**Testes:**
+- `tests/tools/run_tests.sh` → **136/136** verdes, 3 486 asserções, 17 ficheiros, ~2,2 s (F0.1: 74).
+  Destaques: S1 1000 células vs `TileMapLayer` (0 divergências); partição exata do plano pela máscara de losango; ordenação de vizinhos à volta
+  de todos os footprints 1×2–5×5 (0 violações); picking ecrã→célula nos 4 zooms; round-trip JSON do `WorldMap`; determinismo do gerador;
+  16²–256²; conectividade ≥ 70% em 4 sementes; PNG versionados = saída do gerador.
+- `tests/tools/check_console.sh` → import, lint (0 violações), testes e smoke limpos (~11 s).
+- Smoke em jogo: **34** verificações (28 → 34: mundo construído, câmara ativa, clique seleciona a célula, F1 alterna grelha, painel espelha F1,
+  regenerar) — verde no editor, na build Linux e no PCK da build Windows.
+
+**Consola Godot:** 0 erros, 0 avisos (import, testes, smoke, exports). Único aviso fora do gate: "V-Sync não suportado" do llvmpipe nas capturas.
+
+**Métricas** (`tests/performance/bench_world.gd`, modelo `continental`, semente 2024; frame time em llvmpipe = renderização por software,
+só indicativo — T-12):
+
+| Mapa | Obstáculos | Geração | Construção da vista | Nós na vista | Frame z1 / z2 + debug (llvmpipe 1080p) |
+|---|---|---|---|---|---|
+| 48² | 313 | 8 ms | 7 ms | 509 | 22,7 / 27,3 ms |
+| 96² | 1 437 | 30–33 ms | 34–43 ms | 2 209 | 23,1 / 26,9 ms |
+| 128² (pré-definido) | 2 702 | 55–74 ms | 60 ms | 3 944 | 28,0 / 35,0 ms |
+| 160² | 4 458 | 85–92 ms | 89–98 ms | 6 265 | 28,3 / 28,2 ms |
+| 256² | 11 211 | 222–226 ms | 242–252 ms | 15 611 | 31,7 / 39,1 ms |
+
+Distribuição típica (128²): ~42% relva, 17% floresta, 13% terra, 12% água, 8% areia, 6% montanha; maior região transitável 81–99%.
+Código: 50 scripts de jogo/ferramentas (4 238 linhas, máx. 262) + 1 605 linhas de testes.
+
+**Evidência visual:** capturas do padrão de teste 48² em 1280×720, 1920×1080, 2560×1440 e 3840×2160 (zoom 1–4, anéis de árvores à volta da
+rocha/penedo/afloramento, 4 pontas do mapa, overlays) e do modelo continental 160² — sem *seams*, ordenação correta, UI legível.
+Reproduzir: `tools/capture_world.sh /tmp/shots 1280x720 1920x1080 2560x1440 3840x2160 -- --map-template=test_pattern --map-size=48 --map-seed=1`.
+
+**Decisões (ADR/D/T):** ADR-002 aceite (S1); ADR-008 aceite para objetos estáticos; novos ADR-014 (câmara), ADR-015 (floresta/montanha),
+ADR-016 (`DefCatalog`), ADR-017 (mutação direta do mapa até aos `Command`s), ADR-018 (arte provisória gerada); T-02 resolvido (estático);
+T-10 atualizado; T-12 e R-15 criados.
+
+**Limitações e riscos:**
+- Ordenação validada só com objetos estáticos; unidades em movimento (e o desempate de picking por profundidade) chegam na F2.
+- Frame time medido só em renderização por software; 1 nó por árvore pode pesar em 256² no PC de referência (T-12/R-15).
+- Sem transições entre terrenos (bordas em degrau); arte provisória.
+- O mapa ainda não é carregado de um ficheiro de dados feito à mão (`data/maps/`) — só gerado.
+- `WorldMap` é mutado diretamente (ADR-017) até existirem `Command`s (F0.3).
+- Herdado: CI inativo (R-13); `.exe` não executado em Windows real (R-14).
+
+**Próximo passo proposto:** completar o núcleo da F0.3 (`SimClock`, `DataRegistry` absorvendo o `DefCatalog`, `Rng`, `World` com entidades,
+`Command`s, gravação mínima) antes da F2 (entidades, vistas, seleção de unidades). Alternativa: S3/S4 da F0.2 primeiro, se o risco de desempenho for prioritário.
+
+**Aprovação:** pendente.
+
+---
+
 ## 2026-12-06 — F0.1 Fundação Godot (brief "Fase 1 — Godot Foundation")
 **Estado:** Em revisão (aguarda aprovação explícita)
 

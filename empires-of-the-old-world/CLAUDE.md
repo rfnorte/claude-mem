@@ -4,7 +4,7 @@ RTS isométrico em pixel art 16-bit para Windows, em **Godot 4.7.2 + GDScript ti
 Referência de gameplay: *Age of Empires II* — **experiência, nunca conteúdo** (ver `.claude/rules/ip-originality.md`).
 
 ## Estado atual
-- Milestone: **M1 — Fundação técnica**. Fase **F0.1 (Fundação Godot) em revisão**; a F0.2 só começa com aprovação explícita.
+- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2") em revisão**; a fase seguinte só começa com aprovação explícita.
 - Versão do Godot: **4.7.2-stable** (ADR-010), renderer Compatibility (ADR-012), GUT 9.7.1.
 - Autoloads (ordem): `Log`, `EventBus` (`scripts/core/`), `Settings`, `GameManager` (`scripts/app/` — ADR-011).
 
@@ -42,8 +42,13 @@ tests/tools/check_console.sh      # import + lint + testes + smoke; falha com ER
 godot --headless --path . -s res://tests/tools/lint_deps.gd   # grafo de dependências / pureza / ≤400 linhas
 godot --headless --path . -- --smoke-test --settings=user://smoke_settings.cfg   # smoke do jogo real
 tools/export.sh [windows|linux|all] [--release]               # builds em builds/ + smoke de cada build
+tools/capture_world.sh <pasta> [WxH ...] [-- args do jogo]     # capturas de QA visual do mundo (xvfb)
+tools/generate_placeholders.sh                                 # regenera a arte provisória e o TileSet
+godot --headless --path . -s res://tests/performance/bench_world.gd   # benchmark do mundo (geração, vista, nós)
 ```
-Argumentos do jogo (depois de `--`): `--smoke-test`, `--settings=<caminho>`, `--log-level=debug|info|warning|error`.
+Argumentos do jogo (depois de `--`): `--smoke-test`, `--settings=<caminho>`, `--log-level=debug|info|warning|error`,
+`--map-template=flat|test_pattern|continental`, `--map-size=<n>|<w>x<h>`, `--map-seed=<n>`, `--capture=<pasta>`.
+No jogo: setas/bordas/botão do meio movem a câmara, roda ou `+`/`−` faz zoom (1–4), F1–F4 alternam os overlays de debug do mundo.
 Logs em `user://logs/` (Windows: `%APPDATA%/EmpiresOfTheOldWorld/logs`). F12 mostra o overlay de diagnóstico.
 
 ## Convenções
