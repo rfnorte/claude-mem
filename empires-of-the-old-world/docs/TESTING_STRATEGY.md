@@ -17,11 +17,11 @@ Estado: proposta · Framework: GUT (ADR-007) · Pastas: `tests/`
 | Dados | `tests/unit/data/` | Todas as defs carregam, IDs únicos, referências resolvem, valores em intervalos válidos, civilizações completas | Cada commit | < 30 s |
 | Unitário | `tests/unit/` | Funções puras e componentes: `IsoMath`, `DamageCalculator`, `ModifierStack`, economia, fórmulas | Cada commit | < 1 min |
 | Integração | `tests/integration/` | Vários sistemas num `World` headless: recolha completa, construção, produção, combate entre grupos | Cada commit | < 3 min |
-| Cenário | `tests/scenario/` | Mapa fixture + comandos gravados → asserções sobre o estado após N ticks (ex.: "aldeão constrói casa e pop sobe para 10"). F1★b: 15 cenários de navegação com `NavFixture` (mapas por linhas de texto, `MatchSimulation` headless, invariantes de ocupação a cada tick, métricas impressas) | Cada commit | < 5 min |
-| Gravação | `tests/save_compat/` | *Round-trip* + carregar gravações de versões antigas (migrações) | Cada commit | < 1 min |
+| Cenário | `tests/scenario/` | Mapa fixture + comandos gravados → asserções sobre o estado após N ticks (ex.: "aldeão constrói casa e pop sobe para 10"). F1★b: 15 cenários de navegação com `NavFixture` (mapas por linhas de texto, `MatchSimulation` headless, invariantes de ocupação a cada tick, métricas impressas). F1★c: `EconomyFixture` + cenários de economia e construção (ciclo vs. fórmula ±2%, conservação de recursos e ausência de negativos em 3000 ticks, reembolso sem duplicação, gravar/carregar a meio) | Cada commit | < 5 min |
+| Gravação | `tests/save_compat/` | *Round-trip* + carregar gravações de versões antigas (migrações). F1★c: enquanto não há ficheiro de partida, o round-trip v2 e o carregamento de `tests/fixtures/saves/world_v1.json` (gravação real da F1★b) vivem em `tests/unit/world/test_economy_state.gd` | Cada commit | < 1 min |
 | Soak IA | `tests/ai_soak/` | N partidas IA vs IA headless (sementes fixas) | Noturno / fim de fase | 10–30 min |
-| Desempenho | `tests/performance/` | Benchmarks de tick (headless) com orçamentos; render benchmark manual. F1: `bench_world.gd` (geração, vista, nós, frame time). F1★b: `bench_units.gd` (tick com 100/250/500 unidades, `--budget`), `bench_unit_view.gd` (custo das vistas) | Fim de fase | 5 min |
-| Visual | manual + capturas | Ordenação iso, resoluções, legibilidade, animações. F1: `tools/capture_world.sh` → `WorldCapture` no jogo real (zoom 1–4, pontas do mapa, overlays) nas 4 resoluções | Fim de fase | Checklist |
+| Desempenho | `tests/performance/` | Benchmarks de tick (headless) com orçamentos; render benchmark manual. F1: `bench_world.gd` (geração, vista, nós, frame time). F1★b: `bench_units.gd` (tick com 100/250/500 unidades, `--budget`), `bench_unit_view.gd` (custo das vistas). F1★c: `bench_economy.gd` (recolha/construção com 100/250/500 aldeões, custo por sistema, conservação no fim) | Fim de fase | 5 min |
+| Visual | manual + capturas | Ordenação iso, resoluções, legibilidade, animações. F1: `tools/capture_world.sh` → `WorldCapture` no jogo real (zoom 1–4, pontas do mapa, overlays) nas 4 resoluções; F1★c acrescenta edifícios por etapa com aldeões à frente/atrás, fantasma válido/inválido e HUD em recolha | Fim de fase | Checklist |
 | Playtest | manual | Sessões guiadas com guião e questionário | Fim de milestone | — |
 
 ## 3. Verificação da consola do Godot (obrigatória)
@@ -33,7 +33,8 @@ Estado: proposta · Framework: GUT (ADR-007) · Pastas: `tests/`
 4. **smoke** — `godot --headless --path . -- --smoke-test --settings=user://smoke_settings.cfg`: o `SmokeTest` conduz o jogo real
    pelos botões e ações de input (menu → opções → nova partida → pausa → suspender/continuar → vitória → reiniciar → rendição → menu)
    e sai com 0/1 (2 = *timeout*). Desde a F1 verifica também o mundo (terreno construído, câmara, clique numa célula, F1, regenerar);
-   desde a F1★b as unidades (vistas, seleção por caixa, ordem por clique direito, chegada ao destino).
+   desde a F1★b as unidades (vistas, seleção por caixa, ordem por clique direito, chegada ao destino);
+   desde a F1★c a economia (colocar uma casa, concluí-la, ordenar recolha e ver o stock subir).
    A partir de F0.3/MVP passa a incluir uma partida IA vs IA curta.
 5. Cada passo falha se o código de saída ≠ 0 ou se a saída contiver `ERROR:`/`WARNING:` do motor, `SCRIPT ERROR`, `Parse Error`,
    linhas `[WARN]`/`[ERROR]` do `Log`, `GUT ERROR/WARNING` ou `leaked`.

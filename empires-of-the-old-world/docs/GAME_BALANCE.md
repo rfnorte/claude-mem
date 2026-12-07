@@ -12,10 +12,12 @@ Unidades: distâncias em **células**, velocidades em **células/s**, tempos em 
 |---|---|
 | Tick de simulação | 20 Hz |
 | Capacidade de transporte base | 10 |
-| População: TC / Casa / Salão Comunal | +5 / +5 / +10 |
-| População máxima (padrão) | 200 (MVP: 50) |
+| População: Paço da Vila / Casa / Salão Comunal | +5 / +5 / +10 |
+| População máxima (padrão) | 200 (`population_max`; o MVP pode baixar para 50 por regras de partida) |
+| Raio de procura de fonte vizinha | 8 células (`resource_search_radius`) |
+| Limite de stock por recurso | 999 999 (`stock_limit`) |
 | Recursos iniciais "Normais" | 200 Comida · 200 Madeira · 150 Pedra · 100 Ouro |
-| Unidades iniciais | 1 Centro Urbano + 3 Aldeões (+1 Batedor a partir do Vertical Slice) |
+| Unidades iniciais | 1 Paço da Vila + 3 Aldeões (+1 Batedor a partir do Vertical Slice); `MatchSetup` garante ouro, pedra, ≥ 8 árvores e 3 veados a ≤ 13 células |
 | Rendimento de construção | `t = t_base × 3 / (n + 2)` |
 | Reparação | 50% do custo proporcional; 2× mais lenta que construção |
 
@@ -26,11 +28,14 @@ Unidades: distâncias em **células**, velocidades em **células/s**, tempos em 
 | Fonte | Taxa | Quantidade por fonte | Máx. recolectores |
 |---|---|---|---|
 | Arbusto de bagas | 0,32 | 125 | 3 |
-| Caça (VS+) | 0,42 | 300 | 5 |
+| Caça (veado → carcaça; F4, sem combate) | 0,42 | 300 | 5 |
 | Fazenda | 0,30 | 250 | 1 |
 | Árvore | 0,38 | 100 | 2 |
-| Ouro | 0,36 | 800 por jazida (4 células) | 1 por célula adjacente |
-| Pedra | 0,34 | 350 por jazida (2 células) | 1 por célula adjacente |
+| Ouro (veio 2×2) | 0,36 | 800 | sem limite na F4 — só as células adjacentes livres (T-16) |
+| Pedra (pedreira 2×1) | 0,34 | 350 | sem limite na F4 — só as células adjacentes livres (T-16) |
+
+Implementado na F4: fazenda, árvore, ouro, pedra e caça (valores em `data/`). Arbusto de bagas fica para depois (fora do brief).
+Velocidade do aldeão 1,8 células/s; veado 1,2 (não foge na F4).
 
 ### 2.2 Taxa efetiva com transporte
 ```
@@ -41,7 +46,8 @@ A 8 células: ≈ 0,27/s (−21%) — a distância ao depósito é a principal a
 
 ### 2.3 Referência económica (teste automático)
 10 aldeões, 5 minutos, distribuição 4 comida (bagas) / 4 madeira / 2 ouro, depósitos a 3 células:
-**≈ 345 comida · 410 madeira · 195 ouro** (±3%; ignora a deslocação inicial).
+**≈ 345 comida · 410 madeira · 195 ouro** (±3%; ignora a deslocação inicial). Pendente: exige bagas.
+Verificado na F4: o ciclo de 1 aldeão numa árvore a 3 células segue `C / taxa + 2·d / v` com erro ≤ 0,5% (teste de cenário, tolerância ±2%).
 
 ### 2.4 Tecnologias económicas (Era · custo · efeito)
 | Tecnologia | Era | Custo | Efeito |
@@ -119,10 +125,13 @@ Verificado por teste automático com os dados reais (COMBAT.md §10).
 
 | Edifício | Era | Custo | Tempo | HP | Arm. m/p | Footprint | Pop | Notas |
 |---|---|---|---|---|---|---|---|---|
-| Centro Urbano | I (+III) | 275 M · 100 P | 150 | 2400 | 3/5 | 4×4 | +5 | Alcance 6, 1 flecha +1/aldeão guarnecido |
+| Paço da Vila (`building.town_center`) | I (+III) | 275 M · 100 P | 150 | 2400 | 3/5 | 4×4 | +5 | Depósito de tudo. Alcance 6, 1 flecha +1/aldeão guarnecido (com combate) |
 | Casa | I | 30 M | 25 | 550 | 0/5 | 2×2 | +5 | |
-| Moinho / Serração / Mina | I | 100 M | 35 | 800 | 0/5 | 2×2 | — | Depósitos |
-| Fazenda | I | 60 M | 15 | 400 | 0/0 | 3×3 | — | 250 comida |
+| Moinho / Serração / Entreposto mineiro | I | 100 M | 35 | 800 | 0/5 | 2×2 | — | Depósitos: comida / madeira / ouro e pedra |
+| Campo de cultivo (fazenda) | I | 60 M | 15 | 400 | 0/0 | 3×3 | — | 250 comida, 1 agricultor, não bloqueia |
+
+Implementados na F4: Paço da Vila, Casa, Moinho, Serração, Entreposto mineiro e Campo de cultivo (`data/buildings/`). Cancelar devolve
+`floor(custo × (1 − progresso))`; HP em construção = `max_hp × (0,1 + 0,9 × progresso)`.
 | Quartel | I | 175 M | 50 | 1200 | 0/5 | 3×3 | — | |
 | Paliçada (segmento) | I | 2 M | 6 | 250 | 2/5 | 1×1 | — | |
 | Campo de Tiro / Estábulo | II | 175 M | 50 | 1200 | 0/5 | 3×3 | — | |

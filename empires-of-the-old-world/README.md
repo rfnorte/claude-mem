@@ -7,16 +7,18 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 > 16²–256² com 6 terrenos e obstáculos, câmara com zoom inteiro e limites, ordenação de profundidade, seleção de células e overlays de debug.
 > **F1★b (unidades e navegação) em revisão**: aldeões de teste com seleção (clique, caixa, grupos), ordens de movimento por comandos,
 > A* com regiões, reserva de células e resolução de congestionamento, animações em 8 direções; medido até 500 unidades.
-> Ainda sem economia, combate ou IA.
+> **F1★c (economia e construção) em revisão**: comida, madeira, pedra e ouro; recolha em árvores, minas, campos e caça; depósitos;
+> construção por etapas com validação, custos e cancelamento; casas e limite populacional; Paço da Vila. Ainda sem combate ou IA.
 
 ## Começar
 1. Instalar **Godot 4.7.2-stable** (e os *export templates* 4.7.2 para gerar builds).
 2. Abrir `project.godot` no editor e correr (F5) — abre o menu temporário (Nova partida, Continuar, Opções, Sair).
    "Nova partida" gera um mapa continental 128² (painel "Mundo (debug)" para mudar modelo/tamanho/semente; F1–F4 para os overlays).
-   Os 12 aldeões de teste aparecem no centro: clique/caixa para selecionar, clique direito para mover, F5–F7 para caminhos/reservas/regiões.
+   A partida começa com o Paço da Vila, 3 aldeões, recursos e veados por perto: selecione aldeões e use o painel "Comandos"
+   (Construir → escolher edifício → clicar no mapa; Recolher → clicar numa fonte) ou o clique direito contextual. F5–F7 mostram caminhos/reservas/regiões.
 3. Testes e verificação da consola (Linux/macOS/Git Bash):
    ```bash
-   tests/tools/check_console.sh                 # import + lint + 204 testes + smoke
+   tests/tools/check_console.sh                 # import + lint + 283 testes + smoke
    tools/export.sh windows                      # builds/windows/EmpiresOfTheOldWorld.exe
    ```
    Num terminal Windows: `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`.

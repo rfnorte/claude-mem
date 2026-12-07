@@ -54,6 +54,15 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 - **Resultado:** ver DEVELOPMENT_LOG 2026-12-07 — F1★b e NAVIGATION.md §10. Critério "40 por passagem de 2 células em ≤ 2× o ideal"
   **não cumprido** (2,42×); restantes critérios de navegação cumpridos ou medidos.
 
+### F1★c — Economia e construção (brief "Fase 4 — Economy & Construction") · L · **Em revisão (2026-12-07)**
+- **Mapeamento:** antecipa a **F4** (recolha) e a **F5** (construção) do MVP, e absorve da **F0.3** `PlayerState`, `GameRules` e `BuildingDef`.
+  Ficam fora: Quartel (só com produção, F6), bagas, mercado, reparação, re-sementeira, treino de unidades.
+- **Âmbito:** comida/madeira/pedra/ouro com inventário por jogador; aldeões trabalhadores; ordens de recolha (botão e clique direito contextual);
+  árvores e florestas, veios de ouro, pedreiras, campos de cultivo, caça (sem combate); transporte e depósito; custos; construção por etapas;
+  validação de recursos, terreno, espaço e ocupação; casas e limite populacional; Paço da Vila; depósitos (Moinho, Serração, Entreposto mineiro);
+  colocar/confirmar/cancelar; edifícios em dados. **Sem combate nem IA.**
+- **Resultado:** ver DEVELOPMENT_LOG 2026-12-07 — F1★c e ECONOMY.md §13. Pendente: teste económico de referência de 5 min (precisa de bagas).
+
 ### F0.2 — Spikes técnicos · M · *(S1, S2-estático e S5 já cumpridos na F1★)*
 - **Objetivo:** validar os maiores riscos antes de construir sistemas. Código de spike vive em `scenes/debug/spikes/` + `tests/spikes/` e só é promovido a produção se cumprir as regras de código.
 - **Spikes:** S1 Projeção/picking · S2 Ordenação de edifícios · S3 Cor de equipa/batching · S4 Desempenho 500 agentes (headless + render) · S5 Resoluções/pixel-perfect.
@@ -71,8 +80,8 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 | F1 | Mapa isométrico e câmara | M | F0.3 | **Antecipada como F1★ (em revisão):** mapas gerados 16²–256² com terreno/obstáculos em dados, câmara (bordas/teclado/arrasto/zoom inteiro), limites, overlays de debug. Falta "mapa carregado de dados" (`data/maps/`, ficheiro de mapa feito à mão) — passa para a F0.3/F2 |
 | F2 | Entidades, vistas, seleção e comandos | L | F1 | **Antecipada como F1★b (em revisão)** para unidades; vistas de edifícios e *picking* com prioridade unidade > edifício ficam para a F5. Vistas de unidades/edifícios ligadas ao World, interpolação, ordenação, seleção (clique/caixa/Shift/duplo clique), ordem Move em linha reta |
 | F3 | Navegação e movimento de grupo | L | F2 | **Antecipada como F1★b (em revisão)**; sem *steering* contínuo (ADR-019). AStarGrid2D, regiões, fila com orçamento, steering, deteção de bloqueio, grupos (formação compacta), overlays de debug |
-| F4 | Economia — recolha | M | F3 | Fontes, FSM de recolha, depósito no TC/Serração/Mina, stock, HUD de recursos |
-| F5 | Construção | M | F4 | Ghost, validação, fundação, construção multi-aldeão, Casa/Serração/Mina/Fazenda/Quartel, população |
+| F4 | Economia — recolha | M | F3 | **Antecipada como F1★c (em revisão).** Fontes, FSM de recolha, depósito no TC/Serração/Mina, stock, HUD de recursos |
+| F5 | Construção | M | F4 | **Antecipada como F1★c (em revisão)**, exceto o Quartel (passa para a F6). Ghost, validação, fundação, construção multi-aldeão, Casa/Serração/Mina/Fazenda/Quartel, população |
 | F6 | Produção | M | F5 | Treino no TC/Quartel, fila (5), rally point, bloqueio por população, painel de comandos/fila |
 | F7 | Combate | M | F6 | Ataque corpo-a-corpo, aquisição de alvos, dano, morte, ataque a edifícios, barras de vida |
 | F8 | IA básica | L | F7 | AIPlayer com Economy/Build/Military/Defense simplificados e build order de abertura |

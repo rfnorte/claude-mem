@@ -21,6 +21,84 @@ Cada fase concluída **tem** de ter uma entrada (ver `.claude/rules/documentatio
 
 ---
 
+## 2026-12-07 — F1★c Economia e construção (brief "Fase 4 — Economy & Construction")
+**Estado:** Em revisão (aguarda aprovação explícita). F1★ e F1★b continuam em revisão; esta fase foi construída por cima delas.
+
+**Objetivo:** sistema económico e de construção — quatro recursos com inventário por jogador, aldeões trabalhadores com ordens de recolha,
+árvores/florestas, minas, fazendas, caça, transporte e depósito, custos, construção por etapas, validação de posicionamento, casas e limite
+populacional, Paço da Vila e depósitos — com edifícios em dados, fluxos testados e sem valores negativos nem duplicação. **Sem combate nem IA.**
+Mapeamento no ROADMAP: F4 + F5 do MVP antecipadas (sem Quartel), partes da F0.3 (`PlayerState`, `GameRules`, `BuildingDef`).
+
+**Âmbito executado:**
+- **Dados:** `GameRules` (`data/balance/game_rules.tres`), 6 `BuildingDef` (Paço da Vila, Casa, Moinho, Serração, Entreposto mineiro, Campo de cultivo),
+  fontes (árvore com recurso, veio de ouro 2×2, pedreira 2×1, carcaça), veado (`harvest_obstacle`); aldeão com `carry_capacity` e `can_build`.
+- **Estado (World, puro):** `ResourceStock` (atómico, limite, sem negativos), `PlayerState` (stock, população), `Building` (etapas, HP, reembolso),
+  `Work` (tarefa, fase, carga), recursos restantes por fonte; `World` v2 com migração v1 (ADR-024, ADR-029).
+- **Sistemas e comandos:** `EconomySystem` (recolha, admissão por `max_gatherers`, procura de vizinha, caça sem combate — ADR-026, depósito),
+  `ConstructionSystem` (progresso `t = t_base × 3 / (n + 2)`, etapas, conclusão), `PopulationSystem`; `Gather`, `Deposit`, `PlaceBuilding`,
+  `Build`, `CancelBuilding` com validação e razões de recusa; custo ao colocar e reembolso `floor` (ADR-025); nova ordem do tick (ADR-027).
+- **Partida:** `MatchSetup` coloca o Paço da Vila concluído, 3 aldeões, ouro, pedra, árvores e 3 veados perto do jogador.
+- **Interface:** barra de recursos e população; painel de comandos (Construir com lista e custos, Recolher, Parar, Cancelar construção com o
+  reembolso); seleção e contorno de edifícios; fantasma de colocação com células verde/vermelho e sprite tingido; confirmar (Shift mantém),
+  cancelar com clique direito ou Esc (sem abrir a pausa); clique direito contextual (`OrderResolver`); mensagens de recusa traduzidas;
+  painel de seleção com tarefa, carga, etapa, HP, depósito e restante; aldeões a trabalhar virados para o alvo.
+- **Arte provisória gerada por código (ADR-018):** 6 edifícios × 4 etapas (alicerces, estrutura, paredes, concluído, com adereços distintos),
+  veio de ouro, pedreira, carcaça e atlas do veado. Edifícios no y-sort com fatias verticais (ADR-008); campos na camada `GroundObjects`.
+- **Desempenho:** `tests/performance/bench_economy.gd` com decomposição por sistema; hot spot encontrado e corrigido (ver Métricas).
+- **QA visual:** `WorldCapture` ganhou a sequência económica (início, edifícios por etapa com aldeões à frente e atrás, fantasma válido e
+  inválido, fundação selecionada, recolha com HUD).
+
+**Ficheiros criados/alterados:** 140 ficheiros (92 novos, 48 alterados; +5 297/−141 linhas) nos commits `feat(F4)`, `art(F4)` e `test(F4)`.
+Novos módulos em `scripts/economy/`, `scripts/construction/`; `scripts/app/match_setup.gd`; `scripts/selection/{order_resolver,placement_mode}.gd`;
+`scripts/presentation/{building_visuals,placement_ghost}.gd`; `ui/scripts/{resource_bar,command_panel}.gd`; `data/buildings/`, `data/balance/`;
+`assets/placeholders/{buildings,deer}.png`; `tests/fixtures/saves/world_v1.json`. Maior script: `selection_controller.gd` (340 linhas, ≤ 400).
+
+**Testes:**
+- `tests/tools/run_tests.sh` → **283/283** verdes, 5 217 asserções, 39 ficheiros, ~9,9 s (F1★b: 204).
+- Novos: `test_resource_stock`, `test_economy_state` (inclui gravação v1 real), `test_placement_rules` (uma por razão), `test_match_setup`,
+  `test_order_resolver` (ordens contextuais, `PlacementMode`, seleção de edifício), cenários `test_economy_scenarios` (ciclo ±2%, esgotamento,
+  caça, fazenda, limite por árvore, conservação em 3000 ticks, gravar/carregar a meio) e `test_construction_scenarios` (1–4 construtores,
+  etapas, recusas, reembolso sem duplicação, despejo de unidades, população), integração `test_economy_session` (11 fluxos de interface).
+- Smoke em jogo: **48** verificações (40 → 48: colocar uma casa pelo controlador, concluir, ordenar recolha e ver a madeira subir).
+- Bug encontrado pelos testes e corrigido: Esc vindo de uma ação (não de tecla) não cancelava a colocação e pausava a partida.
+
+**Consola Godot:** `check_console.sh` → import, lint (**0 violações**), testes e smoke limpos.
+
+**Métricas (`bench_economy.gd`, mapa 128², 1200 ticks = 60 s, headless):**
+
+| Cenário | Aldeões | Tick médio | p95 | máx | Orçamento p95 (§12) |
+|---|---|---|---|---|---|
+| Recolha mista | 100 | 0,96 ms | 1,49 ms | 6,6 ms | 5 ms ✔ |
+| Recolha mista | 250 | 2,21 ms | 2,79 ms | 16,0 ms | 8 ms ✔ |
+| Recolha mista | 500 | 6,50 ms | 10,32 ms | 34,1 ms | 12 ms ✔ |
+| Construção (5 por casa) | 500 | 1,79 ms | 3,94 ms | 26,1 ms | 12 ms ✔ |
+
+- Antes/depois da otimização (500 a recolher): tick médio 10,0 → 6,5 ms, p95 18,7 → 10,3 ms, `EconomySystem` 8,05 → 4,2 ms. Causas medidas:
+  `World.get_buildings()` alocava e ordenava em cada chamada (agora array mantido por id) e o depósito mais próximo era procurado em todos os
+  ticks da caminhada (agora quando o aldeão para). Resultados de recolha idênticos antes/depois (determinismo preservado).
+- Conservação verificada no fim de cada corrida (stock + cargas + fontes constante, sem negativos).
+- Máximos no tick 0 (500 ordens e pedidos de caminho de uma vez) — mesmo padrão de T-14.
+
+**Decisões (ADR/D/T):** ADR-024 (edifícios e fontes como objetos do mapa), ADR-025 (custo ao colocar, reembolso `floor`), ADR-026 (caça sem
+combate), ADR-027 (ordem do tick), ADR-028 (arestas de dependência), ADR-029 (World v2 e migração). T-02 revalidado com edifícios reais;
+T-03 atualizado; novos T-15 (custo super-linear do `EconomySystem`), T-16 (recolectores por jazida), T-17 (lenhadores em florestas densas).
+
+**Limitações e riscos:**
+- Teste económico de referência de 5 min (GAME_BALANCE §2.3) por fazer: depende de bagas, fora do brief.
+- Animais não fogem nem reagem; caça sem combate é provisória (ADR-026).
+- Sem nevoeiro, a validação não verifica células exploradas; sem reparação nem re-sementeira de campos.
+- Nomes originais escolhidos para evitar termos de outros jogos ("Paço da Vila"/"Village Hall", "Serração"/"Sawmill",
+  "Entreposto mineiro"/"Mine depot", "Campo de cultivo"/"Field"); os ids internos `building.town_center`, `lumber_camp` e `mining_camp`
+  são termos genéricos do género — a confirmar pelo utilizador.
+- Mapas continentais muito arborizados podem não ter espaço para a vitrine de capturas (aviso no log); a partida em si usa `MatchSetup`.
+
+**Próximo passo proposto:** aprovação de F1★/F1★b/F1★c; depois F6 (produção: treino no Paço da Vila e Quartel, fila, ponto de reunião,
+bloqueio por população) ou, antes, fechar a F0.3 (`DataRegistry`, `Rng`, `SpatialGrid`) se o utilizador preferir consolidar o núcleo.
+
+**Aprovação:** pendente.
+
+---
+
 ## 2026-12-07 — F1★b Unidades e navegação (brief "Fase 3 — Unit System & Pathfinding")
 **Estado:** Em revisão (aguarda aprovação explícita). A F1★ continua igualmente em revisão; esta fase foi construída por cima dela.
 
