@@ -1,0 +1,93 @@
+class_name MapRequest
+extends RefCounted
+## Parameters of a generated map: template, size and seed.
+## Command line (after `--`): --map-template=flat|test_pattern|continental,
+## --map-size=<n> or <w>x<h>, --map-seed=<int>.
+
+enum Template { FLAT, TEST_PATTERN, CONTINENTAL }
+
+const TEMPLATE_NAMES: PackedStringArray = ["flat", "test_pattern", "continental"]
+## GDD §2: Small 96², Medium 128², Large 160². "Test" is for quick debugging.
+const SIZE_PRESETS: Array[int] = [48, 96, 128, 160]
+const DEFAULT_SIZE: int = 128
+const MAX_SEED: int = 999999
+
+var template: Template = Template.CONTINENTAL
+var size: Vector2i = Vector2i(DEFAULT_SIZE, DEFAULT_SIZE)
+var rng_seed: int = 1
+
+
+func _init(map_template: Template = Template.CONTINENTAL, map_size: Vector2i = Vector2i(DEFAULT_SIZE, DEFAULT_SIZE),
+		map_seed: int = 1) -> void:
+	template = map_template
+	size = map_size
+	rng_seed = map_seed
+
+
+func duplicate_request() -> MapRequest:
+	return MapRequest.new(template, size, rng_seed)
+
+
+func describe() -> String:
+	return "%s %dx%d seed %d" % [template_name(template), size.x, size.y, rng_seed]
+
+
+func to_dict() -> Dictionary:
+	return {"template": template_name(template), "size": [size.x, size.y], "seed": rng_seed}
+
+
+static func from_dict(data: Dictionary) -> MapRequest:
+	var request: MapRequest = MapRequest.new()
+	request.template = parse_template(str(data.get("template", "")), request.template)
+	var size_list: Array = data.get("size", [])
+	if size_list.size() == 2:
+		var width: int = size_list[0]
+		var height: int = size_list[1]
+		request.size = Vector2i(width, height)
+	var map_seed: int = data.get("seed", request.rng_seed)
+	request.rng_seed = map_seed
+	return request
+
+
+## Applies command-line overrides; invalid values are ignored and reported.
+func apply_args(args: PackedStringArray) -> PackedStringArray:
+	var issues: PackedStringArray = []
+	for arg: String in args:
+		var value: String = arg.get_slice("=", 1)
+		if arg.begins_with("--map-template="):
+			var parsed: int = TEMPLATE_NAMES.find(value)
+			if parsed < 0:
+				issues.append("unknown map template '%s'" % value)
+			else:
+				template = parsed as Template
+		elif arg.begins_with("--map-size="):
+			var parsed_size: Vector2i = parse_size(value)
+			if WorldMap.is_valid_size(parsed_size):
+				size = parsed_size
+			else:
+				issues.append("invalid map size '%s' (%d..%d)" % [value, WorldMap.MIN_SIZE, WorldMap.MAX_SIZE])
+		elif arg.begins_with("--map-seed="):
+			if value.is_valid_int():
+				rng_seed = value.to_int()
+			else:
+				issues.append("invalid map seed '%s'" % value)
+	return issues
+
+
+static func template_name(map_template: Template) -> String:
+	return TEMPLATE_NAMES[map_template]
+
+
+static func parse_template(text: String, fallback: Template) -> Template:
+	var index: int = TEMPLATE_NAMES.find(text)
+	return fallback if index < 0 else index as Template
+
+
+## "128" -> (128, 128); "96x160" -> (96, 160); invalid -> (0, 0).
+static func parse_size(text: String) -> Vector2i:
+	var parts: PackedStringArray = text.to_lower().split("x")
+	if parts.size() == 1 and parts[0].is_valid_int():
+		return Vector2i(parts[0].to_int(), parts[0].to_int())
+	if parts.size() == 2 and parts[0].is_valid_int() and parts[1].is_valid_int():
+		return Vector2i(parts[0].to_int(), parts[1].to_int())
+	return Vector2i.ZERO

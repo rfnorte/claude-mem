@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ObstacleDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/obstacle_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"obstacle.rock"
+name_key = "OBSTACLE_ROCK"
+footprint = Vector2i(1, 1)
+blocks_movement = true
+blocks_building = true
+allowed_terrains = Array[StringName]([])
+map_color = Color(0.55, 0.53, 0.5, 1)

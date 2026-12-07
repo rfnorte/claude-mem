@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TerrainDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/terrain_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"terrain.grass"
+name_key = "TERRAIN_GRASS"
+walkable = true
+buildable = true
+move_cost = 1.0
+map_color = Color(0.33, 0.55, 0.22, 1)
