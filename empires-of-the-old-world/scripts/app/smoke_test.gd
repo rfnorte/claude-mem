@@ -48,6 +48,7 @@ func _run() -> void:
 	_expect(GameManager.get_session().elapsed_seconds > 0.0, "game time advances while playing")
 	await _check_world(GameManager.get_session())
 	await _check_units(GameManager.get_session())
+	await _check_economy(GameManager.get_session())
 
 	await _send_action(&"pause_menu")
 	_expect_state(GameStateMachine.State.PAUSED, "Esc pauses the match")
@@ -113,7 +114,7 @@ func _check_world(session: GameSession) -> void:
 func _check_units(session: GameSession) -> void:
 	var world: World = session.simulation.world
 	var view: WorldView = session.get_world_view()
-	_expect(world.entity_count() == GameSession.START_VILLAGERS, "test villagers spawned")
+	_expect(session.setup != null and session.setup.villagers.size() == world.rules.start_villagers, "starting villagers spawned")
 	_expect(view.get_unit_layer().view_count() == world.entity_count(), "one view per unit")
 	var first: Entity = world.get_entities()[0]
 	view.get_camera().center_on(IsoMath.logic_to_iso(first.position))
@@ -132,6 +133,47 @@ func _check_units(session: GameSession) -> void:
 		arrived = arrived and not world.get_entity(unit_id).locomotion.is_active()
 	_expect(arrived, "selected villagers reached their destinations")
 	controller.model.clear()
+
+
+## Economy (F4): place a house with the villagers, let them build it, then gather wood.
+func _check_economy(session: GameSession) -> void:
+	var world: World = session.simulation.world
+	var view: WorldView = session.get_world_view()
+	var controller: SelectionController = session.get_selection()
+	var stock: ResourceStock = world.get_player(GameSession.PLAYER).stock
+	_expect(session.setup.town_center.complete, "town centre placed")
+	var builders: PackedInt32Array = PackedInt32Array()
+	for villager: Entity in session.setup.villagers:
+		builders.append(villager.id)
+	controller.model.set_ids(builders)
+	_expect(controller.begin_placement(&"building.house"), "placement mode starts")
+	var origin: Vector2i = _free_site(world, session.setup.town_center)
+	var wood: int = stock.amount(&"wood")
+	_expect(controller.confirm_placement_at(view.world_to_screen(IsoMath.cell_to_iso(origin))), "house placed")
+	session.simulation.step(1)
+	var house: Building = world.get_building(world.map.get_obstacle_at(origin).id) if world.map.get_obstacle_at(origin) != null else null
+	_expect(house != null and stock.amount(&"wood") < wood, "foundation paid and placed")
+	session.simulation.step(1200)
+	_expect(house != null and house.complete, "villagers finished the house")
+	var tree: int = ResourceFinder.nearest_source(world, GameSession.PLAYER, &"wood", origin, 24, {})
+	_expect(tree != 0, "a tree within reach")
+	if tree == 0:
+		return
+	wood = stock.amount(&"wood")
+	_expect(controller.order_move_at(view.world_to_screen(IsoMath.cell_to_iso(world.map.get_obstacle(tree).origin))), "right click on a tree")
+	session.simulation.step(1600)
+	_expect(stock.amount(&"wood") > wood, "wood delivered to the town centre")
+	controller.model.clear()
+
+
+static func _free_site(world: World, town_center: Building) -> Vector2i:
+	var def: BuildingDef = world.map.obstacle_defs.get_by_id(&"building.house") as BuildingDef
+	for ring: int in range(5, 20):
+		for dx: int in range(-ring, ring + 1):
+			var origin: Vector2i = town_center.origin + Vector2i(dx, ring + 2)
+			if PlacementRules.check(world, GameSession.PLAYER, def, origin) == PlacementRules.OK:
+				return origin
+	return town_center.origin
 
 
 func _finish() -> void:

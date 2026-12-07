@@ -9,7 +9,7 @@ extends RefCounted
 ## spans (W+H)*32 px horizontally, which is the frame width.
 
 const ATLAS_PATH: String = "res://assets/placeholders/objects.png"
-const ATLAS_SIZE: Vector2i = Vector2i(384, 240)
+const ATLAS_SIZE: Vector2i = Vector2i(384, 336)
 
 ## id -> {"footprint": Vector2i, "frames": Array[Rect2i] (variants), "anchor": Vector2i}
 const LAYOUT: Dictionary[StringName, Dictionary] = {
@@ -32,6 +32,18 @@ const LAYOUT: Dictionary[StringName, Dictionary] = {
 	&"obstacle.outcrop": {
 		"footprint": Vector2i(3, 3), "anchor": Vector2i(96, 48),
 		"frames": [Rect2i(128, 96, 192, 144)],
+	},
+	&"obstacle.gold_mine": {
+		"footprint": Vector2i(2, 2), "anchor": Vector2i(64, 32),
+		"frames": [Rect2i(0, 240, 128, 96)],
+	},
+	&"obstacle.stone_mine": {
+		"footprint": Vector2i(2, 1), "anchor": Vector2i(32, 32),
+		"frames": [Rect2i(128, 240, 96, 80)],
+	},
+	&"obstacle.carcass": {
+		"footprint": Vector2i(1, 1), "anchor": Vector2i(32, 16),
+		"frames": [Rect2i(224, 240, 64, 48)],
 	},
 }
 

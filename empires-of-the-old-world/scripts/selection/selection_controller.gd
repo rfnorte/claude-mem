@@ -1,16 +1,27 @@
 class_name SelectionController
 extends Node
-## Player input over the world for units (TECHNICAL_ARCHITECTURE §8):
+## Player input over the world (TECHNICAL_ARCHITECTURE §8, ECONOMY.md §11):
 ## left click selects a unit (Shift toggles; double click selects every visible
-## unit of the same type), left drag selects the units whose feet are in the
-## box, right click orders a move (Shift queues it), S stops, Ctrl+1..9 assigns
-## a control group, 1..9 recalls it (twice quickly: centre the camera).
-## Clicks on empty ground fall back to the CellPicker (cell inspection).
+## unit of the same type) or a building, left drag selects the units whose feet
+## are in the box, right click gives the contextual order (gather, hunt, build,
+## deposit or move; Shift queues moves), S stops, Ctrl+1..9 assigns a control
+## group, 1..9 recalls it (twice quickly: centre the camera).
+## Modes: PLACING (a building follows the cursor; left click confirms, Shift
+## keeps placing, right click/Esc cancels) and GATHER_TARGET (next left click
+## picks what to gather). Clicks on empty ground fall back to the CellPicker.
 ## Orders become Commands in the CommandQueue; the world is never changed here.
+
+signal mode_changed(mode: Mode)
+## Translation key of a refusal to show to the player (e.g. REJECT_blocked).
+signal feedback(message_key: String)
+
+enum Mode { NORMAL, PLACING, GATHER_TARGET }
 
 const DRAG_THRESHOLD: float = 6.0
 const DOUBLE_TAP_MSEC: int = 400
 const NO_CELL: Vector2i = CellHighlight.NO_CELL
+## World-pixel offsets probed below the cursor to find a building (its sprite rises above the footprint).
+const BUILDING_PICK_STEPS: Array[float] = [0.0, 16.0, 32.0, 48.0, 64.0]
 
 var model: SelectionModel = SelectionModel.new()
 var player: int = 1
@@ -24,6 +35,8 @@ var _pressing: bool = false
 var _dragging: bool = false
 var _last_group: int = 0
 var _last_group_msec: int = -DOUBLE_TAP_MSEC
+var _mode: Mode = Mode.NORMAL
+var _placement: PlacementMode = PlacementMode.new()
 
 
 func _ready() -> void:
@@ -38,8 +51,9 @@ func setup(view: WorldView, world: World, commands: CommandQueue, picker: CellPi
 	_picker.handle_buttons = false
 	_pressing = false
 	_dragging = false
+	cancel_mode()
 	model.prune(world, player)
-	_view.get_decals().set_selected(model.get_ids())
+	_on_selection_changed()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -50,8 +64,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		_handle_button(button)
 		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion != null and _mode == Mode.PLACING:
+		update_placement_at(motion.position)
+		return
 	if motion != null and _pressing:
 		_update_drag(motion.position)
+		return
+	if _mode != Mode.NORMAL and event.is_action_pressed(&"pause_menu"):
+		cancel_mode()  # any Esc source (key or action); consumed so the match does not pause
+		get_viewport().set_input_as_handled()
 		return
 	var key: InputEventKey = event as InputEventKey
 	if key != null and key.pressed and not key.echo:
@@ -64,6 +85,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func click_at(screen_position: Vector2, additive: bool = false, same_type: bool = false) -> void:
 	var unit_id: int = _own_unit_at(screen_position)
 	if unit_id == 0:
+		var building_id: int = building_at(screen_position)
+		if building_id != 0 and not additive:
+			model.select_building(building_id)
+			_picker.select_cell(NO_CELL)
+			return
 		if not additive:
 			model.clear()
 		_picker.select_at(screen_position)
@@ -88,14 +114,97 @@ func box_select(screen_rect: Rect2, additive: bool = false) -> void:
 		_picker.select_cell(NO_CELL)
 
 
-## Orders the selection to the cell under the cursor; false when nothing was ordered.
+## Contextual order for the selection at the cursor (OrderResolver); false when nothing was ordered.
 func order_move_at(screen_position: Vector2, queued: bool = false) -> bool:
 	var cell: Vector2i = _view.screen_to_cell(screen_position)
-	if model.is_empty() or not _world.map.in_bounds(cell):
+	var command: Command = OrderResolver.resolve(_world, player, model.get_ids(), cell, _unit_at(screen_position), queued)
+	if command == null:
 		return false
-	_commands.submit(MoveCommand.new(player, model.get_ids(), cell, queued))
+	_commands.submit(command)
 	_view.get_decals().add_order_marker(IsoMath.cell_to_iso(cell))
 	return true
+
+
+## Map object (building first) under the cursor: 0 when none.
+func building_at(screen_position: Vector2) -> int:
+	var world_point: Vector2 = _view.screen_to_world(screen_position)
+	for step: float in BUILDING_PICK_STEPS:
+		var obstacle: MapObstacle = _world.map.get_obstacle_at(IsoMath.iso_to_cell(world_point + Vector2(0.0, step)))
+		if obstacle != null and _world.get_building(obstacle.id) != null:
+			return obstacle.id
+	return 0
+
+
+func get_mode() -> Mode:
+	return _mode
+
+
+## Selected own units able to build (ascending id).
+func selected_builders() -> PackedInt32Array:
+	var ids: PackedInt32Array = PackedInt32Array()
+	for entity: Entity in _world.owned_units(player, model.get_ids()):
+		if entity.def.can_build:
+			ids.append(entity.id)
+	return ids
+
+
+## Starts placing `building_id` with the selected builders; false when it cannot start.
+func begin_placement(building_id: StringName) -> bool:
+	cancel_mode()
+	if selected_builders().is_empty() or not _placement.begin(_world, building_id):
+		return false
+	_set_mode(Mode.PLACING)
+	update_placement_at(_view.get_viewport().get_mouse_position())
+	return true
+
+
+func update_placement_at(screen_position: Vector2) -> void:
+	if _mode != Mode.PLACING:
+		return
+	var verdicts: Array[bool] = _placement.update(_world, player, _view.screen_to_cell(screen_position))
+	_view.get_placement_ghost().show_building(_placement.def.id, _placement.origin, verdicts)
+
+
+## Places the building at the cursor; `keep` stays in placement mode (Shift). False when refused.
+func confirm_placement_at(screen_position: Vector2, keep: bool = false) -> bool:
+	if _mode != Mode.PLACING:
+		return false
+	update_placement_at(screen_position)
+	if not _placement.is_valid():
+		feedback.emit("REJECT_" + String(_placement.reason))
+		return false
+	_commands.submit(_placement.command(player, selected_builders()))
+	if not keep:
+		cancel_mode()
+	return true
+
+
+func begin_gather_targeting() -> bool:
+	cancel_mode()
+	if model.is_empty():
+		return false
+	_set_mode(Mode.GATHER_TARGET)
+	return true
+
+
+## Gathers from (or hunts) what is under the cursor; false when it is not a source.
+func gather_at(screen_position: Vector2) -> bool:
+	var cell: Vector2i = _view.screen_to_cell(screen_position)
+	var command: Command = OrderResolver.resolve(_world, player, model.get_ids(), cell, _unit_at(screen_position))
+	if not command is GatherCommand:
+		feedback.emit("REJECT_invalid_target")
+		return false
+	_commands.submit(command)
+	_view.get_decals().add_order_marker(IsoMath.cell_to_iso(cell))
+	cancel_mode()
+	return true
+
+
+func cancel_mode() -> void:
+	_placement.cancel()
+	if _view != null:
+		_view.get_placement_ghost().clear()
+	_set_mode(Mode.NORMAL)
 
 
 func stop_selected() -> void:
@@ -119,6 +228,10 @@ func handle_group(group: int, assign: bool) -> void:
 # --- Internals -------------------------------------------------------------------------
 
 func _handle_button(button: InputEventMouseButton) -> void:
+	if _mode != Mode.NORMAL and button.pressed:
+		_handle_mode_button(button)
+		get_viewport().set_input_as_handled()
+		return
 	if button.button_index == MOUSE_BUTTON_LEFT:
 		if button.pressed:
 			_pressing = true
@@ -141,6 +254,15 @@ func _handle_button(button: InputEventMouseButton) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _handle_mode_button(button: InputEventMouseButton) -> void:
+	if button.button_index == MOUSE_BUTTON_RIGHT:
+		cancel_mode()
+	elif button.button_index == MOUSE_BUTTON_LEFT and _mode == Mode.PLACING:
+		confirm_placement_at(button.position, button.shift_pressed)
+	elif button.button_index == MOUSE_BUTTON_LEFT and _mode == Mode.GATHER_TARGET:
+		gather_at(button.position)
+
+
 func _update_drag(screen_position: Vector2) -> void:
 	if not _dragging and screen_position.distance_to(_press_position) < DRAG_THRESHOLD:
 		return
@@ -161,9 +283,13 @@ func _handle_key(key: InputEventKey) -> void:
 
 
 func _own_unit_at(screen_position: Vector2) -> int:
-	var unit_id: int = _view.get_unit_layer().pick(_view.screen_to_world(screen_position))
+	var unit_id: int = _unit_at(screen_position)
 	var entity: Entity = _world.get_entity(unit_id)
 	return unit_id if entity != null and entity.owner == player else 0
+
+
+func _unit_at(screen_position: Vector2) -> int:
+	return _view.get_unit_layer().pick(_view.screen_to_world(screen_position))
 
 
 func _visible_units_like(unit_id: int) -> PackedInt32Array:
@@ -199,6 +325,16 @@ func _center_on_selection() -> void:
 	_view.get_camera().center_on(total / ids.size())
 
 
+func _set_mode(mode: Mode) -> void:
+	if mode == _mode:
+		return
+	_mode = mode
+	mode_changed.emit(mode)
+
+
 func _on_selection_changed() -> void:
 	if _view != null:
 		_view.get_decals().set_selected(model.get_ids())
+		_view.get_decals().set_selected_building(model.get_building())
+	if _mode == Mode.PLACING and _world != null and selected_builders().is_empty():
+		cancel_mode()

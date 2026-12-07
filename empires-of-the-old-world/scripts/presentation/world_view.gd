@@ -1,17 +1,22 @@
 class_name WorldView
 extends Node2D
 ## Visual representation of a WorldMap (ISOMETRIC.md §4): terrain TileMapLayer,
-## ground decals (shadows, selection rings), y-sorted entity layer (obstacles,
-## terrain decoration, units), debug overlay, cell highlight and the camera.
+## flat ground objects (fields), ground decals (shadows, selection rings),
+## y-sorted entity layer (obstacles, buildings by construction stage, terrain
+## decoration, units), placement preview, debug overlay, cell highlight and the camera.
 ## Reacts to WorldMap / World signals; never changes the simulation.
 
 const OBJECTS_TEXTURE: Texture2D = preload("res://assets/placeholders/objects.png")
+const BUILDINGS_TEXTURE: Texture2D = preload("res://assets/placeholders/buildings.png")
 
 var _world_map: WorldMap = null
+var _world: World = null
 var _obstacle_nodes: Dictionary[int, Node2D] = {}
 var _decor_nodes: Dictionary[Vector2i, Node2D] = {}
 
 @onready var _terrain_layer: TileMapLayer = %TerrainLayer
+@onready var _ground_objects: Node2D = %GroundObjects
+@onready var _ghost: PlacementGhost = %PlacementGhost
 @onready var _decals: GroundDecals = %GroundDecals
 @onready var _entities: Node2D = %Entities
 @onready var _units: UnitLayer = %UnitLayer
@@ -28,8 +33,10 @@ func _ready() -> void:
 ## (Re)builds every visual from `world_map` and frames the camera on it.
 func build(world_map: WorldMap) -> void:
 	_disconnect_map()
+	_unbind_world()
 	_units.unbind()
 	_decals.set_selected(PackedInt32Array())
+	_ghost.clear()
 	_world_map = world_map
 	_terrain_layer.clear()
 	for node: Node2D in _obstacle_nodes.values():
@@ -55,8 +62,15 @@ func build(world_map: WorldMap) -> void:
 ## Shows the units of `world` (whose map must be the one built) and enables
 ## the navigation debug views.
 func bind_world(world: World) -> void:
+	_unbind_world()
+	_world = world
 	_units.bind_world(world, _entities, _decals)
 	_debug_overlay.set_world(world)
+	_decals.set_world(world)
+	_ghost.clear()
+	world.building_changed.connect(_on_building_changed)
+	for building: Building in world.get_buildings():
+		_on_building_changed(building)
 
 
 ## Per-frame update after the simulation advanced (interpolation alpha in [0, 1]).
@@ -97,6 +111,19 @@ func get_entity_layer() -> Node2D:
 	return _entities
 
 
+func get_ground_objects() -> Node2D:
+	return _ground_objects
+
+
+func get_placement_ghost() -> PlacementGhost:
+	return _ghost
+
+
+## View node of a map object or building (null when it has none).
+func get_object_node(object_id: int) -> Node2D:
+	return _obstacle_nodes.get(object_id, null)
+
+
 ## Map cell under a screen (viewport) position; may be outside the map.
 func screen_to_cell(screen_position: Vector2) -> Vector2i:
 	return IsoMath.iso_to_cell(screen_to_world(screen_position))
@@ -112,6 +139,7 @@ func world_to_screen(world_position: Vector2) -> Vector2:
 
 func _exit_tree() -> void:
 	_disconnect_map()
+	_unbind_world()
 	_units.unbind()
 
 
@@ -130,6 +158,10 @@ func _refresh_cell(cell: Vector2i) -> void:
 
 
 func _on_obstacle_added(obstacle: MapObstacle) -> void:
+	if BuildingVisuals.has_visual(obstacle.def.id):
+		var building: Building = _world.get_building(obstacle.id) if _world != null else null
+		_show_building(obstacle, building.stage() if building != null else Building.Stage.FOUNDATION)
+		return
 	if not ObjectVisuals.has_visual(obstacle.def.id):
 		return
 	var node: Node2D = MapObjectView.create(obstacle.def.id, obstacle.origin, OBJECTS_TEXTURE)
@@ -138,12 +170,38 @@ func _on_obstacle_added(obstacle: MapObstacle) -> void:
 	_debug_overlay.queue_redraw()
 
 
+## (Re)creates the view of a building for its construction stage.
+func _show_building(obstacle: MapObstacle, stage: Building.Stage) -> void:
+	var existing: Node2D = _obstacle_nodes.get(obstacle.id, null)
+	if existing != null:
+		existing.free()
+	var building_id: StringName = obstacle.def.id
+	var node: Node2D = MapObjectView.create_frame(building_id, obstacle.origin, BuildingVisuals.footprint(building_id),
+		BuildingVisuals.frame(building_id, stage), BuildingVisuals.anchor(building_id), BUILDINGS_TEXTURE)
+	node.set_meta(&"stage", stage)
+	(_ground_objects if BuildingVisuals.is_flat(building_id) else _entities).add_child(node)
+	_obstacle_nodes[obstacle.id] = node
+	_debug_overlay.queue_redraw()
+
+
+func _on_building_changed(building: Building) -> void:
+	var obstacle: MapObstacle = _world_map.get_obstacle(building.id)
+	if obstacle != null and BuildingVisuals.has_visual(obstacle.def.id):
+		_show_building(obstacle, building.stage())
+
+
 func _on_obstacle_removed(obstacle: MapObstacle) -> void:
 	var node: Node2D = _obstacle_nodes.get(obstacle.id, null)
 	if node != null:
 		node.queue_free()
 		_obstacle_nodes.erase(obstacle.id)
 	_debug_overlay.queue_redraw()
+
+
+func _unbind_world() -> void:
+	if _world != null and _world.building_changed.is_connected(_on_building_changed):
+		_world.building_changed.disconnect(_on_building_changed)
+	_world = null
 
 
 func _disconnect_map() -> void:

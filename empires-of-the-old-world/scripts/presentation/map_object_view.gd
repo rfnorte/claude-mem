@@ -1,6 +1,6 @@
 class_name MapObjectView
 extends RefCounted
-## Builds the y-sorted nodes of a map object (obstacle or terrain decoration).
+## Builds the y-sorted nodes of a map object (obstacle, building stage or terrain decoration).
 ## 1x1 objects: one Sprite2D at the feet (cell centre). Multi-cell objects: a
 ## y-sorted Node2D with one Sprite2D per vertical slice (DepthSort, ADR-008).
 ## All positions are in world (iso) pixels; the caller adds the node to a
@@ -8,9 +8,13 @@ extends RefCounted
 
 
 static func create(object_id: StringName, origin: Vector2i, texture: Texture2D) -> Node2D:
-	var object_footprint: Vector2i = ObjectVisuals.footprint(object_id)
-	var frame: Rect2i = ObjectVisuals.frame(object_id, ObjectVisuals.variant_for(object_id, origin))
-	var anchor: Vector2i = ObjectVisuals.anchor(object_id)
+	return create_frame(object_id, origin, ObjectVisuals.footprint(object_id),
+		ObjectVisuals.frame(object_id, ObjectVisuals.variant_for(object_id, origin)), ObjectVisuals.anchor(object_id), texture)
+
+
+## Same for any atlas frame whose `anchor` pixel sits on the footprint's top vertex (buildings).
+static func create_frame(object_id: StringName, origin: Vector2i, object_footprint: Vector2i, frame: Rect2i,
+		anchor: Vector2i, texture: Texture2D) -> Node2D:
 	var top_vertex: Vector2 = IsoMath.footprint_corners(origin, object_footprint)[0]
 	var frame_top_left: Vector2 = top_vertex - Vector2(anchor)
 	if not DepthSort.needs_slicing(object_footprint):

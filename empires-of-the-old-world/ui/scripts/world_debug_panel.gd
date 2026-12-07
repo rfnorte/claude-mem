@@ -1,7 +1,8 @@
 class_name WorldDebugPanel
 extends PanelContainer
 ## Debug controls for the isometric world: overlay toggles (mirroring F1–F7),
-## test villager spawning, navigation statistics and map regeneration
+## test villager spawning (within the population cap unless told to ignore
+## it), navigation statistics and map regeneration
 ## (template, size, seed). Emits requests; owns no state besides its controls.
 
 signal flag_toggled(flag: WorldDebugOverlay.Flag, enabled: bool)
@@ -25,6 +26,7 @@ var _syncing: bool = false
 }
 @onready var spawn_spin: SpinBox = %SpawnSpin
 @onready var spawn_button: Button = %SpawnButton
+@onready var ignore_population_check: CheckBox = %IgnorePopulationCheck
 @onready var _nav_stats_label: Label = %NavStatsLabel
 @onready var template_option: OptionButton = %TemplateOption
 @onready var size_option: OptionButton = %SizeOption
@@ -77,6 +79,11 @@ func set_request(request: MapRequest) -> void:
 		size_index = size_option.item_count - 1
 	size_option.select(size_index)
 	seed_spin.value = request.rng_seed
+
+
+## True when debug spawning may exceed the population cap.
+func ignores_population() -> bool:
+	return ignore_population_check.button_pressed
 
 
 func set_stats(text: String) -> void:

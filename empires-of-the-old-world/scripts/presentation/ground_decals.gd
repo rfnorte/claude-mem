@@ -1,8 +1,8 @@
 class_name GroundDecals
 extends Node2D
 ## Everything drawn flat on the ground under the units, in one _draw:
-## unit shadows (45% alpha, ART_GUIDELINES §4.2), selection rings, move-order
-## markers and the selection drag box. Sits between the terrain and the
+## unit shadows (45% alpha, ART_GUIDELINES §4.2), selection rings, the outline
+## of the selected building, move-order markers and the selection drag box. Sits between the terrain and the
 ## y-sorted entities, so it never covers a sprite.
 
 const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.45)
@@ -16,6 +16,8 @@ const BOX_LINE: Color = Color(0.45, 1.0, 0.45, 0.9)
 const ELLIPSE_POINTS: int = 16
 
 var _feet: Dictionary[int, Vector2] = {}
+var _world: World = null
+var _selected_building: int = 0
 var _selected: PackedInt32Array = PackedInt32Array()
 ## Each marker: Vector3(world x, world y, remaining seconds).
 var _markers: Array[Vector3] = []
@@ -28,6 +30,22 @@ var _ring: PackedVector2Array = _ellipse(RING_RADIUS)
 func set_feet_source(feet: Dictionary[int, Vector2]) -> void:
 	_feet = feet
 	queue_redraw()
+
+
+func set_world(world: World) -> void:
+	_world = world
+	_selected_building = 0
+	queue_redraw()
+
+
+## Building whose footprint is outlined (0 = none).
+func set_selected_building(building_id: int) -> void:
+	_selected_building = building_id
+	queue_redraw()
+
+
+func get_selected_building() -> int:
+	return _selected_building
 
 
 func set_selected(unit_ids: PackedInt32Array) -> void:
@@ -70,6 +88,7 @@ func _draw() -> void:
 		if _feet.has(unit_id):
 			draw_set_transform(_feet[unit_id])
 			draw_polyline(_ring, RING_COLOR, 1.0)
+	_draw_building_outline()
 	for marker: Vector3 in _markers:
 		var scale_factor: float = 0.5 + marker.z / MARKER_SECONDS
 		draw_set_transform(Vector2(marker.x, marker.y), 0.0, Vector2(scale_factor, scale_factor))
@@ -78,6 +97,16 @@ func _draw() -> void:
 	if _drag_rect.has_area():
 		draw_rect(_drag_rect, BOX_FILL)
 		draw_rect(_drag_rect, BOX_LINE, false, 1.0)
+
+
+func _draw_building_outline() -> void:
+	var building: Building = _world.get_building(_selected_building) if _world != null and _selected_building != 0 else null
+	if building == null:
+		return
+	draw_set_transform(Vector2.ZERO)
+	var corners: PackedVector2Array = IsoMath.footprint_corners(building.origin, building.def.footprint)
+	corners.append(corners[0])
+	draw_polyline(corners, RING_COLOR, 1.0)
 
 
 static func _ellipse(radius: Vector2) -> PackedVector2Array:

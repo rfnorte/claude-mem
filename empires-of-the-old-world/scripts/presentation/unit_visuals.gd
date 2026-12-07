@@ -1,7 +1,8 @@
 class_name UnitVisuals
 extends RefCounted
-## Sprite layout of the unit placeholder atlas (assets/placeholders/villager.png),
-## shared by the views and by the art generator (ART_GUIDELINES §4.2):
+## Sprite layout of the unit placeholder atlases (one PNG per visual_id, e.g.
+## assets/placeholders/villager.png), shared by the views and by the art
+## generator (ART_GUIDELINES §4.2):
 ## 48x48 frames, feet at FEET; one row per drawn direction (S, SW, W, NW, N),
 ## the other three directions are mirrored; columns = 4 idle + 8 walk frames.
 
@@ -9,6 +10,11 @@ enum Row { S, SW, W, NW, N }
 enum Anim { IDLE, WALK }
 
 const ATLAS_PATH: String = "res://assets/placeholders/villager.png"
+## visual_id (UnitDef) -> atlas; unknown ids fall back to ATLAS_PATH.
+const ATLASES: Dictionary[StringName, String] = {
+	&"villager": ATLAS_PATH,
+	&"deer": "res://assets/placeholders/deer.png",
+}
 const FRAME_SIZE: Vector2i = Vector2i(48, 48)
 ## Pixel of the frame that stands on the logical position.
 const FEET: Vector2i = Vector2i(24, 42)
@@ -26,6 +32,10 @@ const OCTANTS: Array[Vector2i] = [
 ## Half-size of the clickable box above the feet (selection picking).
 const PICK_HALF_WIDTH: float = 9.0
 const PICK_HEIGHT: float = 28.0
+
+
+static func atlas_path(visual_id: StringName) -> String:
+	return ATLASES.get(visual_id, ATLAS_PATH)
 
 
 static func frame_count(animation: Anim) -> int:

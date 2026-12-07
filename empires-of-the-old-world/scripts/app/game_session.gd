@@ -4,10 +4,12 @@ extends Node2D
 ##
 ## F1: generates the WorldMap from a MapRequest and shows it through the
 ## WorldView (terrain, obstacles, camera, cell picking, debug overlays).
-## F1★b: owns the MatchSimulation (World, fixed tick, commands, navigation),
-## spawns the test villagers and wires unit selection and orders. Everything
-## stops while the tree is paused. The HUD keeps the test buttons that end the
-## match.
+## F1★b: owns the MatchSimulation (World, fixed tick, commands, navigation)
+## and wires unit selection and orders.
+## F4: sets up the player's start (MatchSetup: town centre, villagers, nearby
+## resources), shows resources/population, the command panel (build, gather,
+## stop, cancel) and the messages of refused orders. Everything stops while the
+## tree is paused. The HUD keeps the test buttons that end the match.
 
 signal outcome_requested(outcome: MatchOutcome.Value)
 signal map_generated(world_map: WorldMap)
@@ -15,8 +17,9 @@ signal map_generated(world_map: WorldMap)
 const LOG_CATEGORY: StringName = &"world"
 const PLAYER: int = 1
 const VILLAGER: StringName = &"unit.villager"
-const START_VILLAGERS: int = 12
 const STATS_INTERVAL: float = 0.25
+## Events shown to the player as messages (translation key REJECT_<reason> or EVENT_<type>).
+const MESSAGE_EVENTS: Array[StringName] = [&"building_completed"]
 
 var elapsed_seconds: float = 0.0
 var world_map: WorldMap = null
@@ -25,6 +28,8 @@ var map_request: MapRequest = MapRequest.new()
 var last_generation_ms: float = 0.0
 var last_build_ms: float = 0.0
 var simulation: MatchSimulation = null
+## Start position of the last map (null when no site fitted a town centre).
+var setup: MatchSetup = null
 
 var _unit_defs: DefCatalog = World.load_unit_defs()
 var _stats_timer: float = 0.0
@@ -49,6 +54,13 @@ func _ready() -> void:
 	debug_panel.regenerate_requested.connect(regenerate)
 	debug_panel.spawn_requested.connect(spawn_villagers_at_view_centre)
 	_selection.model.changed.connect(_on_selection_changed)
+	_selection.feedback.connect(func(key: String) -> void: _hud.show_message(tr(key)))
+	var commands: CommandPanel = _hud.command_panel
+	commands.build_requested.connect(_on_build_requested)
+	commands.gather_requested.connect(func() -> void: _selection.begin_gather_targeting())
+	commands.stop_requested.connect(_selection.stop_selected)
+	commands.cancel_building_requested.connect(func(building_id: int) -> void:
+		simulation.submit(CancelBuildingCommand.new(PLAYER, building_id)))
 	overlay.flag_changed.connect(debug_panel.set_flag)
 	_picker.selected_cell_changed.connect(_hud.cell_info_panel.show_selected)
 	_picker.hovered_cell_changed.connect(_hud.cell_info_panel.show_hovered)
@@ -91,17 +103,21 @@ func regenerate(request: MapRequest) -> void:
 	map_generated.emit(world_map)
 
 
-## Spawns `count` test villagers on the free cells nearest to `near`.
-func spawn_villagers(near: Vector2i, count: int) -> Array[Entity]:
+## Spawns `count` test villagers on the free cells nearest to `near` (at most
+## the free population room when `respect_population`).
+func spawn_villagers(near: Vector2i, count: int, respect_population: bool = false) -> Array[Entity]:
 	var start: Vector2i = nearest_walkable(near)
-	var spawned: Array[Entity] = simulation.spawn_units(VILLAGER, PLAYER, start, count)
+	var spawned: Array[Entity] = simulation.spawn_units(VILLAGER, PLAYER, start, count, respect_population)
 	Log.info(LOG_CATEGORY, "spawned %d villagers near %s (%d units)" % [spawned.size(), start, simulation.world.entity_count()])
 	return spawned
 
 
 func spawn_villagers_at_view_centre(count: int) -> void:
 	var centre: Vector2 = _world_view.get_camera().get_screen_center_position()
-	spawn_villagers(IsoMath.iso_to_cell(centre), count)
+	var spawned: Array[Entity] = spawn_villagers(IsoMath.iso_to_cell(centre), count,
+		not _hud.world_debug_panel.ignores_population())
+	if spawned.size() < count:
+		_hud.show_message(tr("REJECT_population_cap"))
 
 
 ## Nearest walkable cell to `cell` (the cell itself when walkable).
@@ -129,17 +145,34 @@ func get_cell_picker() -> CellPicker:
 
 func _start_simulation() -> void:
 	simulation = MatchSimulation.create(world_map, _unit_defs)
-	_world_view.bind_world(simulation.world)
-	_selection.setup(_world_view, simulation.world, simulation.commands, _picker)
-	_hud.selection_panel.set_world(simulation.world)
-	var start: Vector2i = nearest_walkable(world_map.get_size() / 2)
-	spawn_villagers(start, START_VILLAGERS)
-	_world_view.get_camera().center_on(IsoMath.cell_to_iso(start))
+	var world: World = simulation.world
+	setup = MatchSetup.new(world, map_request.rng_seed)
+	var focus: Vector2 = IsoMath.cell_to_iso(nearest_walkable(world_map.get_size() / 2))
+	if setup.set_up_player(PLAYER, world_map.get_size() / 2):
+		focus = IsoMath.logic_to_iso(setup.town_center.centre())
+	else:
+		Log.warning(LOG_CATEGORY, "no site for a town centre on %s; villagers only" % map_request.describe())
+		setup = null
+		simulation.add_player(PLAYER)
+		spawn_villagers(world_map.get_size() / 2, world.rules.start_villagers)
+	_world_view.bind_world(world)
+	_selection.setup(_world_view, world, simulation.commands, _picker)
+	_hud.selection_panel.set_world(world)
+	_hud.command_panel.set_world(world, PLAYER)
+	_hud.resource_bar.set_player(world.get_player(PLAYER))
+	_hud.cell_info_panel.set_world(world)
+	_world_view.get_camera().center_on(focus)
 
 
 func _flush_events() -> void:
 	for event: Dictionary in simulation.world.drain_events():
-		if event["type"] == &"unit_stuck" or event["type"] == &"command_rejected":
+		var type: StringName = event["type"]
+		var player: int = event.get("player", PLAYER)
+		if type == &"command_rejected" and player == PLAYER:
+			_hud.show_message(tr("REJECT_" + str(event.get("reason", ""))))
+		elif MESSAGE_EVENTS.has(type) and player == PLAYER:
+			_hud.show_message(tr("EVENT_" + String(type).to_upper()))
+		if type == &"unit_stuck" or type == &"command_rejected":
 			Log.debug(LOG_CATEGORY, "simulation event %s" % event)
 
 
@@ -153,10 +186,19 @@ func update_stats() -> void:
 	_hud.world_debug_panel.set_nav_stats(tr("DEBUG_NAV_STATS") % [simulation.world.entity_count(), average_ms, max_ms,
 		nav.paths_computed, nav.requests.size(), nav.path_usec_total / 1000.0 / maxi(nav.paths_computed, 1), give_ups])
 	_hud.selection_panel.refresh()
+	_hud.resource_bar.refresh()
+	_hud.command_panel.refresh()
 
 
 func _on_selection_changed() -> void:
-	_hud.selection_panel.show_selection(_selection.model.get_ids())
+	var ids: PackedInt32Array = _selection.model.get_ids()
+	_hud.selection_panel.show_selection(ids, _selection.model.get_building())
+	_hud.command_panel.show_selection(ids, _selection.model.get_building())
+
+
+func _on_build_requested(building_id: StringName) -> void:
+	if not _selection.begin_placement(building_id):
+		_hud.show_message(tr("REJECT_no_workers"))
 
 
 func _apply_camera_settings() -> void:

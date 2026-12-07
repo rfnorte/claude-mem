@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/presentation/world_camera.gd" id="5_camera"]
 [ext_resource type="Script" path="res://scripts/presentation/ground_decals.gd" id="6_decals"]
 [ext_resource type="Script" path="res://scripts/presentation/unit_layer.gd" id="7_units"]
+[ext_resource type="Script" path="res://scripts/presentation/placement_ghost.gd" id="8_ghost"]
 
 [node name="WorldView" type="Node2D"]
 texture_filter = 1
@@ -17,6 +18,9 @@ unique_name_in_owner = true
 position = Vector2(-32, 0)
 tile_set = ExtResource("2_tileset")
 
+[node name="GroundObjects" type="Node2D" parent="."]
+unique_name_in_owner = true
+
 [node name="GroundDecals" type="Node2D" parent="."]
 unique_name_in_owner = true
 script = ExtResource("6_decals")
@@ -24,6 +28,11 @@ script = ExtResource("6_decals")
 [node name="Entities" type="Node2D" parent="."]
 unique_name_in_owner = true
 y_sort_enabled = true
+
+[node name="PlacementGhost" type="Node2D" parent="."]
+unique_name_in_owner = true
+z_index = 9
+script = ExtResource("8_ghost")
 
 [node name="DebugOverlay" type="Node2D" parent="."]
 unique_name_in_owner = true

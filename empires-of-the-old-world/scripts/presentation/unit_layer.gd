@@ -4,7 +4,9 @@ extends Node
 ## y-sorted entity container (so units and trees sort together), updated by a
 ## single refresh() per frame - no per-unit _process. Positions are
 ## interpolated between the last two ticks; facing (8 directions, 5 drawn + 3
-## mirrored) and idle/walk animation come from the logical movement.
+## mirrored) and idle/walk animation come from the logical movement; units at
+## work (gathering, building) face their target and play a slow work cycle.
+## The atlas of each unit comes from its def's visual_id (UnitVisuals.ATLASES).
 
 ## View state of one unit.
 class UnitView:
@@ -15,6 +17,7 @@ class UnitView:
 
 
 const TEXTURE: Texture2D = preload("res://assets/placeholders/villager.png")
+const WORK_FPS: float = 5.0
 
 var _world: World = null
 var _container: Node2D = null
@@ -23,6 +26,7 @@ var _views: Dictionary[int, UnitView] = {}
 ## Interpolated feet positions (world pixels), shared with GroundDecals.
 var _feet: Dictionary[int, Vector2] = {}
 var _time: float = 0.0
+var _textures: Dictionary[StringName, Texture2D] = {}
 
 
 func bind_world(world: World, container: Node2D, decals: GroundDecals) -> void:
@@ -108,10 +112,34 @@ func _update_view(entity: Entity, view: UnitView, alpha: float) -> void:
 		var facing: Vector2i = UnitVisuals.facing_for(IsoMath.logic_to_iso(motion))
 		view.row = facing.x as UnitVisuals.Row
 		view.flipped = facing.y == 1
-	var animation: UnitVisuals.Anim = UnitVisuals.Anim.WALK if walking else UnitVisuals.Anim.IDLE
-	var frame: int = int((_time + view.phase) * UnitVisuals.fps(animation))
+	var working: bool = not walking and (entity.state == Entity.State.GATHERING or entity.state == Entity.State.BUILDING)
+	if working:
+		_face_work_target(entity, view)
+	var animation: UnitVisuals.Anim = UnitVisuals.Anim.WALK if walking or working else UnitVisuals.Anim.IDLE
+	var frame: int = int((_time + view.phase) * (WORK_FPS if working else UnitVisuals.fps(animation)))
 	view.sprite.region_rect = Rect2(UnitVisuals.frame_rect(view.row, animation, frame))
 	view.sprite.flip_h = view.flipped
+
+
+func _face_work_target(entity: Entity, view: UnitView) -> void:
+	var target: MapObstacle = _world.map.get_obstacle(entity.work.target_id)
+	if target == null:
+		return
+	var centre: Vector2 = Vector2(target.origin) + Vector2(target.def.footprint) * 0.5
+	var direction: Vector2 = centre - entity.position
+	if direction.length_squared() < 0.01:
+		return
+	var facing: Vector2i = UnitVisuals.facing_for(IsoMath.logic_to_iso(direction))
+	view.row = facing.x as UnitVisuals.Row
+	view.flipped = facing.y == 1
+
+
+func _texture_for(def: UnitDef) -> Texture2D:
+	if def.visual_id == &"villager" or def.visual_id.is_empty():
+		return TEXTURE
+	if not _textures.has(def.visual_id):
+		_textures[def.visual_id] = load(UnitVisuals.atlas_path(def.visual_id)) as Texture2D
+	return _textures[def.visual_id]
 
 
 func _on_entity_added(entity: Entity) -> void:
@@ -119,7 +147,7 @@ func _on_entity_added(entity: Entity) -> void:
 	view.phase = fmod(entity.id * 0.37, 1.0)
 	view.sprite = Sprite2D.new()
 	view.sprite.name = "unit_%d" % entity.id
-	view.sprite.texture = TEXTURE
+	view.sprite.texture = _texture_for(entity.def)
 	view.sprite.centered = false
 	view.sprite.region_enabled = true
 	view.sprite.offset = -Vector2(UnitVisuals.FEET)

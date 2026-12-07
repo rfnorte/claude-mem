@@ -3,8 +3,10 @@ extends Node
 ## Visual QA run inside the real game: `<game> -- --capture=<dir> [--map-...]`.
 ## Starts a match and saves screenshots of the isometric world (every zoom
 ## level, depth-sort showcase, the four map limits, debug overlays) and of the
-## units (idle, selected and walking, a crowd with the navigation overlays),
-## then quits.
+## economy (start of the match, buildings in every construction stage with
+## villagers walking among them, placement ghost valid/invalid, a selected
+## foundation, villagers gathering with the HUD) and of the units (idle,
+## selected and walking, a crowd with the navigation overlays), then quits.
 ## Needs a rendering display (xvfb-run on Linux CI). See tools/capture_world.sh.
 
 const LOG_CATEGORY: StringName = &"capture"
@@ -19,6 +21,11 @@ const MAP_FLAGS: Array[WorldDebugOverlay.Flag] = [
 	WorldDebugOverlay.Flag.OCCUPANCY, WorldDebugOverlay.Flag.OBSTACLES,
 ]
 const CROWD_SIZE: int = 60
+## Area of the buildings showcase (cells): two rows of buildings and a lane between them.
+const SHOWCASE_AREA: Vector2i = Vector2i(18, 7)
+const STAGE_PROGRESS: Array[float] = [0.0, 0.4, 0.8, 1.0]
+const SHOWCASE_BUILDINGS: Array[StringName] = [&"building.mill", &"building.lumber_camp", &"building.mining_camp"]
+const GATHER_TICKS: int = 900
 
 var _out_dir: String
 
@@ -79,6 +86,7 @@ func _run() -> void:
 	overlay.set_flag(WorldDebugOverlay.Flag.GRID, false)
 	overlay.set_flag(WorldDebugOverlay.Flag.OBSTACLES, false)
 	session.get_cell_picker().select_cell(CellHighlight.NO_CELL)
+	await _capture_economy(session, tag)
 	await _capture_units(session, tag)
 	Log.info(LOG_CATEGORY, "captures saved to %s" % _out_dir)
 	GameManager.request_quit(0)
@@ -114,6 +122,95 @@ func _capture_units(session: GameSession, tag: String) -> void:
 	view.get_debug_overlay().set_flag(WorldDebugOverlay.Flag.REGIONS, true)
 	camera.set_zoom_level(1)
 	await _shot("%s_regions_z1" % tag)
+
+
+func _capture_economy(session: GameSession, tag: String) -> void:
+	var camera: WorldCamera = session.get_world_view().get_camera()
+	var town_centre: Building = session.setup.town_center if session.setup != null else null
+	if town_centre == null:
+		return
+	session.get_hud().world_debug_panel.set_collapsed(true)
+	camera.set_zoom_level(3)
+	camera.center_on(IsoMath.logic_to_iso(town_centre.centre()))
+	session.update_stats()
+	await _shot("%s_economy_start_z3" % tag)
+	var world: World = session.simulation.world
+	var row: Vector2i = MatchSetup.find_site(world, SHOWCASE_AREA, town_centre.origin + Vector2i(2, 14))
+	if row == Locomotion.NO_CELL:
+		Log.warning(LOG_CATEGORY, "no room for the buildings showcase")
+		return
+	var houses: Array[Building] = _build_showcase(session, row)
+	camera.set_zoom_level(2)
+	camera.center_on(IsoMath.logic_to_iso(Vector2(row) + Vector2(6, 2.5)))
+	await _shot("%s_buildings_stages_z2" % tag)
+	await _capture_orders(session, tag, row, houses[0])
+
+
+## One house per construction stage, then the other buildings and a field; villagers
+## walk along the lane between the two rows (in front of one, behind the other).
+func _build_showcase(session: GameSession, row: Vector2i) -> Array[Building]:
+	var world: World = session.simulation.world
+	var houses: Array[Building] = []
+	for stage: int in STAGE_PROGRESS.size():
+		var house: Building = world.add_building(_building_def(world, &"building.house"), GameSession.PLAYER,
+			row + Vector2i(stage * 3, 0), stage == STAGE_PROGRESS.size() - 1)
+		house.progress = STAGE_PROGRESS[stage]
+		world.notify_building_changed(house)
+		houses.append(house)
+	for i: int in SHOWCASE_BUILDINGS.size():
+		world.add_building(_building_def(world, SHOWCASE_BUILDINGS[i]), GameSession.PLAYER, row + Vector2i(i * 3, 4), true)
+	world.add_building(_building_def(world, &"building.farm"), GameSession.PLAYER, row + Vector2i(10, 4), true)
+	PopulationSystem.recount(world)
+	var walkers: Array[Entity] = session.spawn_villagers(row + Vector2i(0, 3), 6)
+	var ids: PackedInt32Array = PackedInt32Array()
+	for walker: Entity in walkers:
+		ids.append(walker.id)
+	session.simulation.submit(MoveCommand.new(GameSession.PLAYER, ids, row + Vector2i(SHOWCASE_AREA.x - 2, 3)))
+	session.simulation.step(40)
+	return houses
+
+
+## Placement ghost (valid, then on a house: invalid), a selected foundation, and the
+## starting villagers gathering from the nearest tree with the HUD up.
+func _capture_orders(session: GameSession, tag: String, row: Vector2i, foundation: Building) -> void:
+	var view: WorldView = session.get_world_view()
+	var controller: SelectionController = session.get_selection()
+	var ids: PackedInt32Array = PackedInt32Array()
+	for villager: Entity in session.setup.villagers:
+		ids.append(villager.id)
+	controller.model.set_ids(ids)
+	controller.begin_placement(&"building.house")
+	controller.update_placement_at(view.world_to_screen(IsoMath.cell_to_iso(row + Vector2i(15, 1))))
+	await _shot("%s_placement_valid_z2" % tag)
+	controller.update_placement_at(view.world_to_screen(IsoMath.cell_to_iso(row + Vector2i(4, 1))))
+	await _shot("%s_placement_invalid_z2" % tag)
+	controller.cancel_mode()
+	controller.model.select_building(foundation.id)
+	await _shot("%s_foundation_selected_z2" % tag)
+	var tree: MapObstacle = _nearest_tree(session.simulation.world, session.setup.town_center.origin)
+	if tree == null:
+		return
+	controller.model.set_ids(ids)
+	controller.order_move_at(view.world_to_screen(IsoMath.cell_to_iso(tree.origin)))
+	session.simulation.step(GATHER_TICKS)
+	session.update_stats()
+	view.get_camera().set_zoom_level(2)
+	view.get_camera().center_on(IsoMath.logic_to_iso(Vector2(tree.origin)))
+	await _shot("%s_gathering_hud_z2" % tag)
+	controller.model.clear()
+
+
+static func _building_def(world: World, building_id: StringName) -> BuildingDef:
+	return world.map.obstacle_defs.get_by_id(building_id) as BuildingDef
+
+
+static func _nearest_tree(world: World, near: Vector2i) -> MapObstacle:
+	var best: MapObstacle = null
+	for obstacle: MapObstacle in world.map.get_obstacles():
+		if obstacle.def.resource_type == &"wood" and (best == null
+				or Vector2(obstacle.origin).distance_squared_to(near) < Vector2(best.origin).distance_squared_to(near)):
+			best = obstacle
+	return best
 
 
 static func _all_ids(world: World) -> PackedInt32Array:

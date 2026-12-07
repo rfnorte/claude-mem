@@ -1,7 +1,8 @@
 class_name SelectionModel
 extends RefCounted
-## The player's selected units and control groups 1-9 (TECHNICAL_ARCHITECTURE
-## §8). Presentation state: not part of the simulation and not saved.
+## The player's selected units or building and control groups 1-9
+## (TECHNICAL_ARCHITECTURE §8). Units and a building are never selected
+## together. Presentation state: not part of the simulation and not saved.
 
 signal changed
 
@@ -10,6 +11,7 @@ const GROUP_COUNT: int = 9
 
 var _ids: PackedInt32Array = PackedInt32Array()
 var _groups: Dictionary[int, PackedInt32Array] = {}
+var _building: int = 0
 
 
 func get_ids() -> PackedInt32Array:
@@ -28,6 +30,20 @@ func has(unit_id: int) -> bool:
 	return _ids.has(unit_id)
 
 
+## Selected building (0 = none).
+func get_building() -> int:
+	return _building
+
+
+## Selects one building (any owner, for inspection); clears the units.
+func select_building(building_id: int) -> void:
+	if building_id == _building and _ids.is_empty():
+		return
+	_ids = PackedInt32Array()
+	_building = maxi(building_id, 0)
+	changed.emit()
+
+
 ## Replaces the selection (duplicates removed, at most MAX_SELECTED, input order kept).
 func set_ids(unit_ids: PackedInt32Array) -> void:
 	var result: PackedInt32Array = PackedInt32Array()
@@ -36,9 +52,11 @@ func set_ids(unit_ids: PackedInt32Array) -> void:
 			break
 		if unit_id > 0 and not result.has(unit_id):
 			result.append(unit_id)
-	if result == _ids:
+	if result == _ids and (_building == 0 or result.is_empty()):
 		return
 	_ids = result
+	if not result.is_empty():
+		_building = 0
 	changed.emit()
 
 
@@ -59,6 +77,10 @@ func toggle(unit_id: int) -> void:
 
 
 func clear() -> void:
+	if _building != 0:
+		_building = 0
+		if _ids.is_empty():
+			changed.emit()
 	set_ids(PackedInt32Array())
 
 
@@ -85,6 +107,8 @@ func recall_group(group: int) -> bool:
 func prune(world: World, player: int) -> void:
 	for group: int in _groups.keys():
 		_groups[group] = _alive(world, player, _groups[group])
+	if _building != 0 and world.get_building(_building) == null:
+		clear()
 	set_ids(_alive(world, player, _ids))
 
 

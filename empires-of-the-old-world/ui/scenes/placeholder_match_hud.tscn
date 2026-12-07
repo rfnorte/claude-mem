@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://ui/scenes/world_debug_panel.tscn" id="2_debug_panel"]
 [ext_resource type="PackedScene" path="res://ui/scenes/cell_info_panel.tscn" id="3_cell_info"]
 [ext_resource type="PackedScene" path="res://ui/scenes/selection_panel.tscn" id="4_selection"]
+[ext_resource type="Script" path="res://ui/scripts/resource_bar.gd" id="5_resources"]
+[ext_resource type="Script" path="res://ui/scripts/command_panel.gd" id="6_commands"]
 
 [node name="PlaceholderMatchHud" type="Control"]
 layout_mode = 3
@@ -25,6 +27,11 @@ grow_horizontal = 2
 [node name="Row" type="HBoxContainer" parent="TopBar"]
 layout_mode = 2
 theme_override_constants/separation = 24
+
+[node name="ResourceBar" type="HBoxContainer" parent="TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_resources")
 
 [node name="TitleLabel" type="Label" parent="TopBar/Row"]
 layout_mode = 2
@@ -50,31 +57,47 @@ horizontal_alignment = 2
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="DebugPanel" type="PanelContainer" parent="."]
+[node name="VictoryButton" type="Button" parent="TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_FORCE_VICTORY"
+
+[node name="DefeatButton" type="Button" parent="TopBar/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_FORCE_DEFEAT"
+
+[node name="CommandPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -120.0
-offset_right = 356.0
+offset_top = -16.0
+offset_right = 336.0
 offset_bottom = -16.0
 grow_vertical = 0
+script = ExtResource("6_commands")
 
-[node name="Buttons" type="VBoxContainer" parent="DebugPanel"]
-layout_mode = 2
-
-[node name="VictoryButton" type="Button" parent="DebugPanel/Buttons"]
+[node name="MessageLabel" type="Label" parent="."]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 40)
-layout_mode = 2
-text = "DEBUG_FORCE_VICTORY"
-
-[node name="DefeatButton" type="Button" parent="DebugPanel/Buttons"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 40)
-layout_mode = 2
-text = "DEBUG_FORCE_DEFEAT"
+modulate = Color(1, 0.85, 0.6, 0)
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 52.0
+offset_right = 300.0
+offset_bottom = 78.0
+grow_horizontal = 2
+mouse_filter = 2
+auto_translate_mode = 2
+horizontal_alignment = 1
 
 
 [node name="WorldDebugPanel" parent="." instance=ExtResource("2_debug_panel")]
