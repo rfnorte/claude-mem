@@ -44,6 +44,8 @@ var _hit_units: Dictionary[int, float] = {}
 var _hit_buildings: Dictionary[int, float] = {}
 ## Projectile id -> launch point (logical), for the arc.
 var _launch: Dictionary[int, Vector2] = {}
+## Whether the last _draw drew anything (one more redraw clears it).
+var _drawn: bool = false
 
 
 func bind_world(world: World, units: UnitLayer, player: int) -> void:
@@ -75,11 +77,20 @@ func set_selection(unit_ids: PackedInt32Array, building_id: int) -> void:
 	queue_redraw()
 
 
+## Per frame; redraws only while there is something to show (or to clear).
 func refresh(alpha: float, delta: float) -> void:
 	_alpha = clampf(alpha, 0.0, 1.0)
-	_tick_down(_hit_units, delta)
-	_tick_down(_hit_buildings, delta)
-	queue_redraw()
+	if not _hit_units.is_empty():
+		_tick_down(_hit_units, delta)
+	if not _hit_buildings.is_empty():
+		_tick_down(_hit_buildings, delta)
+	if _drawn or _has_content():
+		queue_redraw()
+
+
+func _has_content() -> bool:
+	return _world != null and (not _hit_units.is_empty() or not _hit_buildings.is_empty() or not _selected.is_empty()
+		or _selected_building != 0 or _world.projectiles.size() > 0)
 
 
 func handle_event(event: Dictionary) -> void:
@@ -119,7 +130,8 @@ static func missile_point(launch: Vector2, aim: Vector2, at: Vector2) -> Vector2
 
 
 func _draw() -> void:
-	if _world == null:
+	_drawn = _has_content()
+	if not _drawn:
 		return
 	for building_id: int in _bar_buildings():
 		_draw_building_bar(_world.get_building(building_id))

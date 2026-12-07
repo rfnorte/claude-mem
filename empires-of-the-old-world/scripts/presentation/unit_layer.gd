@@ -19,6 +19,8 @@ class UnitView:
 	var flipped: bool = false
 	var phase: float = 0.0
 	var flash: float = 0.0
+	## True while the sprite carries a flash tint (reset once, then left alone).
+	var tinted: bool = false
 	## Lunge: seconds since the attack started, its windup and direction (pixels).
 	var lunge: float = -1.0
 	var lunge_windup: float = 0.0
@@ -160,7 +162,6 @@ func units_in_rect(world_rect: Rect2) -> PackedInt32Array:
 func _update_view(entity: Entity, view: UnitView, alpha: float) -> void:
 	var feet: Vector2 = IsoMath.logic_to_iso(entity.previous_position.lerp(entity.position, clampf(alpha, 0.0, 1.0))).round()
 	_feet[entity.id] = feet
-	view.sprite.position = feet
 	var motion: Vector2 = entity.position - entity.previous_position
 	var walking: bool = motion.length_squared() > 0.000001
 	if walking:
@@ -174,8 +175,10 @@ func _update_view(entity: Entity, view: UnitView, alpha: float) -> void:
 	var frame: int = int((_time + view.phase) * (WORK_FPS if working else UnitVisuals.fps(animation)))
 	view.sprite.region_rect = Rect2(UnitVisuals.frame_rect(view.row, animation, frame))
 	view.sprite.flip_h = view.flipped
-	view.sprite.position = feet + _lunge_offset(view)
-	view.sprite.modulate = Color.WHITE.lerp(FLASH_COLOUR, view.flash / FLASH_SECONDS)
+	view.sprite.position = feet + _lunge_offset(view) if view.lunge >= 0.0 else feet
+	if view.flash > 0.0 or view.tinted:
+		view.sprite.modulate = Color.WHITE.lerp(FLASH_COLOUR, view.flash / FLASH_SECONDS)
+		view.tinted = view.flash > 0.0
 
 
 func _advance_feedback(view: UnitView, delta: float) -> void:
