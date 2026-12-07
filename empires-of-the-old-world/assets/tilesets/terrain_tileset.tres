@@ -2,7 +2,7 @@
 
 [ext_resource type="Texture2D" path="res://assets/placeholders/terrain.png" id="1_bxdgg"]
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_mxqua"]
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_bxdgg"]
 texture = ExtResource("1_bxdgg")
 texture_region_size = Vector2i(64, 32)
 0:0/0 = 0
@@ -34,4 +34,4 @@ texture_region_size = Vector2i(64, 32)
 tile_shape = 1
 tile_layout = 5
 tile_size = Vector2i(64, 32)
-sources/0 = SubResource("TileSetAtlasSource_mxqua")
+sources/0 = SubResource("TileSetAtlasSource_bxdgg")

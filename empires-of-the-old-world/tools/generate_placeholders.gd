@@ -6,6 +6,7 @@ extends SceneTree
 const TERRAIN_PNG: String = "res://assets/placeholders/terrain.png"
 const OBJECTS_PNG: String = "res://assets/placeholders/objects.png"
 const VILLAGER_PNG: String = UnitVisuals.ATLAS_PATH
+const BUILDINGS_PNG: String = BuildingVisuals.ATLAS_PATH
 
 
 func _initialize() -> void:
@@ -22,6 +23,8 @@ func _write_images() -> bool:
 	errors += int(PlaceholderArt.build_terrain_atlas().save_png(TERRAIN_PNG) != OK)
 	errors += int(PlaceholderArt.build_objects_atlas().save_png(OBJECTS_PNG) != OK)
 	errors += int(UnitPlaceholderArt.build_atlas().save_png(VILLAGER_PNG) != OK)
+	errors += int(UnitPlaceholderArt.build_deer_atlas().save_png(UnitVisuals.atlas_path(&"deer")) != OK)
+	errors += int(BuildingPlaceholderArt.build_atlas().save_png(BUILDINGS_PNG) != OK)
 	print("[placeholders] images written (%d errors)" % errors)
 	return errors == 0
 

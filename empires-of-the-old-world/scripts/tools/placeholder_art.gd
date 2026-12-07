@@ -22,6 +22,10 @@ const RAMP_HEX: Dictionary = {
 	&"bark": ["3a2717", "523822", "6b4b2e"],
 	&"rock": ["3a3735", "4f4b47", "66615c", "847e77", "a59e95"],
 	&"snow": ["aeb8bf", "dde6ea", "f4f8fa"],
+	&"gold": ["6b4e12", "9a7418", "c99d24", "e8c24a", "fbe58a"],
+	&"pale_stone": ["5e5a55", "7d7871", "9d978e", "bdb6ab", "dad3c7"],
+	&"hide": ["4a2a18", "6a3d22", "8a5530", "a8703f"],
+	&"meat": ["6a1e1a", "8e2c24", "b04434"],
 }
 
 
@@ -102,7 +106,9 @@ static func build_objects_atlas() -> Image:
 static func _draw_object(object_id: StringName, variant: int, size: Vector2i) -> Image:
 	var shadow: Image = Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
 	var body: Image = Image.create_empty(size.x, size.y, false, Image.FORMAT_RGBA8)
-	var centre: Vector2 = Vector2(ObjectVisuals.anchor(object_id)) + Vector2(0, ObjectVisuals.footprint(object_id).x * 16)
+	var object_footprint: Vector2i = ObjectVisuals.footprint(object_id)
+	var centre: Vector2 = Vector2(ObjectVisuals.anchor(object_id)) + Vector2(
+		(object_footprint.x - object_footprint.y) * 16, (object_footprint.x + object_footprint.y) * 8)
 	match object_id:
 		&"obstacle.tree":
 			_ellipse_fill(shadow, centre + Vector2(4, 2), Vector2(18, 7), SHADOW)
@@ -120,6 +126,18 @@ static func _draw_object(object_id: StringName, variant: int, size: Vector2i) ->
 			_ellipse_fill(shadow, centre + Vector2(2, 8), Vector2(70, 28), SHADOW)
 			_blobs(body, centre, [Vector4(-16, -8, 34, 26), Vector4(20, 0, 30, 22), Vector4(0, -30, 26, 24),
 				Vector4(-36, 8, 18, 13), Vector4(36, 20, 18, 12), Vector4(0, 16, 24, 14)])
+		&"obstacle.gold_mine":
+			_ellipse_fill(shadow, centre + Vector2(2, 6), Vector2(46, 18), SHADOW)
+			_blobs(body, centre, [Vector4(-12, -4, 24, 17), Vector4(14, 2, 22, 15), Vector4(0, -16, 18, 14)])
+			_specks(body, centre, Vector2(40, 26), get_ramp(&"gold"), 11)
+		&"obstacle.stone_mine":
+			_ellipse_fill(shadow, centre + Vector2(2, 5), Vector2(36, 12), SHADOW)
+			for i: int in 3:
+				_blob(body, centre + Vector2(-16 + i * 16, -6 + (i % 2) * 4), Vector2(13, 11), get_ramp(&"pale_stone"), 30 + i)
+		&"obstacle.carcass":
+			_ellipse_fill(shadow, centre + Vector2(2, 3), Vector2(16, 5), SHADOW)
+			_blob(body, centre + Vector2(0, -4), Vector2(14, 7), get_ramp(&"hide"), 41)
+			_blob(body, centre + Vector2(-3, -5), Vector2(6, 3), get_ramp(&"meat"), 42)
 	_outline(body)
 	shadow.blend_rect(body, Rect2i(Vector2i.ZERO, size), Vector2i.ZERO)
 	return shadow
@@ -163,6 +181,18 @@ static func _blobs(image: Image, centre: Vector2, specs: Array[Vector4]) -> void
 	for i: int in specs.size():
 		var spec: Vector4 = specs[i]
 		_blob(image, centre + Vector2(spec.x, spec.y), Vector2(spec.z, spec.w), get_ramp(&"rock"), i * 17 + 3)
+
+
+## Bright 2x2 specks scattered over the opaque pixels of an ellipse (ore veins).
+static func _specks(image: Image, centre: Vector2, radius: Vector2, ramp: PackedColorArray, seed_value: int) -> void:
+	for y: int in range(int(centre.y - radius.y), int(centre.y + radius.y), 3):
+		for x: int in range(int(centre.x - radius.x), int(centre.x + radius.x), 3):
+			if x < 0 or y < 0 or x + 1 >= image.get_width() or y + 1 >= image.get_height():
+				continue
+			if image.get_pixel(x, y).a <= 0.0 or _hash01(x, y, seed_value) < 0.72:
+				continue
+			var shade: Color = ramp[2 + int(_hash01(y, x, seed_value) * 3.0) % 3]
+			image.fill_rect(Rect2i(x, y, 2, 2), shade)
 
 
 ## Shaded ellipse lit from the upper left, with ordered dithering.

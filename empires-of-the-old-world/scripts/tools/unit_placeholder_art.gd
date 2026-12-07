@@ -11,16 +11,61 @@ const TUNIC: PackedStringArray = ["2a4580", "3a5fa8", "5a80c8"]
 const TROUSERS: String = "6b5236"
 const BELT: String = "3a2a1c"
 const EYES: String = "2a1a12"
+const DEER_HIDE: PackedStringArray = ["5a3418", "7a4a24", "9a6434"]
+const DEER_BELLY: String = "c8a478"
+const ANTLER: String = "d8c8a0"
 
 
 static func build_atlas() -> Image:
+	return _build(draw_frame)
+
+
+## Huntable animal (same layout as the villager; ECONOMY.md §5).
+static func build_deer_atlas() -> Image:
+	return _build(draw_deer_frame)
+
+
+static func _build(painter: Callable) -> Image:
 	var atlas: Image = Image.create_empty(UnitVisuals.ATLAS_SIZE.x, UnitVisuals.ATLAS_SIZE.y, false, Image.FORMAT_RGBA8)
 	for row: int in UnitVisuals.Row.size():
 		for frame: int in UnitVisuals.IDLE_FRAMES:
-			_blit(atlas, draw_frame(row, UnitVisuals.Anim.IDLE, frame), row, UnitVisuals.Anim.IDLE, frame)
+			var idle: Image = painter.call(row, UnitVisuals.Anim.IDLE, frame)
+			_blit(atlas, idle, row, UnitVisuals.Anim.IDLE, frame)
 		for frame: int in UnitVisuals.WALK_FRAMES:
-			_blit(atlas, draw_frame(row, UnitVisuals.Anim.WALK, frame), row, UnitVisuals.Anim.WALK, frame)
+			var walk: Image = painter.call(row, UnitVisuals.Anim.WALK, frame)
+			_blit(atlas, walk, row, UnitVisuals.Anim.WALK, frame)
 	return atlas
+
+
+## Deer frame: body seen from the side (W), three-quarter (SW/NW) or end-on (S/N).
+static func draw_deer_frame(row: int, animation: UnitVisuals.Anim, frame: int) -> Image:
+	var image: Image = Image.create_empty(UnitVisuals.FRAME_SIZE.x, UnitVisuals.FRAME_SIZE.y, false, Image.FORMAT_RGBA8)
+	var swing: float = cos(frame * TAU / UnitVisuals.WALK_FRAMES) if animation == UnitVisuals.Anim.WALK else 0.0
+	var graze: int = 2 if animation == UnitVisuals.Anim.IDLE and frame >= 2 else 0
+	var half_length: float = [5.0, 8.0, 10.0, 8.0, 5.0][row]
+	var head_x: float = [24.0, 17.0, 14.0, 18.0, 24.0][row]
+	var hide: Color = Color(DEER_HIDE[1])
+	var stride: int = roundi(swing * 2.0)
+	for leg_x: float in [24.0 - half_length + 2.0, 24.0 + half_length - 2.0]:
+		_rect(image, Rect2i(int(leg_x) - 1 + stride, 35, 2, UnitVisuals.FEET.y - 34), Color(DEER_HIDE[0]))
+		_rect(image, Rect2i(int(leg_x) + 1 - stride, 35, 1, UnitVisuals.FEET.y - 34), Color(DEER_HIDE[0]).darkened(0.2))
+	PlaceholderArt._ellipse_fill(image, Vector2(24.0, 32.0), Vector2(half_length, 5.0), hide)
+	PlaceholderArt._ellipse_fill(image, Vector2(24.0, 34.0), Vector2(half_length - 2.0, 2.0), Color(DEER_BELLY))
+	PlaceholderArt._ellipse_fill(image, Vector2(24.5, 30.0), Vector2(half_length - 1.0, 2.0), Color(DEER_HIDE[2]))
+	var head: Vector2 = Vector2(head_x, 24.0 + graze)
+	if row == UnitVisuals.Row.N or row == UnitVisuals.Row.NW:
+		PlaceholderArt._ellipse_fill(image, Vector2(24.0 + half_length - 2.0, 30.0), Vector2(2.0, 2.0), Color(DEER_BELLY))
+	_rect(image, Rect2i(int(head.x) - 1, int(head.y), 3, 30 - int(head.y)), hide)
+	PlaceholderArt._ellipse_fill(image, head, Vector2(3.5, 3.0), Color(DEER_HIDE[2]))
+	var antler: Color = Color(ANTLER)
+	_rect(image, Rect2i(int(head.x) - 3, int(head.y) - 6, 1, 4), antler)
+	_rect(image, Rect2i(int(head.x) + 2, int(head.y) - 6, 1, 4), antler)
+	_rect(image, Rect2i(int(head.x) - 4, int(head.y) - 6, 2, 1), antler)
+	_rect(image, Rect2i(int(head.x) + 2, int(head.y) - 6, 2, 1), antler)
+	if row != UnitVisuals.Row.N and row != UnitVisuals.Row.NW:
+		image.set_pixel(int(head.x) - 1, int(head.y), Color(EYES))
+	PlaceholderArt._outline(image)
+	return image
 
 
 static func _blit(atlas: Image, frame_image: Image, row: int, animation: UnitVisuals.Anim, frame: int) -> void:
