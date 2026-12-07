@@ -74,7 +74,8 @@ static func _blit(atlas: Image, frame_image: Image, row: int, animation: UnitVis
 
 
 ## One frame. Walk: frame 0 = left leg forward, 2/6 = legs passing (body up 1 px).
-static func draw_frame(row: int, animation: UnitVisuals.Anim, frame: int) -> Image:
+## Soldiers reuse the figure without its outline and add their gear first.
+static func draw_frame(row: int, animation: UnitVisuals.Anim, frame: int, outlined: bool = true) -> Image:
 	var image: Image = Image.create_empty(UnitVisuals.FRAME_SIZE.x, UnitVisuals.FRAME_SIZE.y, false, Image.FORMAT_RGBA8)
 	var swing: float = 0.0
 	var bob: int = 0
@@ -87,7 +88,8 @@ static func draw_frame(row: int, animation: UnitVisuals.Anim, frame: int) -> Ima
 	_draw_body(image, row, bob)
 	_draw_arms(image, row, swing, bob)
 	_draw_head(image, row, bob)
-	PlaceholderArt._outline(image)
+	if outlined:
+		PlaceholderArt._outline(image)
 	return image
 
 

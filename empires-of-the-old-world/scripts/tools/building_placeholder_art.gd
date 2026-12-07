@@ -19,6 +19,10 @@ const STYLE: Dictionary[StringName, Array] = {
 	&"building.mill": [["a89878", "c8b894", "e0d2b0", "efe4c8"], ["7a6430", "9a8040", "b89c52", "d2b866"], 30, 22],
 	&"building.lumber_camp": [["4a3220", "6b4b2e", "8a6440", "a8804f"], ["3a2717", "523822", "6b4b2e", "84603c"], 20, 18],
 	&"building.mining_camp": [["5e5a55", "7d7871", "9d978e", "bdb6ab"], ["2e3238", "3e444c", "525a64", "6a7480"], 22, 18],
+	&"building.barracks": [["4e4a46", "66615b", "807a72", "9a948a"], ["3a1a14", "52241a", "6a3022", "84402e"], 34, 26],
+	&"building.archery_range": [["4a3220", "6b4b2e", "8a6440", "a8804f"], ["5a5a28", "7a7a34", "9a9844", "b8b65a"], 24, 22],
+	&"building.stable": [["6b4b2e", "8a6440", "a8804f", "c49a64"], ["3a2717", "523822", "6b4b2e", "84603c"], 26, 24],
+	&"building.siege_workshop": [["5e5a55", "7d7871", "9d978e", "bdb6ab"], ["3a2717", "523822", "6b4b2e", "84603c"], 32, 22],
 }
 
 
@@ -118,6 +122,34 @@ static func _prop(image: Image, building_id: StringName, base: PackedVector2Arra
 			var heap: Vector2 = base[2].lerp(base[1], 0.5) + Vector2(2, 5)
 			PlaceholderArt._blob(image, heap, Vector2(9, 5), PlaceholderArt.get_ramp(&"rock"), 3)
 			PlaceholderArt._specks(image, heap, Vector2(8, 4), PlaceholderArt.get_ramp(&"gold"), 5)
+		_:
+			_military_prop(image, building_id, base[2].lerp(base[1], 0.5))
+
+
+## Yard detail of the military buildings: weapon rack, target, hay, spare wheel.
+static func _military_prop(image: Image, building_id: StringName, spot: Vector2) -> void:
+	match building_id:
+		&"building.barracks":
+			for i: int in 6:
+				_rect(image, Rect2i(int(spot.x) + 2 + i * 4, int(spot.y) - 24 + i * 2, 2, 28), Color(TIMBER[2]))
+				_rect(image, Rect2i(int(spot.x) + 1 + i * 4, int(spot.y) - 28 + i * 2, 4, 5), Color("b8bec6"))
+			_rect(image, Rect2i(int(spot.x), int(spot.y) - 10, 26, 3), Color(TIMBER[0]))
+		&"building.archery_range":
+			var target: Vector2 = spot + Vector2(14, -10)
+			_rect(image, Rect2i(int(target.x) - 1, int(target.y), 3, 20), Color(TIMBER[0]))
+			for ring: int in 3:
+				PlaceholderArt._ellipse_fill(image, target, Vector2(12 - ring * 4, 12 - ring * 4),
+					Color("e8dcc0") if ring % 2 == 0 else Color("a83a2a"))
+		&"building.stable":
+			PlaceholderArt._blob(image, spot + Vector2(14, 0), Vector2(16, 9), _ramp(["8a7420", "b89a34", "d8bc54"]), 7)
+		&"building.siege_workshop":
+			var wheel: Vector2 = spot + Vector2(18, -12)
+			PlaceholderArt._ellipse_fill(image, wheel, Vector2(15, 15), Color(TIMBER[0]))
+			PlaceholderArt._ellipse_fill(image, wheel, Vector2(11, 11), Color(0, 0, 0, 0))
+			for direction: Vector2 in [Vector2(1, 0), Vector2(0, 1), Vector2(0.7, 0.7), Vector2(0.7, -0.7)]:
+				for width: int in 2:
+					_line(image, wheel - direction * 14.0 + Vector2(width, 0), wheel + direction * 14.0 + Vector2(width, 0),
+						Color(TIMBER[1]))
 
 
 static func _posts(image: Image, base: PackedVector2Array, post_height: int) -> void:
@@ -135,7 +167,7 @@ static func _banner(image: Image, base: PackedVector2Array, pole_height: int) ->
 	var foot: Vector2 = (base[0] + base[2]) * 0.5
 	var top: int = maxi(1, int(foot.y) - pole_height - 14)
 	_rect(image, Rect2i(int(foot.x), top, 1, 14), Color(TIMBER[0]))
-	_rect(image, Rect2i(int(foot.x) + 1, top, 7, 5), Color(BANNER))
+	_rect(image, Rect2i(int(foot.x) + 1, top, 9, 6), Color(BANNER))
 
 
 ## Field: staked outline, then furrows over 1/3, 2/3 and all of it (with crops).

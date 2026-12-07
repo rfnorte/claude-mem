@@ -25,6 +25,8 @@ func _write_images() -> bool:
 	errors += int(UnitPlaceholderArt.build_atlas().save_png(VILLAGER_PNG) != OK)
 	errors += int(UnitPlaceholderArt.build_deer_atlas().save_png(UnitVisuals.atlas_path(&"deer")) != OK)
 	errors += int(BuildingPlaceholderArt.build_atlas().save_png(BUILDINGS_PNG) != OK)
+	for kind: StringName in MilitaryPlaceholderArt.KINDS:
+		errors += int(MilitaryPlaceholderArt.build_atlas(kind).save_png(UnitVisuals.atlas_path(kind)) != OK)
 	print("[placeholders] images written (%d errors)" % errors)
 	return errors == 0
 

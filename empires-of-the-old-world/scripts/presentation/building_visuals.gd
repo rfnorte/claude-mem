@@ -10,7 +10,7 @@ extends RefCounted
 ## under the units instead of in the y-sorted entity layer.
 
 const ATLAS_PATH: String = "res://assets/placeholders/buildings.png"
-const ATLAS_SIZE: Vector2i = Vector2i(1024, 840)
+const ATLAS_SIZE: Vector2i = Vector2i(1024, 1584)
 const STAGES: int = 4
 
 ## id -> {"footprint": Vector2i, "height": int (px above the top vertex), "row_y": int, "flat": bool}
@@ -21,6 +21,10 @@ const LAYOUT: Dictionary[StringName, Dictionary] = {
 	&"building.lumber_camp": {"footprint": Vector2i(2, 2), "height": 64, "row_y": 480, "flat": false},
 	&"building.mining_camp": {"footprint": Vector2i(2, 2), "height": 64, "row_y": 608, "flat": false},
 	&"building.farm": {"footprint": Vector2i(3, 3), "height": 8, "row_y": 736, "flat": true},
+	&"building.barracks": {"footprint": Vector2i(3, 3), "height": 80, "row_y": 840, "flat": false},
+	&"building.archery_range": {"footprint": Vector2i(3, 3), "height": 72, "row_y": 1016, "flat": false},
+	&"building.stable": {"footprint": Vector2i(3, 3), "height": 72, "row_y": 1184, "flat": false},
+	&"building.siege_workshop": {"footprint": Vector2i(4, 4), "height": 80, "row_y": 1352, "flat": false},
 }
 
 

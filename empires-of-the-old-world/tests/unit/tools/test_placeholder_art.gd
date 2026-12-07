@@ -69,6 +69,28 @@ func test_villager_frames_stand_on_the_feet_and_fit_the_figure_height() -> void:
 				assert_lte(used.end.y, UnitVisuals.FEET.y + 2, "feet on the anchor")
 
 
+func test_military_atlases_match_committed_pngs_and_stand_on_the_feet() -> void:
+	for kind: StringName in MilitaryPlaceholderArt.KINDS:
+		var atlas: Image = MilitaryPlaceholderArt.build_atlas(kind)
+		assert_eq(atlas.get_size(), UnitVisuals.ATLAS_SIZE)
+		assert_true(atlas.get_data() == _load_png(UnitVisuals.atlas_path(kind)).get_data(), "%s.png is up to date" % kind)
+		for row: int in UnitVisuals.Row.size():
+			var rect: Rect2i = UnitVisuals.frame_rect(row as UnitVisuals.Row, UnitVisuals.Anim.IDLE, 0)
+			var used: Rect2i = atlas.get_region(rect).get_used_rect()
+			assert_true(used.has_area(), "%s row %d drawn" % [kind, row])
+			assert_lte(used.end.y, UnitVisuals.FEET.y + 3, "%s feet on the anchor" % kind)
+			assert_gte(used.end.y, UnitVisuals.FEET.y - 2, "%s not floating" % kind)
+
+
+func test_every_military_unit_def_has_its_own_atlas() -> void:
+	var catalog: DefCatalog = DefCatalog.load_directory("res://data/units")
+	for id: StringName in catalog.ids():
+		var def: UnitDef = catalog.get_by_id(id) as UnitDef
+		if def.tags.has(&"military"):
+			assert_true(UnitVisuals.ATLASES.has(def.visual_id), "%s has an atlas" % id)
+			assert_ne(UnitVisuals.atlas_path(def.visual_id), UnitVisuals.ATLAS_PATH, "%s is not drawn as a villager" % id)
+
+
 func test_terrain_tiles_follow_diamond_mask() -> void:
 	var atlas: Image = PlaceholderArt.build_terrain_atlas()
 	var errors: int = 0

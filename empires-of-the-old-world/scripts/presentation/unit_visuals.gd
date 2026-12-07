@@ -14,6 +14,14 @@ const ATLAS_PATH: String = "res://assets/placeholders/villager.png"
 const ATLASES: Dictionary[StringName, String] = {
 	&"villager": ATLAS_PATH,
 	&"deer": "res://assets/placeholders/deer.png",
+	&"militia": "res://assets/placeholders/militia.png",
+	&"spearman": "res://assets/placeholders/spearman.png",
+	&"archer": "res://assets/placeholders/archer.png",
+	&"skirmisher": "res://assets/placeholders/skirmisher.png",
+	&"scout": "res://assets/placeholders/scout.png",
+	&"knight": "res://assets/placeholders/knight.png",
+	&"ram": "res://assets/placeholders/ram.png",
+	&"catapult": "res://assets/placeholders/catapult.png",
 }
 const FRAME_SIZE: Vector2i = Vector2i(48, 48)
 ## Pixel of the frame that stands on the logical position.
