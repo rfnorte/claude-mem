@@ -1,0 +1,320 @@
+{
+	"buildings": [
+		{
+			"complete": true,
+			"def": "building.town_center",
+			"id": 1,
+			"origin": [
+				4,
+				4
+			],
+			"owner": 1,
+			"progress": 1.0
+		},
+		{
+			"complete": false,
+			"def": "building.house",
+			"id": 2,
+			"origin": [
+				14,
+				4
+			],
+			"owner": 1,
+			"progress": 0.35
+		}
+	],
+	"entities": [
+		{
+			"def": "unit.villager",
+			"id": 1,
+			"locomotion": {
+				"avoid_cell": [
+					-1,
+					-1
+				],
+				"blocked_ticks": 0,
+				"destination": [
+					-1,
+					-1
+				],
+				"path": [],
+				"queued": [],
+				"repaths": 0,
+				"status": 0,
+				"step_from": [
+					11,
+					12
+				],
+				"step_to": [
+					11,
+					13
+				],
+				"stepping": false,
+				"wait_ticks": 0
+			},
+			"owner": 1,
+			"position": [
+				11.5,
+				13.5
+			],
+			"previous_position": [
+				11.5,
+				13.5
+			],
+			"state": 3,
+			"work": {
+				"attempts": 0,
+				"carry_amount": 3,
+				"carry_type": "wood",
+				"phase": 1,
+				"progress": 0.534000000000003,
+				"resource_type": "wood",
+				"target_cell": [
+					12,
+					14
+				],
+				"target_id": 3,
+				"target_unit": 0,
+				"task": 1
+			}
+		},
+		{
+			"def": "unit.villager",
+			"id": 2,
+			"locomotion": {
+				"avoid_cell": [
+					-1,
+					-1
+				],
+				"blocked_ticks": 0,
+				"destination": [
+					-1,
+					-1
+				],
+				"path": [],
+				"queued": [],
+				"repaths": 0,
+				"status": 0,
+				"step_from": [
+					12,
+					6
+				],
+				"step_to": [
+					13,
+					6
+				],
+				"stepping": false,
+				"wait_ticks": 0
+			},
+			"owner": 1,
+			"position": [
+				13.5,
+				6.5
+			],
+			"previous_position": [
+				13.5,
+				6.5
+			],
+			"state": 4,
+			"work": {
+				"attempts": 0,
+				"carry_amount": 0,
+				"carry_type": "",
+				"phase": 1,
+				"progress": 0.0,
+				"resource_type": "",
+				"target_cell": [
+					14,
+					4
+				],
+				"target_id": 2,
+				"target_unit": 0,
+				"task": 2
+			}
+		},
+		{
+			"def": "unit.villager",
+			"id": 3,
+			"locomotion": {
+				"avoid_cell": [
+					-1,
+					-1
+				],
+				"blocked_ticks": 0,
+				"destination": [
+					-1,
+					-1
+				],
+				"path": [],
+				"queued": [],
+				"repaths": 0,
+				"status": 0,
+				"step_from": [
+					17,
+					17
+				],
+				"step_to": [
+					18,
+					18
+				],
+				"stepping": false,
+				"wait_ticks": 0
+			},
+			"owner": 1,
+			"position": [
+				18.5,
+				18.5
+			],
+			"previous_position": [
+				18.5,
+				18.5
+			],
+			"state": 0,
+			"work": {
+				"attempts": 0,
+				"carry_amount": 0,
+				"carry_type": "",
+				"phase": 0,
+				"progress": 0.0,
+				"resource_type": "",
+				"target_cell": [
+					-1,
+					-1
+				],
+				"target_id": 0,
+				"target_unit": 0,
+				"task": 0
+			}
+		},
+		{
+			"def": "unit.villager",
+			"id": 4,
+			"locomotion": {
+				"avoid_cell": [
+					-1,
+					-1
+				],
+				"blocked_ticks": 0,
+				"destination": [
+					-1,
+					-1
+				],
+				"path": [],
+				"queued": [],
+				"repaths": 0,
+				"status": 0,
+				"step_from": [
+					-1,
+					-1
+				],
+				"step_to": [
+					-1,
+					-1
+				],
+				"stepping": false,
+				"wait_ticks": 0
+			},
+			"owner": 2,
+			"position": [
+				20.5,
+				20.5
+			],
+			"previous_position": [
+				20.5,
+				20.5
+			],
+			"state": 0,
+			"work": {
+				"attempts": 0,
+				"carry_amount": 0,
+				"carry_type": "",
+				"phase": 0,
+				"progress": 0.0,
+				"resource_type": "",
+				"target_cell": [
+					-1,
+					-1
+				],
+				"target_id": 0,
+				"target_unit": 0,
+				"task": 0
+			}
+		}
+	],
+	"map": {
+		"next_obstacle_id": 4,
+		"obstacles": [
+			{
+				"def": "building.town_center",
+				"id": 1,
+				"origin": [
+					4,
+					4
+				]
+			},
+			{
+				"def": "building.house",
+				"id": 2,
+				"origin": [
+					14,
+					4
+				]
+			},
+			{
+				"def": "obstacle.tree",
+				"id": 3,
+				"origin": [
+					12,
+					14
+				]
+			}
+		],
+		"size": [
+			24,
+			24
+		],
+		"terrain": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIC",
+		"terrain_palette": [
+			"terrain.dirt",
+			"terrain.forest",
+			"terrain.grass",
+			"terrain.mountain",
+			"terrain.sand",
+			"terrain.water"
+		],
+		"version": 1
+	},
+	"next_entity_id": 5,
+	"players": [
+		{
+			"id": 1,
+			"population_cap": 5,
+			"population_used": 3,
+			"stock": {
+				"food": 200,
+				"gold": 100,
+				"stone": 150,
+				"wood": 200
+			}
+		},
+		{
+			"id": 2,
+			"population_cap": 0,
+			"population_used": 1,
+			"stock": {
+				"food": 200,
+				"gold": 100,
+				"stone": 150,
+				"wood": 200
+			}
+		}
+	],
+	"resources": [
+		[
+			3,
+			97
+		]
+	],
+	"tick": 240,
+	"version": 2
+}

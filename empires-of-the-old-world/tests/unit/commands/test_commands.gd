@@ -46,6 +46,30 @@ func test_economy_commands_reject_malformed_data() -> void:
 	assert_null(CommandCodec.from_dict({"type": "cancel_building", "player": 1}))
 
 
+func test_military_commands_round_trip() -> void:
+	var units: PackedInt32Array = PackedInt32Array([3, 4])
+	var commands: Array[Command] = [
+		AttackCommand.new(1, units, 9), AttackCommand.new(2, units, 0, 14), RetreatCommand.new(1, units),
+		TrainUnitCommand.new(1, 6, &"unit.archer"), CancelTrainCommand.new(1, 6, 2),
+		SetRallyPointCommand.new(1, 6, Vector2i(20, 3)), SetRallyPointCommand.new(1, 6),
+	]
+	for command: Command in commands:
+		var data: Dictionary = JSON.parse_string(JSON.stringify(command.to_dict()))
+		var restored: Command = CommandCodec.from_dict(data)
+		assert_not_null(restored, String(command.type))
+		if restored != null:
+			assert_eq(restored.to_dict(), command.to_dict(), String(command.type))
+
+
+func test_military_commands_reject_malformed_data() -> void:
+	assert_null(CommandCodec.from_dict({"type": "attack", "player": 1, "units": [1]}), "no target")
+	assert_null(CommandCodec.from_dict({"type": "attack", "player": 1, "units": [1], "target_unit": 2, "target_building": 3}),
+		"two targets")
+	assert_null(CommandCodec.from_dict({"type": "train_unit", "player": 1, "building": 4}), "no unit")
+	assert_null(CommandCodec.from_dict({"type": "cancel_train", "player": 1, "building": 4, "slot": -1}))
+	assert_null(CommandCodec.from_dict({"type": "set_rally_point", "player": 1}))
+
+
 func test_queue_keeps_order() -> void:
 	var queue: CommandQueue = CommandQueue.new()
 	queue.submit(StopCommand.new(1))
