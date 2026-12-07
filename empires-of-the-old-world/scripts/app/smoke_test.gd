@@ -47,6 +47,7 @@ func _run() -> void:
 	await _frames(10)
 	_expect(GameManager.get_session().elapsed_seconds > 0.0, "game time advances while playing")
 	await _check_world(GameManager.get_session())
+	await _check_units(GameManager.get_session())
 
 	await _send_action(&"pause_menu")
 	_expect_state(GameStateMachine.State.PAUSED, "Esc pauses the match")
@@ -107,6 +108,30 @@ func _check_world(session: GameSession) -> void:
 	await _send_action(&"debug_toggle_grid")
 	await _press(session.get_hud().world_debug_panel.generate_button)
 	_expect(session.world_map.get_size() == map_size, "regenerate keeps the requested size")
+
+
+func _check_units(session: GameSession) -> void:
+	var world: World = session.simulation.world
+	var view: WorldView = session.get_world_view()
+	_expect(world.entity_count() == GameSession.START_VILLAGERS, "test villagers spawned")
+	_expect(view.get_unit_layer().view_count() == world.entity_count(), "one view per unit")
+	var first: Entity = world.get_entities()[0]
+	view.get_camera().center_on(IsoMath.logic_to_iso(first.position))
+	await _frames(2)
+	var controller: SelectionController = session.get_selection()
+	var screen: Rect2 = Rect2(Vector2.ZERO, Vector2(view.get_viewport().get_visible_rect().size))
+	controller.box_select(screen)
+	_expect(controller.model.count() > 0, "box selection picks the visible villagers")
+	var target: Vector2i = first.get_cell() + Vector2i(4, 0)
+	_expect(controller.order_move_at(view.world_to_screen(IsoMath.cell_to_iso(target))), "right click orders a move")
+	await _frames(8)
+	_expect(world.tick_count > 0 and session.simulation.command_system.history.size() > 0, "move command executed in a tick")
+	session.simulation.step(400)
+	var arrived: bool = true
+	for unit_id: int in controller.model.get_ids():
+		arrived = arrived and not world.get_entity(unit_id).locomotion.is_active()
+	_expect(arrived, "selected villagers reached their destinations")
+	controller.model.clear()
 
 
 func _finish() -> void:

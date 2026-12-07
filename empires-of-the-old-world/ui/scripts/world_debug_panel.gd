@@ -1,11 +1,12 @@
 class_name WorldDebugPanel
 extends PanelContainer
-## Debug controls for the isometric world: overlay toggles (mirroring F1–F4)
-## and map regeneration (template, size, seed). Emits requests; owns no state
-## besides its controls.
+## Debug controls for the isometric world: overlay toggles (mirroring F1–F7),
+## test villager spawning, navigation statistics and map regeneration
+## (template, size, seed). Emits requests; owns no state besides its controls.
 
 signal flag_toggled(flag: WorldDebugOverlay.Flag, enabled: bool)
 signal regenerate_requested(request: MapRequest)
+signal spawn_requested(count: int)
 
 const TEMPLATE_KEYS: PackedStringArray = ["MAP_TEMPLATE_FLAT", "MAP_TEMPLATE_TEST_PATTERN", "MAP_TEMPLATE_CONTINENTAL"]
 
@@ -18,7 +19,13 @@ var _syncing: bool = false
 	WorldDebugOverlay.Flag.COORDS: %CoordsCheck,
 	WorldDebugOverlay.Flag.OCCUPANCY: %OccupancyCheck,
 	WorldDebugOverlay.Flag.OBSTACLES: %ObstaclesCheck,
+	WorldDebugOverlay.Flag.PATHS: %PathsCheck,
+	WorldDebugOverlay.Flag.RESERVATIONS: %ReservationsCheck,
+	WorldDebugOverlay.Flag.REGIONS: %RegionsCheck,
 }
+@onready var spawn_spin: SpinBox = %SpawnSpin
+@onready var spawn_button: Button = %SpawnButton
+@onready var _nav_stats_label: Label = %NavStatsLabel
 @onready var template_option: OptionButton = %TemplateOption
 @onready var size_option: OptionButton = %SizeOption
 @onready var seed_spin: SpinBox = %SeedSpin
@@ -33,6 +40,7 @@ func _ready() -> void:
 	_collapse_button.toggled.connect(_on_collapse_toggled)
 	random_seed_button.pressed.connect(_on_random_seed_pressed)
 	generate_button.pressed.connect(_on_generate_pressed)
+	spawn_button.pressed.connect(func() -> void: spawn_requested.emit(int(spawn_spin.value)))
 	seed_spin.max_value = MapRequest.MAX_SEED
 	_populate_choices()
 
@@ -73,6 +81,14 @@ func set_request(request: MapRequest) -> void:
 
 func set_stats(text: String) -> void:
 	_stats_label.text = text
+
+
+func set_nav_stats(text: String) -> void:
+	_nav_stats_label.text = text
+
+
+func get_nav_stats() -> String:
+	return _nav_stats_label.text
 
 
 ## Request built from the current control values.

@@ -2,7 +2,8 @@ class_name PlaceholderMatchHud
 extends Control
 ## Temporary in-match HUD (F0.1, extended in F1). Shows game time, test buttons
 ## to force the end of the match until real victory conditions exist (F9), and
-## the world debug panels (map generation, overlays, cell inspection).
+## the world debug panels (map generation, overlays, cell inspection, test
+## villagers) and the unit selection panel (F1★b).
 
 signal victory_requested
 signal defeat_requested
@@ -11,6 +12,7 @@ signal defeat_requested
 @onready var defeat_button: Button = %DefeatButton
 @onready var world_debug_panel: WorldDebugPanel = %WorldDebugPanel
 @onready var cell_info_panel: CellInfoPanel = %CellInfoPanel
+@onready var selection_panel: SelectionPanel = %SelectionPanel
 @onready var _elapsed_label: Label = %ElapsedLabel
 
 

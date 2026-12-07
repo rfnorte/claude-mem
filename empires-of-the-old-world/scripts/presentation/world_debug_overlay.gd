@@ -2,18 +2,25 @@ class_name WorldDebugOverlay
 extends Node2D
 ## Debug views of the logical map, drawn only for visible cells:
 ## grid (F1), cell coordinates (F2), occupied cells (F3), obstacles and
-## passability (F4). Redrawn only when the view, the map or a flag changes.
+## passability (F4); navigation: unit paths (F5), cell reservations (F6) and
+## connected regions (F7). Redrawn when the view, the map or a flag changes,
+## and after each simulation frame while a unit-dependent flag is on.
 
 signal flag_changed(flag: Flag, enabled: bool)
 
-enum Flag { GRID, COORDS, OCCUPANCY, OBSTACLES }
+enum Flag { GRID, COORDS, OCCUPANCY, OBSTACLES, PATHS, RESERVATIONS, REGIONS }
 
 const FLAG_ACTIONS: Dictionary[Flag, StringName] = {
 	Flag.GRID: &"debug_toggle_grid",
 	Flag.COORDS: &"debug_toggle_coords",
 	Flag.OCCUPANCY: &"debug_toggle_occupancy",
 	Flag.OBSTACLES: &"debug_toggle_obstacles",
+	Flag.PATHS: &"debug_toggle_paths",
+	Flag.RESERVATIONS: &"debug_toggle_reservations",
+	Flag.REGIONS: &"debug_toggle_regions",
 }
+## Flags whose drawing changes every tick.
+const DYNAMIC_FLAGS: Array[Flag] = [Flag.PATHS, Flag.RESERVATIONS]
 const GRID_COLOR: Color = Color(1, 1, 1, 0.28)
 const BLOCKED_TERRAIN_COLOR: Color = Color(0.85, 0.1, 0.1, 0.38)
 const BLOCKED_OBJECT_COLOR: Color = Color(1.0, 0.5, 0.0, 0.42)
@@ -23,15 +30,34 @@ const FOOTPRINT_COLOR: Color = Color(1, 1, 1, 0.9)
 const MAX_LABELLED_CELLS: int = 2500
 const LABEL_FONT_SIZE: int = 8
 
-var _flags: Dictionary[Flag, bool] = {Flag.GRID: false, Flag.COORDS: false, Flag.OCCUPANCY: false, Flag.OBSTACLES: false}
+var _flags: Dictionary[Flag, bool] = {
+	Flag.GRID: false, Flag.COORDS: false, Flag.OCCUPANCY: false, Flag.OBSTACLES: false,
+	Flag.PATHS: false, Flag.RESERVATIONS: false, Flag.REGIONS: false,
+}
 var _world_map: WorldMap = null
+var _world: World = null
 var _camera: WorldCamera = null
 
 
 func setup(world_map: WorldMap, camera: WorldCamera) -> void:
 	_world_map = world_map
 	_camera = camera
+	_world = null
 	queue_redraw()
+
+
+## Simulation state for the navigation views (null hides them).
+func set_world(world: World) -> void:
+	_world = world
+	queue_redraw()
+
+
+## Called after the simulation advanced: redraws only if a dynamic view is on.
+func on_world_changed() -> void:
+	for flag: Flag in DYNAMIC_FLAGS:
+		if _flags[flag]:
+			queue_redraw()
+			return
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -69,12 +95,18 @@ func _draw() -> void:
 	if _world_map == null or not any_flag_enabled():
 		return
 	var cells: Rect2i = visible_cells()
+	if _world != null and _flags[Flag.REGIONS]:
+		NavDebugDraw.draw_regions(self, _world, cells)
 	if _flags[Flag.OBSTACLES]:
 		_draw_passability(cells)
 	if _flags[Flag.OCCUPANCY]:
 		_draw_occupancy(cells)
 	if _flags[Flag.GRID]:
 		_draw_grid(cells)
+	if _world != null and _flags[Flag.RESERVATIONS]:
+		NavDebugDraw.draw_reservations(self, _world, cells)
+	if _world != null and _flags[Flag.PATHS]:
+		NavDebugDraw.draw_paths(self, _world)
 	if _flags[Flag.COORDS] and cells.get_area() <= MAX_LABELLED_CELLS:
 		_draw_coordinates(cells)
 

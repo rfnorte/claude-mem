@@ -2,13 +2,17 @@ class_name CellPicker
 extends Node
 ## Translates mouse input over the world into hovered / selected map cells
 ## (left click selects, right click clears). Input not over the map is ignored
-## so the UI and the camera keep their own handling.
+## so the UI and the camera keep their own handling. With units in the match
+## the SelectionController owns the mouse buttons (`handle_buttons = false`)
+## and calls select_at() for clicks on empty ground.
 
 signal hovered_cell_changed(cell: Vector2i)
 signal selected_cell_changed(cell: Vector2i)
 
 const NO_CELL: Vector2i = CellHighlight.NO_CELL
 
+## When false, only hover is handled here (buttons belong to the SelectionController).
+var handle_buttons: bool = true
 var _view: WorldView = null
 var _hovered: Vector2i = NO_CELL
 var _selected: Vector2i = NO_CELL
@@ -40,7 +44,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		hover_at(motion.position)
 		return
 	var button: InputEventMouseButton = event as InputEventMouseButton
-	if button == null or not button.pressed:
+	if button == null or not button.pressed or not handle_buttons:
 		return
 	if button.button_index == MOUSE_BUTTON_LEFT:
 		select_at(button.position)

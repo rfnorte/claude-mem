@@ -1,8 +1,9 @@
 class_name WorldView
 extends Node2D
 ## Visual representation of a WorldMap (ISOMETRIC.md §4): terrain TileMapLayer,
-## y-sorted entity layer (obstacles, terrain decoration), debug overlay, cell
-## highlight and the camera. Reacts to WorldMap signals; never changes the map.
+## ground decals (shadows, selection rings), y-sorted entity layer (obstacles,
+## terrain decoration, units), debug overlay, cell highlight and the camera.
+## Reacts to WorldMap / World signals; never changes the simulation.
 
 const OBJECTS_TEXTURE: Texture2D = preload("res://assets/placeholders/objects.png")
 
@@ -11,7 +12,9 @@ var _obstacle_nodes: Dictionary[int, Node2D] = {}
 var _decor_nodes: Dictionary[Vector2i, Node2D] = {}
 
 @onready var _terrain_layer: TileMapLayer = %TerrainLayer
+@onready var _decals: GroundDecals = %GroundDecals
 @onready var _entities: Node2D = %Entities
+@onready var _units: UnitLayer = %UnitLayer
 @onready var _debug_overlay: WorldDebugOverlay = %DebugOverlay
 @onready var _highlight: CellHighlight = %CellHighlight
 @onready var _camera: WorldCamera = %WorldCamera
@@ -25,6 +28,8 @@ func _ready() -> void:
 ## (Re)builds every visual from `world_map` and frames the camera on it.
 func build(world_map: WorldMap) -> void:
 	_disconnect_map()
+	_units.unbind()
+	_decals.set_selected(PackedInt32Array())
 	_world_map = world_map
 	_terrain_layer.clear()
 	for node: Node2D in _obstacle_nodes.values():
@@ -45,6 +50,27 @@ func build(world_map: WorldMap) -> void:
 	_debug_overlay.setup(world_map, _camera)
 	_highlight.setup(world_map)
 	_camera.set_map_size(size)
+
+
+## Shows the units of `world` (whose map must be the one built) and enables
+## the navigation debug views.
+func bind_world(world: World) -> void:
+	_units.bind_world(world, _entities, _decals)
+	_debug_overlay.set_world(world)
+
+
+## Per-frame update after the simulation advanced (interpolation alpha in [0, 1]).
+func refresh_units(alpha: float, delta: float) -> void:
+	_units.refresh(alpha, delta)
+	_debug_overlay.on_world_changed()
+
+
+func get_unit_layer() -> UnitLayer:
+	return _units
+
+
+func get_decals() -> GroundDecals:
+	return _decals
 
 
 func get_world_map() -> WorldMap:
@@ -86,6 +112,7 @@ func world_to_screen(world_position: Vector2) -> Vector2:
 
 func _exit_tree() -> void:
 	_disconnect_map()
+	_units.unbind()
 
 
 func _refresh_cell(cell: Vector2i) -> void:

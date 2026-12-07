@@ -17,6 +17,24 @@ func test_objects_atlas_matches_committed_png() -> void:
 	assert_true(generated.get_data() == committed.get_data(), "objects.png is up to date (run tools/generate_placeholders.sh)")
 
 
+func test_villager_atlas_matches_committed_png() -> void:
+	var committed: Image = _load_png(UnitVisuals.ATLAS_PATH)
+	var generated: Image = UnitPlaceholderArt.build_atlas()
+	assert_eq(generated.get_size(), UnitVisuals.ATLAS_SIZE)
+	assert_true(generated.get_data() == committed.get_data(), "villager.png is up to date (run tools/generate_placeholders.sh)")
+
+
+func test_villager_frames_stand_on_the_feet_and_fit_the_figure_height() -> void:
+	var atlas: Image = UnitPlaceholderArt.build_atlas()
+	for row: int in UnitVisuals.Row.size():
+		for animation: UnitVisuals.Anim in [UnitVisuals.Anim.IDLE, UnitVisuals.Anim.WALK]:
+			for frame: int in UnitVisuals.frame_count(animation):
+				var rect: Rect2i = UnitVisuals.frame_rect(row as UnitVisuals.Row, animation, frame)
+				var used: Rect2i = atlas.get_region(rect).get_used_rect()
+				assert_between(used.size.y, 22, 30, "figure height row %d frame %d" % [row, frame])
+				assert_lte(used.end.y, UnitVisuals.FEET.y + 2, "feet on the anchor")
+
+
 func test_terrain_tiles_follow_diamond_mask() -> void:
 	var atlas: Image = PlaceholderArt.build_terrain_atlas()
 	var errors: int = 0

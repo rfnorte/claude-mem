@@ -14,6 +14,9 @@ const WORLD_ACTIONS: PackedStringArray = [
 	"camera_pan_left", "camera_pan_right", "camera_pan_up", "camera_pan_down",
 	"camera_zoom_in", "camera_zoom_out",
 	"debug_toggle_grid", "debug_toggle_coords", "debug_toggle_occupancy", "debug_toggle_obstacles",
+	"debug_toggle_paths", "debug_toggle_reservations", "debug_toggle_regions", "unit_stop",
+	"control_group_1", "control_group_2", "control_group_3", "control_group_4", "control_group_5",
+	"control_group_6", "control_group_7", "control_group_8", "control_group_9",
 ]
 
 

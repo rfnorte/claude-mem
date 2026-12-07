@@ -30,29 +30,78 @@ text = "−"
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="GridCheck" type="CheckBox" parent="Rows/Body"]
+[node name="Checks" type="GridContainer" parent="Rows/Body"]
+layout_mode = 2
+columns = 2
+
+[node name="GridCheck" type="CheckBox" parent="Rows/Body/Checks"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "DEBUG_GRID"
 
-[node name="CoordsCheck" type="CheckBox" parent="Rows/Body"]
+[node name="CoordsCheck" type="CheckBox" parent="Rows/Body/Checks"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "DEBUG_COORDS"
 
-[node name="OccupancyCheck" type="CheckBox" parent="Rows/Body"]
+[node name="OccupancyCheck" type="CheckBox" parent="Rows/Body/Checks"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "DEBUG_OCCUPANCY"
 
-[node name="ObstaclesCheck" type="CheckBox" parent="Rows/Body"]
+[node name="ObstaclesCheck" type="CheckBox" parent="Rows/Body/Checks"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 text = "DEBUG_OBSTACLES"
+
+[node name="PathsCheck" type="CheckBox" parent="Rows/Body/Checks"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_PATHS"
+
+[node name="ReservationsCheck" type="CheckBox" parent="Rows/Body/Checks"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_RESERVATIONS"
+
+[node name="RegionsCheck" type="CheckBox" parent="Rows/Body/Checks"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_REGIONS"
+
+[node name="SpawnRow" type="HBoxContainer" parent="Rows/Body"]
+layout_mode = 2
+
+[node name="SpawnSpin" type="SpinBox" parent="Rows/Body/SpawnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 1.0
+max_value = 500.0
+value = 10.0
+rounded = true
+
+[node name="SpawnButton" type="Button" parent="Rows/Body/SpawnRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+text = "DEBUG_SPAWN_VILLAGERS"
+
+[node name="NavStatsLabel" type="Label" parent="Rows/Body"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.7)
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+autowrap_mode = 3
+auto_translate_mode = 2
+text = "—"
 
 [node name="Separator" type="HSeparator" parent="Rows/Body"]
 layout_mode = 2
@@ -110,6 +159,8 @@ text = "DEBUG_GENERATE"
 [node name="StatsLabel" type="Label" parent="Rows/Body"]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.7)
+custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
+autowrap_mode = 3
 auto_translate_mode = 2
 text = "—"
