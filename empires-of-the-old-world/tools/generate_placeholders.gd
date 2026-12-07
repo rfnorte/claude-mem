@@ -25,6 +25,10 @@ func _write_images() -> bool:
 	errors += int(UnitPlaceholderArt.build_atlas().save_png(VILLAGER_PNG) != OK)
 	errors += int(UnitPlaceholderArt.build_deer_atlas().save_png(UnitVisuals.atlas_path(&"deer")) != OK)
 	errors += int(BuildingPlaceholderArt.build_atlas().save_png(BUILDINGS_PNG) != OK)
+	var civs: DefCatalog = World.load_civ_defs()
+	for civ_id: StringName in civs.ids():
+		var architecture: StringName = (civs.get_by_id(civ_id) as CivilizationDef).architecture
+		errors += int(BuildingPlaceholderArt.build_atlas(architecture).save_png(BuildingVisuals.atlas_path(architecture)) != OK)
 	for kind: StringName in MilitaryPlaceholderArt.KINDS:
 		errors += int(MilitaryPlaceholderArt.build_atlas(kind).save_png(UnitVisuals.atlas_path(kind)) != OK)
 	print("[placeholders] images written (%d errors)" % errors)
