@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"building.ordu"
+name_key = "BUILDING_ORDU"
+footprint = Vector2i(3, 3)
+map_color = Color(0.8, 0.72, 0.55, 1)
+cost = Dictionary[StringName, int]({&"wood": 100})
+build_time = 30.0
+max_hp = 900
+dropoff_types = Array[StringName]([&"food"])
+menu_order = 70
+armor_pierce = 5
+tags = Array[StringName]([&"building", &"military_building"])
+trains = Array[StringName]([&"unit.scout"])
+researches = Array[StringName]([&"tech.composite_bows", &"tech.conquered_engineers"])
+age = 2
+civ = &"civ.mongol"

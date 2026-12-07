@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AgeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/age_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"age.empire"
+name_key = "AGE_EMPIRE"
+description_key = "AGE_EMPIRE_DESC"
+tags = Array[StringName]([&"age"])
+cost = Dictionary[StringName, int]({&"food": 750, &"gold": 250})
+research_time = 110.0
+age = 2
+prerequisites = Array[StringName]([&"age.expansion"])
+menu_order = 0
+age_reached = 3
+required_buildings = 2

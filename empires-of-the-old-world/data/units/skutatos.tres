@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.skutatos"
+name_key = "UNIT_SKUTATOS"
+tags = Array[StringName]([&"military", &"infantry", &"shock", &"unique"])
+max_hp = 70
+speed = 1.4
+movement_class = &"foot"
+visual_id = &"skutatos"
+age = 3
+civ = &"civ.byzantine"
+population_cost = 1
+cost = Dictionary[StringName, int]({&"food": 55, &"gold": 40})
+train_time = 20.0
+attack_melee = 8
+attack_pierce = 0
+armor_melee = 1
+armor_pierce = 5
+attack_bonus = Dictionary[StringName, int]({&"building": 3})
+attack_range = 0.0
+attack_cooldown = 2.0
+attack_windup = 0.4
+projectile_speed = 0.0
+area_radius = 0.0
+sight = 6.0
+auto_attack = true

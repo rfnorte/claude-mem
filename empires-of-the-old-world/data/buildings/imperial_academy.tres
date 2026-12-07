@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"building.imperial_academy"
+name_key = "BUILDING_IMPERIAL_ACADEMY"
+footprint = Vector2i(3, 3)
+map_color = Color(0.7, 0.25, 0.2, 1)
+cost = Dictionary[StringName, int]({&"wood": 200, &"gold": 50})
+build_time = 60.0
+max_hp = 1400
+menu_order = 70
+armor_pierce = 5
+researches = Array[StringName]([&"tech.imperial_examination", &"tech.refined_powder", &"tech.forging", &"tech.bellows", &"tech.tempered_arrows", &"tech.piercing_tips", &"tech.mail", &"tech.lamellar", &"tech.horse_armour", &"tech.horse_lamellar", &"tech.quilted_jacket", &"tech.brigandine"])
+work_rate = 1.15
+age = 2
+civ = &"civ.chinese"

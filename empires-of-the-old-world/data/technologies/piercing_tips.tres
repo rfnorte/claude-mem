@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TechDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/tech_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/defs/modifier_def.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_m1"]
+script = ExtResource("2_mod")
+kind = &"unit"
+target_tags = Array[StringName]([&"ranged"])
+stat = &"attack_pierce"
+value = 1.0
+
+[resource]
+script = ExtResource("1_def")
+id = &"tech.piercing_tips"
+name_key = "TECH_PIERCING_TIPS"
+description_key = "TECH_PIERCING_TIPS_DESC"
+tags = Array[StringName]([&"military", &"smithing"])
+cost = Dictionary[StringName, int]({&"food": 180, &"gold": 90})
+research_time = 50.0
+age = 3
+prerequisites = Array[StringName]([&"tech.tempered_arrows"])
+menu_order = 4
+modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_m1")])

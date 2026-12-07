@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="TechDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/tech_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/defs/modifier_def.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_m1"]
+script = ExtResource("2_mod")
+kind = &"tech"
+exclude_tags = Array[StringName]([&"age"])
+stat = &"cost"
+key = &"gold"
+op = 1
+value = 0.85
+
+[resource]
+script = ExtResource("1_def")
+id = &"tech.imperial_treasury"
+name_key = "TECH_IMPERIAL_TREASURY"
+description_key = "TECH_IMPERIAL_TREASURY_DESC"
+tags = Array[StringName]([&"economy", &"unique"])
+cost = Dictionary[StringName, int]({&"food": 250, &"gold": 150})
+research_time = 45.0
+age = 3
+civ = &"civ.byzantine"
+menu_order = 2
+modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_m1")])

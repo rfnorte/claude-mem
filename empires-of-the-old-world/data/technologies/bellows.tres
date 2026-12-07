@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TechDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/tech_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/defs/modifier_def.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_m1"]
+script = ExtResource("2_mod")
+kind = &"unit"
+target_tags = Array[StringName]([&"infantry", &"cavalry"])
+exclude_tags = Array[StringName]([&"ranged"])
+stat = &"attack_melee"
+value = 1.0
+
+[resource]
+script = ExtResource("1_def")
+id = &"tech.bellows"
+name_key = "TECH_BELLOWS"
+description_key = "TECH_BELLOWS_DESC"
+tags = Array[StringName]([&"military", &"smithing"])
+cost = Dictionary[StringName, int]({&"food": 270, &"gold": 75})
+research_time = 60.0
+age = 3
+prerequisites = Array[StringName]([&"tech.forging"])
+menu_order = 2
+modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_m1")])

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="TechDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/tech_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/defs/modifier_def.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_m1"]
+script = ExtResource("2_mod")
+kind = &"unit"
+target_ids = Array[StringName]([&"unit.villager"])
+stat = &"gather_bonus"
+key = &"gold"
+op = 1
+value = 1.15
+
+[sub_resource type="Resource" id="Resource_m2"]
+script = ExtResource("2_mod")
+kind = &"unit"
+target_ids = Array[StringName]([&"unit.villager"])
+stat = &"gather_bonus"
+key = &"stone"
+op = 1
+value = 1.15
+
+[resource]
+script = ExtResource("1_def")
+id = &"tech.deep_shafts"
+name_key = "TECH_DEEP_SHAFTS"
+description_key = "TECH_DEEP_SHAFTS_DESC"
+tags = Array[StringName]([&"economy"])
+cost = Dictionary[StringName, int]({&"food": 200, &"wood": 150})
+research_time = 50.0
+age = 3
+prerequisites = Array[StringName]([&"tech.reinforced_picks"])
+menu_order = 2
+modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_m1"), SubResource("Resource_m2")])

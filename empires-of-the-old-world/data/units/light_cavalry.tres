@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.light_cavalry"
+name_key = "UNIT_LIGHT_CAVALRY"
+tags = Array[StringName]([&"military", &"cavalry", &"light_cavalry"])
+max_hp = 85
+speed = 2.7
+movement_class = &"foot"
+visual_id = &"scout"
+age = 3
+line = &"unit.scout"
+population_cost = 1
+cost = Dictionary[StringName, int]({&"food": 80})
+train_time = 28.0
+attack_melee = 6
+attack_pierce = 0
+armor_melee = 0
+armor_pierce = 2
+attack_bonus = Dictionary[StringName, int]({&"archer": 6, &"siege": 6})
+attack_range = 0.0
+attack_cooldown = 2.0
+attack_windup = 0.3
+projectile_speed = 0.0
+area_radius = 0.0
+sight = 8.0
+auto_attack = true

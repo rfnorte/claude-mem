@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.ulfhednar"
+name_key = "UNIT_ULFHEDNAR"
+tags = Array[StringName]([&"military", &"infantry", &"shock", &"unique"])
+max_hp = 60
+speed = 1.9
+movement_class = &"foot"
+visual_id = &"ulfhednar"
+age = 3
+civ = &"civ.viking"
+population_cost = 1
+cost = Dictionary[StringName, int]({&"food": 60, &"gold": 30})
+train_time = 16.0
+attack_melee = 10
+attack_pierce = 0
+armor_melee = 0
+armor_pierce = 1
+attack_bonus = Dictionary[StringName, int]({&"building": 3})
+attack_range = 0.0
+attack_cooldown = 2.0
+attack_windup = 0.4
+low_hp_attack_bonus = 0.25
+projectile_speed = 0.0
+area_radius = 0.0
+sight = 6.0
+auto_attack = true

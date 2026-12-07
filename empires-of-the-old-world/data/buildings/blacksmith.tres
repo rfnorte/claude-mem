@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"building.blacksmith"
+name_key = "BUILDING_BLACKSMITH"
+footprint = Vector2i(3, 3)
+map_color = Color(0.4, 0.38, 0.36, 1)
+cost = Dictionary[StringName, int]({&"wood": 150})
+build_time = 40.0
+max_hp = 1100
+menu_order = 64
+armor_pierce = 5
+researches = Array[StringName]([&"tech.forging", &"tech.bellows", &"tech.tempered_arrows", &"tech.piercing_tips", &"tech.mail", &"tech.lamellar", &"tech.horse_armour", &"tech.horse_lamellar", &"tech.quilted_jacket", &"tech.brigandine"])
+age = 2

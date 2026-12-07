@@ -18,3 +18,5 @@ cost = Dictionary[StringName, int]({&"wood": 60})
 build_time = 15.0
 max_hp = 400
 menu_order = 25
+age = 1
+counts_for_age = false

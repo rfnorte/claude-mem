@@ -14,3 +14,5 @@ max_hp = 800
 dropoff_types = Array[StringName]([&"food"])
 menu_order = 20
 armor_pierce = 5
+researches = Array[StringName]([&"tech.heavy_plough", &"tech.crop_rotation"])
+age = 1

@@ -11,6 +11,7 @@ max_hp = 70
 speed = 2.6
 movement_class = &"foot"
 visual_id = &"scout"
+age = 2
 population_cost = 1
 cost = Dictionary[StringName, int]({&"food": 80})
 train_time = 28.0

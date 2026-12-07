@@ -14,3 +14,6 @@ max_hp = 1200
 menu_order = 62
 armor_pierce = 5
 trains = Array[StringName]([&"unit.scout", &"unit.knight"])
+tags = Array[StringName]([&"building", &"military_building"])
+researches = Array[StringName]([&"tech.light_cavalry", &"tech.elite_knight"])
+age = 2

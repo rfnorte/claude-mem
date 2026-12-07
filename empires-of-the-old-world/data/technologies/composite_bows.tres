@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TechDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/tech_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/defs/modifier_def.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_m1"]
+script = ExtResource("2_mod")
+kind = &"unit"
+target_tags = Array[StringName]([&"mounted_archer"])
+stat = &"attack_range"
+value = 1.0
+
+[resource]
+script = ExtResource("1_def")
+id = &"tech.composite_bows"
+name_key = "TECH_COMPOSITE_BOWS"
+description_key = "TECH_COMPOSITE_BOWS_DESC"
+tags = Array[StringName]([&"military", &"unique"])
+cost = Dictionary[StringName, int]({&"wood": 250, &"gold": 200})
+research_time = 45.0
+age = 3
+civ = &"civ.mongol"
+menu_order = 1
+modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_m1")])

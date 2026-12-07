@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.veteran_guard"
+name_key = "UNIT_VETERAN_GUARD"
+tags = Array[StringName]([&"military", &"infantry", &"shock"])
+max_hp = 70
+speed = 1.6
+movement_class = &"foot"
+visual_id = &"militia"
+age = 4
+line = &"unit.militia"
+population_cost = 1
+cost = Dictionary[StringName, int]({&"food": 60, &"gold": 20})
+train_time = 18.0
+attack_melee = 12
+attack_pierce = 0
+armor_melee = 2
+armor_pierce = 2
+attack_bonus = Dictionary[StringName, int]({&"building": 8, &"siege": 4})
+attack_range = 0.0
+attack_cooldown = 2.0
+attack_windup = 0.4
+projectile_speed = 0.0
+area_radius = 0.0
+sight = 6.0
+auto_attack = true

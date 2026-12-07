@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"building.hippodrome"
+name_key = "BUILDING_HIPPODROME"
+footprint = Vector2i(3, 3)
+map_color = Color(0.7, 0.55, 0.75, 1)
+cost = Dictionary[StringName, int]({&"wood": 200, &"stone": 50})
+build_time = 60.0
+max_hp = 1500
+menu_order = 70
+armor_pierce = 5
+tags = Array[StringName]([&"building", &"military_building"])
+trains = Array[StringName]([&"unit.scout", &"unit.knight"])
+researches = Array[StringName]([&"tech.greek_fire", &"tech.imperial_treasury"])
+work_rate = 1.2
+age = 2
+civ = &"civ.byzantine"

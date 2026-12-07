@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="TechDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/tech_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/defs/modifier_def.gd" id="2_mod"]
+
+[sub_resource type="Resource" id="Resource_m1"]
+script = ExtResource("2_mod")
+kind = &"unit"
+target_tags = Array[StringName]([&"ranged"])
+stat = &"attack_pierce"
+value = 1.0
+
+[sub_resource type="Resource" id="Resource_m2"]
+script = ExtResource("2_mod")
+kind = &"unit"
+target_tags = Array[StringName]([&"ranged"])
+stat = &"attack_range"
+value = 1.0
+
+[resource]
+script = ExtResource("1_def")
+id = &"tech.tempered_arrows"
+name_key = "TECH_TEMPERED_ARROWS"
+description_key = "TECH_TEMPERED_ARROWS_DESC"
+tags = Array[StringName]([&"military", &"smithing"])
+cost = Dictionary[StringName, int]({&"food": 100, &"gold": 50})
+research_time = 30.0
+age = 2
+menu_order = 3
+modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_m1"), SubResource("Resource_m2")])

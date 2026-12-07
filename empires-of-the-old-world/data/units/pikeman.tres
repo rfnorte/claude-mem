@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.pikeman"
+name_key = "UNIT_PIKEMAN"
+tags = Array[StringName]([&"military", &"infantry", &"spear"])
+max_hp = 55
+speed = 1.6
+movement_class = &"foot"
+visual_id = &"spearman"
+age = 3
+line = &"unit.spearman"
+population_cost = 1
+cost = Dictionary[StringName, int]({&"food": 35, &"wood": 25})
+train_time = 20.0
+attack_melee = 4
+attack_pierce = 0
+armor_melee = 0
+armor_pierce = 0
+attack_bonus = Dictionary[StringName, int]({&"cavalry": 20, &"mounted_archer": 4})
+attack_range = 0.0
+attack_cooldown = 2.5
+attack_windup = 0.4
+projectile_speed = 0.0
+area_radius = 0.0
+sight = 6.0
+auto_attack = true

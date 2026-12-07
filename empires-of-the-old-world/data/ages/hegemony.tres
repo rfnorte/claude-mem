@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AgeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/age_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"age.hegemony"
+name_key = "AGE_HEGEMONY"
+description_key = "AGE_HEGEMONY_DESC"
+tags = Array[StringName]([&"age"])
+cost = Dictionary[StringName, int]({&"food": 1000, &"gold": 700, &"stone": 150})
+research_time = 150.0
+age = 3
+prerequisites = Array[StringName]([&"age.empire"])
+menu_order = 0
+age_reached = 4
+required_buildings = 1

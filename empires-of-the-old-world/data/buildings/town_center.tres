@@ -17,3 +17,7 @@ menu_order = 50
 armor_melee = 3
 armor_pierce = 5
 trains = Array[StringName]([&"unit.villager"])
+tags = Array[StringName]([&"building", &"fortification"])
+researches = Array[StringName]([&"age.expansion", &"age.empire", &"age.hegemony", &"tech.wheelbarrow"])
+age = 1
+counts_for_age = false
