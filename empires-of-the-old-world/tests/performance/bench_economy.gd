@@ -84,8 +84,8 @@ func _gather_scenario(count: int) -> void:
 	var targets: Array[int] = []  # one source id per gatherer, filled by the layouts below
 	var spawn_cells: Array[Vector2i] = []
 	_lay_forest(sim, int(count * 0.45), targets, spawn_cells)
-	_lay_mines(sim, &"obstacle.gold_mine", Vector2i(2, 2), 4, int(count * 0.2), targets, spawn_cells)
-	_lay_mines(sim, &"obstacle.stone_mine", Vector2i(2, 1), 90, count - targets.size() - int(count * 0.25), targets, spawn_cells)
+	_lay_mines(sim, &"obstacle.gold_mine", 4, int(count * 0.2), targets, spawn_cells)
+	_lay_mines(sim, &"obstacle.stone_mine", 90, count - targets.size() - int(count * 0.25), targets, spawn_cells)
 	_lay_fields(sim, count - targets.size(), targets, spawn_cells)
 	for i: int in targets.size():
 		var unit: Entity = sim.spawn_units(VILLAGER, PLAYER, spawn_cells[i], 1)[0]
@@ -119,7 +119,7 @@ func _lay_forest(sim: MatchSimulation, gatherers: int, targets: Array[int], spaw
 
 
 ## Rows of mines starting at `top` in the east, with mining camps just below.
-func _lay_mines(sim: MatchSimulation, def_id: StringName, size: Vector2i, top: int, gatherers: int,
+func _lay_mines(sim: MatchSimulation, def_id: StringName, top: int, gatherers: int,
 		targets: Array[int], spawns: Array[Vector2i]) -> void:
 	var mines: Array[int] = []
 	for row: int in 4:
@@ -130,7 +130,6 @@ func _lay_mines(sim: MatchSimulation, def_id: StringName, size: Vector2i, top: i
 	for i: int in gatherers:
 		targets.append(mines[i % mines.size()])
 		spawns.append(Vector2i(75 + (i % 4) * 12, top + 24))
-	assert(size.x > 0)
 
 
 ## Fields in the south-west (one farmer each), four mills above them.
