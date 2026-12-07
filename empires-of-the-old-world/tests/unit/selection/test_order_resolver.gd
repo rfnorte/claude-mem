@@ -34,7 +34,9 @@ func test_resources_animals_and_fields_mean_gather() -> void:
 	var field: Building = EconomyFixture.place(_sim, EconomyFixture.FARM, Vector2i(2, 20))
 	assert_eq((_resolve(Vector2i(3, 21)) as GatherCommand).target_id, field.id)
 	var theirs: Building = EconomyFixture.place(_sim, EconomyFixture.FARM, Vector2i(2, 26), EconomyFixture.OTHER)
-	assert_true(_resolve(Vector2i(3, 27)) is MoveCommand, "not their field")
+	var attack: AttackCommand = _resolve(Vector2i(3, 27)) as AttackCommand
+	assert_not_null(attack, "not their field: villagers attack an enemy building (F5)")
+	assert_eq(attack.target_building, theirs.id)
 	assert_ne(theirs.id, 0)
 
 

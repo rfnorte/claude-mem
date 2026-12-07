@@ -93,7 +93,7 @@ func test_command_panel_lists_buildings_with_affordability() -> void:
 	assert_true(panel.visible)
 	assert_eq(panel.get_button_texts().slice(0, 3), PackedStringArray([tr("COMMAND_BUILD"), tr("COMMAND_GATHER"), tr("COMMAND_STOP")]))
 	panel.toggle_build_list()
-	assert_eq(panel.get_button_texts().size(), 3 + CommandPanel.buildable_defs(_world()).size())
+	assert_eq(panel.get_button_texts().size(), 4 + CommandPanel.buildable_defs(_world()).size(), "Build, Gather, Stop, Retreat + list")
 	assert_false(panel.get_build_button(&"building.house").disabled)
 	assert_true(panel.get_build_button(&"building.town_center").disabled, "275 wood + 100 stone is too much")
 
