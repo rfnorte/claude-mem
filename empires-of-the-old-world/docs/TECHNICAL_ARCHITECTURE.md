@@ -117,7 +117,8 @@ empires-of-the-old-world/
 │   └── default_bus_layout.tres
 ├── data/                         # CONTEÚDO de jogo (.tres) — sem lógica
 │   ├── terrain/  obstacles/      # TerrainDef / ObstacleDef (F1)
-│   ├── units/  buildings/  resources/  technologies/  ages/
+│   ├── units/                    # UnitDef (F1★b: villager.tres)
+│   ├── buildings/  resources/  technologies/  ages/
 │   ├── civilizations/{byzantine,viking,mongol,chinese}/
 │   ├── formations/  ai_profiles/  build_orders/
 │   ├── maps/{templates,handmade}/
@@ -135,11 +136,11 @@ empires-of-the-old-world/
 │   ├── core/                     # GAME CORE: FSM de estados, Log, EventBus, modelo de settings (puro)
 │   ├── app/                      # APP SHELL (ADR-011): GameManager, Settings service, boot, sessão, smoke test
 │   ├── defs/                     # classes Resource (UnitDef, BuildingDef, …)
-│   ├── world/                    # WORLD: World, MapGrid, SpatialGrid, EntityRegistry, PlayerState
+│   ├── world/                    # WORLD: World, Entity, Locomotion, UnitOccupancy, RegionMap, MapGrid/WorldMap (+ SpatialGrid, PlayerState)
 │   ├── commands/                 # Command + CommandProcessor + registo de handlers
-│   ├── units/                    # UNITS: Entity, componentes, máquina de estados de comportamento
-│   ├── navigation/               # NAVIGATION: Pathfinder, PathRequestQueue, RegionMap, Steering
-│   ├── formations/               # FORMATIONS
+│   ├── units/                    # UNITS: UnitFactory, UnitBehaviourSystem (estados), futuros componentes de comportamento
+│   ├── navigation/               # NAVIGATION: NavGrid (A*), PathRequestQueue, Navigator, DestinationPlanner, Pathfinding/MovementSystem
+│   ├── formations/               # FORMATIONS: MoveOrderHandler (Move/Stop → Navigation), FormationDef no futuro
 │   ├── economy/                  # ECONOMY
 │   ├── construction/             # CONSTRUCTION
 │   ├── combat/                   # COMBAT
@@ -173,14 +174,14 @@ Optámos pela separação por tipo **com subpastas espelhadas por módulo** (ex.
 
 | Módulo | Camada | Responsabilidade | Não faz |
 |---|---|---|---|
-| **Game Core** | L0 | `GameStateMachine`, `EventBus`, `Log` (+`LogBuffer`, `LogFormatter`, `EngineLogCapture`), `SettingsData` (modelo puro), `MatchOutcome`; a partir da F0.3: `SimClock`, `DataRegistry`, `Rng` | Lógica de jogo, nós de cena, acesso a disco de settings |
+| **Game Core** | L0 | `GameStateMachine`, `EventBus`, `Log` (+`LogBuffer`, `LogFormatter`, `EngineLogCapture`), `SettingsData` (modelo puro), `MatchOutcome`; **F1★b:** `SimClock` (20 Hz, máx. 4 ticks/frame, `alpha`); a partir da F0.3: `DataRegistry`, `Rng` | Lógica de jogo, nós de cena, acesso a disco de settings |
 | **App Shell** | topo | Autoloads `GameManager` (estado da aplicação, ciclo de vida da sessão, pausa global, saída) e `Settings` (persistência + aplicação ao motor); `GameRoot` (boot e encaminhamento de ecrãs); `GameSession`; `Diagnostics`; `SmokeTest` (ADR-011) | Regras de jogo; UI própria (usa `ui/`) |
 | **Defs** | L0 | Classes `Resource` tipadas (§6) + validação estrutural | Estado de partida |
-| **World** | L1 | Contentor do estado: entidades, componentes, `MapGrid` (terreno/ocupação), `SpatialGrid` (consultas espaciais), `PlayerState` (recursos, pop, era, techs). **Desde a F1:** `MapGrid`, `WorldMap` (terreno + obstáculos + regras de passagem), `DefCatalog`, `MapGenerator`/`MapRequest`/`MapAnalysis` | Regras de jogo |
-| **Commands** | L1 | Definições de comandos serializáveis, fila, validação (dono, custo, requisitos), *dispatch* para handlers registados pelos módulos | Conhecer módulos concretos (inversão de dependência) |
-| **Units** | L2 | Entidade, componentes (Health, Mover, Attacker, Gatherer, Builder, Producer, Garrison…), FSM de comportamento por unidade (Idle, Move, Gather, Build, Attack, Garrisoned, Dead) | Pathfinding, cálculo de dano |
-| **Navigation** | L2 | `AStarGrid2D`, regiões conectadas, fila de pedidos com orçamento, seguimento de caminho, *steering* local, deteção de bloqueio | Decidir para onde ir |
-| **Formations** | L2 | Geração de *slots*, atribuição unidade→slot, sincronização de velocidade, orientação | Pathfinding (usa Navigation) |
+| **World** | L1 | Contentor do estado: entidades, componentes, `MapGrid` (terreno/ocupação), `SpatialGrid` (consultas espaciais), `PlayerState` (recursos, pop, era, techs). **Desde a F1:** `MapGrid`, `WorldMap` (terreno + obstáculos + regras de passagem), `DefCatalog`, `MapGenerator`/`MapRequest`/`MapAnalysis`. **F1★b:** `World` (entidades por ID, sistemas por ordem, eventos, estatísticas, `to_dict`/`state_hash`), `Entity`, `Locomotion`, `UnitOccupancy` (ADR-019), `RegionMap` | Regras de jogo |
+| **Commands** | L1 | Definições de comandos serializáveis, fila, validação (dono, custo, requisitos), *dispatch* para handlers registados pelos módulos. **F1★b:** `Command`, `MoveCommand`, `StopCommand`, `CommandCodec`, `CommandQueue`, `CommandProcessor`, `CommandResult`, `CommandSystem` (passo 1 do tick, histórico) | Conhecer módulos concretos (inversão de dependência) |
+| **Units** | L2 | Entidade, componentes (Health, Mover, Attacker, Gatherer, Builder, Producer, Garrison…), FSM de comportamento por unidade (Idle, Move, Gather, Build, Attack, Garrisoned, Dead). **F1★b:** `UnitFactory` (criação em células livres da mesma região), `UnitBehaviourSystem` (IDLE/MOVING/WAITING) | Pathfinding, cálculo de dano |
+| **Navigation** | L2 | `AStarGrid2D`, regiões conectadas, fila de pedidos com orçamento, seguimento de caminho, resolução de congestionamento, deteção de bloqueio. **F1★b:** implementado (NAVIGATION.md §2–6) | Decidir para onde ir |
+| **Formations** | L2 | Geração de *slots*, atribuição unidade→slot, sincronização de velocidade, orientação. **F1★b:** `MoveOrderHandler` (handlers de Move/Stop, formação Compacta via `DestinationPlanner`) | Pathfinding (usa Navigation) |
 | **Economy** | L2 | Fontes de recursos, ciclo recolha/depósito, stock, população, Mercado, estatísticas económicas | UI |
 | **Construction** | L2 | Validação de colocação, fundações, progresso, reparação, muralhas (segmentos/portões), atualização de ocupação | Desenho do *ghost* (Apresentação) |
 | **Combat** | L2 | Aquisição de alvos, ciclo de ataque, `DamageCalculator`, projéteis, dano de área, guarnição ofensiva, morte | Animações |
@@ -191,8 +192,8 @@ Optámos pela separação por tipo **com subpastas espelhadas por módulo** (ex.
 | **AI** | L3 | Jogadores IA: estratégia, economia, construção, militar; apenas `Command`s + consultas filtradas por visão | Alterar estado diretamente |
 | **Campaign** | L3 | Executar `MissionDef`: objetivos, triggers, diálogos, heróis, progressão de perfil | Regras de combate/economia |
 | **Save System** | L1 (+L3) | Serializar/desserializar World + controladores, versão de esquema, migrações, autosave, perfis | Saber detalhes internos (cada componente serializa-se) |
-| **Selection** | L4 | *Picking* isométrico, caixa de seleção, grupos de controlo, resolução de ordem contextual → `Command`. **F1:** `CellPicker` (célula sob o cursor / selecionada) | Alterar o mundo |
-| **Presentation** | L4 | `IsoMath`, vistas de entidades (sprites, animação, interpolação), câmara, ordenação, VFX, ponte de áudio. **F1:** `WorldView`, `WorldCamera`/`CameraMath`, `DepthSort`, `MapObjectView`, `TerrainVisuals`/`ObjectVisuals`, `WorldDebugOverlay`, `CellHighlight` | Regras |
+| **Selection** | L4 | *Picking* isométrico, caixa de seleção, grupos de controlo, resolução de ordem contextual → `Command`. **F1:** `CellPicker` (célula sob o cursor / selecionada). **F1★b:** `SelectionModel` (máx. 60, grupos 1–9), `SelectionController` (clique, Shift, duplo clique, caixa, ordem Move/Stop, grupos) | Alterar o mundo |
+| **Presentation** | L4 | `IsoMath`, vistas de entidades (sprites, animação, interpolação), câmara, ordenação, VFX, ponte de áudio. **F1:** `WorldView`, `WorldCamera`/`CameraMath`, `DepthSort`, `MapObjectView`, `TerrainVisuals`/`ObjectVisuals`, `WorldDebugOverlay`, `CellHighlight`. **F1★b:** `UnitLayer` (vistas de unidades, interpolação, ADR-022), `UnitVisuals`, `GroundDecals` (sombras, anéis, marcadores, caixa), `NavDebugDraw` | Regras |
 | **UI** | L5 | HUD, painéis, menus, ecrãs de configuração, diálogos, Códex; lê estado e emite comandos | Lógica de jogo |
 
 ### 5.2 Grafo de dependências permitidas
@@ -210,6 +211,7 @@ graph BT
   civilizations[Civilizations] --> technology
   formations[Formations] --> navigation
   formations --> units
+  formations --> commands
   economy[Economy] --> units
   construction[Construction] --> units
   construction --> navigation
@@ -294,7 +296,7 @@ O **App Shell** é a raiz de composição: pode usar todos os módulos, e nenhum
 - Referências entre entidades são **por ID**, resolvidas via `World.get_entity(id)` (que pode devolver `null` se morreu).
 
 ### 7.2 Relógio de simulação
-- `SimClock`: acumulador em `_process(delta)`; executa `World.tick()` enquanto `acc ≥ TICK` (máx. 4 ticks por frame para evitar *spiral of death*).
+- `SimClock`: acumulador alimentado pelo `_process(delta)` da `GameSession` através do `MatchSimulation` (ADR-023); executa `World.tick()` enquanto `acc ≥ TICK` (máx. 4 ticks por frame; o atraso excedente é descartado para evitar *spiral of death*).
 - `TICK = 1/20 s` (configurável em `GameRules`). Velocidade de jogo altera ticks por segundo real.
 - Sistemas caros correm escalonados: aquisição de alvos 5 Hz em *buckets* por ID, IA 1–2 Hz, visão 5 Hz.
 - Vistas interpolam entre posição anterior e atual (`alpha = acc / TICK`) → movimento suave a 60+ FPS.
@@ -304,6 +306,10 @@ O **App Shell** é a raiz de composição: pode usar todos os módulos, e nenhum
 2. Technology (concluir investigações) → 3. Production → 4. Construction → 5. Economy (recolha/depósito)
 6. Navigation (processar pedidos com orçamento) → 7. Movement + Formations + Steering → 8. Combat (ataques, projéteis, mortes)
 9. Vision → 10. Victory → 11. Campaign triggers → 12. Flush de eventos para o `EventBus`
+
+**Implementado na F1★b** (`MatchSimulation.create`): `CommandSystem` (1) → `PathfindingSystem` (6, orçamento) → `MovementSystem` (7) →
+`UnitBehaviourSystem` (estados derivados, fim do 7). O `World.tick()` guarda `previous_position` antes dos sistemas (interpolação).
+Os eventos ficam na fila do `World` e são drenados pela `GameSession` depois do avanço do frame (12); ainda não há sinais de simulação no `EventBus`.
 
 ### 7.4 Eventos
 - **Dentro da simulação:** sistemas acumulam eventos numa fila do `World` (ex.: `EntityDied`, `ResourceDeposited`, `BuildingCompleted`); processados no passo 12 em ordem determinística. Evita reentrância.
@@ -395,13 +401,13 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 |---|---|---|---|---|
 | ADR-001 | Simulação pura em `RefCounted`, vistas em cenas | Nós com componentes filhos; ECS externo | Testes headless, gravação, IA sem rendering, desempenho previsível | Proposta |
 | ADR-002 | Isométrico 2:1 apenas na apresentação; lógica em grelha cartesiana | Lógica em coordenadas iso | Pathfinding, distâncias e colisões simples; projeção isolada em `IsoMath` | **Aceite (F1)** — spike S1: `TileMapLayer` deslocada (−32, 0); 0 divergências em 1000 células |
-| ADR-003 | `AStarGrid2D` + regiões + steering próprio | `NavigationServer2D` (navmesh + RVO) | Atualização barata ao construir edifícios, controlo, reprodutibilidade, sem re-bake | Proposta |
-| ADR-004 | Tick fixo 20 Hz com interpolação | Lógica em `_physics_process` | Independência de FPS, velocidade de jogo variável, reprodutibilidade | Proposta |
+| ADR-003 | `AStarGrid2D` + regiões + steering próprio | `NavigationServer2D` (navmesh + RVO) | Atualização barata ao construir edifícios, controlo, reprodutibilidade, sem re-bake | **Aceite (F1★b)** — `NavGrid` + `RegionMap`; o *steering* contínuo foi substituído por ocupação por célula (ADR-019) |
+| ADR-004 | Tick fixo 20 Hz com interpolação | Lógica em `_physics_process` | Independência de FPS, velocidade de jogo variável, reprodutibilidade | **Aceite (F1★b)** — `SimClock` 20 Hz, máx. 4 ticks/frame, vistas interpoladas com `alpha` |
 | ADR-005 | Defs como `Resource` `.tres` | JSON/CSV | Tipagem, inspetor, referências cruzadas, diffs legíveis. Export CSV para análise de balanceamento | Proposta |
 | ADR-006 | Gravações em JSON comprimido com migrações | `var_to_bytes`/`store_var` | Migrabilidade e debug > tamanho | Proposta |
 | ADR-007 | GUT como framework de testes | gdUnit4 | Maturidade, 100% GDScript, CLI simples. Reavaliar na Fase 0 se a versão do Godot fixada não for suportada | **Aceite (F0.1)** — GUT 9.7.1 em `addons/gut/`, compatível com 4.7.2 |
 | ADR-008 | Edifícios multi-célula ordenados por fatias verticais | Ordenação topológica; `z_index` manual | Correção visual robusta sem custo O(n²) — **validar em spike** | **Aceite para objetos estáticos (F1)** — fatias de 32 px criadas em runtime; prova automática 1×2–5×5; revalidar com unidades na F2 |
-| ADR-009 | Comandos como única via de mutação | Chamadas diretas da IA/UI | Paridade jogador/IA, gravação, replays futuros, testes de cenário | Proposta |
+| ADR-009 | Comandos como única via de mutação | Chamadas diretas da IA/UI | Paridade jogador/IA, gravação, replays futuros, testes de cenário | **Aceite (F1★b)** — `MoveCommand`/`StopCommand`; os testes de cenário só usam comandos |
 | ADR-010 | Versão do Godot fixada por projeto | Seguir sempre a última | Estabilidade; upgrades são fases próprias com testes completos | **Aceite (F0.1)** — Godot **4.7.2-stable** (official, ed1daf0bf) |
 | ADR-011 | Módulo **App Shell** (`scripts/app/`) como raiz de composição: `GameManager` e `Settings` (autoloads), boot, sessão | Pôr GameManager/Settings em `core/` (como no plano 0.2) | `core/` é L0 e puro; o gestor de estado instancia cenas e controla a árvore (pausa, saída), e o serviço de settings toca no motor (janela, áudio). Em `app/` o grafo continua acíclico e `core/` continua testável headless | Aceite (F0.1) |
 | ADR-012 | Renderer **Compatibility** (OpenGL 3.3 / ANGLE em Windows) | Forward+ (Vulkan/D3D12); Mobile | Jogo 2D pixel art não usa funcionalidades Forward+; maior compatibilidade com GPUs integradas/antigas e drivers Windows; arranque mais rápido. Reavaliar se surgirem efeitos que o exijam | Aceite (F0.1) |
@@ -411,6 +417,11 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 | ADR-016 | `DefCatalog` (catálogo ordenado por ID carregado de `data/<tipo>/`) como precursor do `DataRegistry` | Antecipar o `DataRegistry` completo da F0.3 | Âmbito da fase: só terreno e obstáculos. Índices estáveis por ID; gravações guardam IDs (paleta) e não índices. A F0.3 absorve-o no `DataRegistry` (validação, referências cruzadas) | Aceite (F1), provisório |
 | ADR-017 | `WorldMap` mutável diretamente (gerador, testes, debug) até existir o sistema de `Command`s | Criar já `Command`s de terreno/obstáculos | Hoje só há preparação do mapa (antes do primeiro tick) e ferramentas de debug; a regra de ouro 5 aplica-se a partir da F0.3, quando os comandos existirem (mutações em jogo — p. ex. cortar árvores — serão `Command`s) | Aceite (F1), provisório até F0.3 |
 | ADR-018 | Arte provisória **gerada por código** (`PlaceholderArt`, determinística) e versionada como PNG; um teste garante que os PNG correspondem ao gerador | Desenhar placeholders à mão; gerar em runtime | Pipeline reproduzível, sem IP de terceiros, PNG pequenos (sem LFS — T-10); gerar em runtime atrasaria o arranque e impediria a importação/atlas do motor | Aceite (F1) |
+| ADR-019 | **Ocupação exclusiva por célula** para unidades: reserva da célula seguinte antes do passo, libertação a meio; reservas de destino; congestionamento resolvido por regras ordenadas (empurrar parado → troca frente a frente → troca por prioridade → esperar/desviar → assentar/desistir). Substitui NAVIGATION §2 "unidades não bloqueiam células" | Células partilhadas + *steering* por forças de separação (plano original); RVO do `NavigationServer2D` | Determinismo e invariantes verificáveis a cada tick (nunca 2 unidades na mesma célula), sem sobreposição visual, base direta para recolha/construção. Custo aceite: movimento célula-a-célula, congestionamento explícito (40 por passagem de 2 células = 2,42× o ideal) e mais repaths | Aceite (F1★b) |
+| ADR-020 | Handlers de comandos registados **pelo módulo dono** (`MoveOrderHandler` em Formations) num `CommandProcessor` que não conhece módulos; aresta `formations → commands` no grafo | Handlers dentro de `commands/`; `MatchSimulation` com a lógica das ordens | Mantém Commands em L1 sem dependências ascendentes (inversão de dependência); o módulo que interpreta a ordem é o que a valida. O handler é mantido vivo pelo `MatchSimulation` (o `Callable` não segura a instância) | Aceite (F1★b) |
+| ADR-021 | Orçamento de pathfinding por **contagem** (16 pedidos/tick), não por tempo | Orçamento em ms (1,5 ms, plano original); sem orçamento | Um orçamento em ms tornaria o resultado dependente da máquina (gravações/testes não reprodutíveis). Medido em 500 unidades: 8 → p95 7,5 ms / máx 15,7 ms; 16 → 10,3 / 29,3; 32 → 13,4 / 44,2. 16 limita a latência a ≤ 1,6 s com 500 ordens simultâneas | Aceite (F1★b) |
+| ADR-022 | `UnitLayer` com **refresh central** por frame (sem `_process` por unidade): `Sprite2D` por unidade no nó y-sort `Entities`, posição interpolada (`previous_position → position`, `alpha`) e arredondada ao pixel; direção por octante do vetor projetado no ecrã (5 linhas desenhadas + espelho); sombras/anéis/marcadores num `GroundDecals` abaixo das entidades | Cena `unit_view.tscn` com script por unidade; `AnimatedSprite2D`; `MultiMesh` | Custo medido 1,06 ms/frame para 500 unidades (headless); ordenação com árvores/edifícios herdada do y-sort (ADR-008); decalques no chão nunca tapam unidades. `MultiMesh` adiado até medição em hardware (T-12) | Aceite (F1★b) |
+| ADR-023 | `MatchSimulation` (`scripts/app/`) como **raiz de composição da simulação**: cria `World`, `SimClock`, `Navigator`, fila/processador de comandos e sistemas pela ordem do tick; `to_dict` inclui a fila de pedidos de caminho e os comandos pendentes | Montar tudo na `GameSession` (nó); `World` a criar os seus próprios sistemas | A mesma composição serve o jogo, os testes de cenário e os benchmarks, sem nós. Gravar as filas é necessário para o *reload* a meio dar o mesmo hash (verificado) | Aceite (F1★b) |
 
 ---
 
@@ -419,8 +430,8 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 | ID | Questão | Proposta / próximo passo |
 |---|---|---|
 | T-01 | Versão exata do Godot 4.x | **Resolvido (F0.1):** 4.7.2-stable (ADR-010) |
-| T-02 | Ordenação de edifícios grandes (ADR-008) | **Resolvido para objetos estáticos (F1):** fatias verticais com prova automática e capturas. Revalidar com unidades em movimento na F2 |
-| T-03 | Escala real com 500 unidades | Spike S4: 500 agentes headless + 500 vistas renderizadas; decidir necessidade de GDExtension |
+| T-02 | Ordenação de edifícios grandes (ADR-008) | **Resolvido para objetos estáticos (F1):** fatias verticais com prova automática e capturas. **F1★b:** unidades em movimento no mesmo y-sort, verificadas em capturas nas 4 resoluções junto a árvores, penedos e picos. Falta revalidar com edifícios reais (F5) |
+| T-03 | Escala real com 500 unidades | **S4 headless medido (F1★b):** 500 unidades em 160² → tick médio 2,7–4,3 ms, p95 4,1–10,3 ms (NAVIGATION §10) — GDExtension **não** é necessária por agora. Pendente: S4b (500 vistas) em hardware de referência |
 | T-04 | Cor de equipa sem quebrar batching | Spike S3: shader com índice de equipa em `modulate`/vertex color |
 | T-05 | Unidades grandes (cerco) com raio > 0,5 célula | Pathfinding com *clearance* (grelha por tamanho) vs. caminho normal + steering; decidir no Vertical Slice |
 | T-06 | Determinismo estrito (lockstep) | **Não** é requisito (sem multiplayer). Objetivo: reprodutível com semente para testes. Registar se mudar |
@@ -429,4 +440,7 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 | T-09 | Localização de nomes de unidades históricas | Chaves de tradução desde a Fase 0; glossário PT/EN em HISTORICAL_REFERENCE.md |
 | T-10 | Git LFS para PNG/áudio/`.aseprite`/`.blend` | F1: continua adiado — os únicos PNG são placeholders gerados (≈ 32 KB no total, ADR-018). Decidir antes do primeiro lote de arte final |
 | T-11 | Identificadores de código | Código, nomes de ficheiros e IDs em inglês; documentação em PT-PT; textos de jogo por chaves de tradução |
-| T-12 | Nº de nós da camada de entidades em mapas grandes | F1: 1 nó por árvore/obstáculo (+ fatias) → 128² ≈ 3,9 k nós, 256² ≈ 15,6 k. O *culling* do motor mantém o custo de frame estável no llvmpipe, mas falta medir em hardware de referência. Se exceder o orçamento: agrupar árvores por *chunk* (MultiMesh / desenho em lote) — com benchmark antes/depois |
+| T-12 | Nº de nós da camada de entidades em mapas grandes | F1: 1 nó por árvore/obstáculo (+ fatias) → 128² ≈ 3,9 k nós, 256² ≈ 15,6 k. O *culling* do motor mantém o custo de frame estável no llvmpipe, mas falta medir em hardware de referência. Se exceder o orçamento: agrupar árvores por *chunk* (MultiMesh / desenho em lote) — com benchmark antes/depois | **F1★b:** +1 `Sprite2D` por unidade (500 unidades = 508 nós na camada; `refresh` 1,1 ms headless)
+
+| T-13 | Cor de equipa das unidades | F1★b: aldeão provisório com a cor (azul) desenhada no atlas. Resolver com o spike S3 (shader de paleta) antes do segundo jogador visível |
+| T-14 | Custo de navegação em grupos grandes | F1★b: 1 A* por unidade; repaths ≈ metade dos A*; picos de tick (até 29 ms com 500) nos ticks de ordem. Opções medidas a seguir: desvio local antes de A* completo, caminho partilhado por grupo, flow field (NAVIGATION §12) |

@@ -76,7 +76,8 @@ uma parede que devia tapar, ou por cima de um telhado.
 - **Prova:** `test_depth_sort.gd` verifica, para todos os footprints de 1×2 a 5×5, que cada fatia que se sobrepõe horizontalmente a um
   objeto de 1 célula vizinho (até 3 células de distância) fica atrás dos vizinhos da frente e à frente dos de trás (0 violações);
   e capturas do padrão de teste (rocha 1×1, penedo 2×2 e afloramento 3×3 rodeados por anéis de árvores) sem erros visíveis.
-  Falta repetir com unidades em movimento (F2).
+  **F1★b:** unidades em movimento no mesmo nó y-sort, verificadas em capturas nas 4 resoluções (junto a árvores, penedos, afloramentos e
+  picos) sem erros; falta repetir junto a edifícios reais (F5).
 
 ### 5.4 Alternativas (avaliadas no spike S2)
 | Técnica | Prós | Contras |
@@ -148,7 +149,7 @@ com unidades a circular em volta (captura de ecrã comparativa).
 (S4 — desempenho — está em NAVIGATION.md §10.)
 
 **Estado após a F1:** S1 **cumprido** (1000 células, 0 divergências; picking validado por teste em 4 níveis de zoom e pelo smoke test).
-S2 **cumprido para objetos estáticos** (prova automática 1×2–5×5 + capturas); repetir com unidades na F2. S5 **cumprido para o mundo**
+S2 **cumprido para objetos estáticos** (prova automática 1×2–5×5 + capturas) e com unidades em movimento junto a objetos (F1★b, capturas). S5 **cumprido para o mundo**
 (capturas nas 4 resoluções, zoom 1–4, sem *seams*). S3 por fazer.
 
 ## 11. Implementação (F1)
@@ -170,3 +171,14 @@ S2 **cumprido para objetos estáticos** (prova automática 1×2–5×5 + captura
 Linha de comando (depois de `--`): `--map-template=flat|test_pattern|continental`, `--map-size=<n>|<w>x<h>`, `--map-seed=<n>`.
 Sem `--map-seed`, cada nova partida sorteia uma semente; "reiniciar" repete o mesmo mapa.
 QA visual: `tools/capture_world.sh <pasta> 1280x720 1920x1080 2560x1440 3840x2160 -- --map-template=test_pattern --map-size=48`.
+
+## 12. Unidades (F1★b)
+| Regra | Implementação |
+|---|---|
+| Origem nos pés | `Sprite2D` (fotograma 48×48, pés em (24, 42)) filho do nó `Entities` (y-sort) — ordena com árvores e fatias sem regras novas |
+| Interpolação | `previous_position.lerp(position, alpha)` em `float` (lógico) → `IsoMath.logic_to_iso` → **`.round()`** antes de atribuir |
+| Direção | Octante do vetor de movimento **projetado no ecrã** (`UnitVisuals.facing_for`); 5 linhas desenhadas (S, SW, W, NW, N) + `flip_h` para SE, E, NE |
+| Animação | Repouso 4 fotogramas a 6 fps, marcha 8 a 12 fps; fase derivada do ID (determinística; evita passos sincronizados em grupo) |
+| Chão | `GroundDecals` (z abaixo de `Entities`): sombras elípticas 2:1 a 45% de alfa, anéis de seleção, marcador de ordem, caixa de seleção |
+| Picking | Retângulo 18×32 px acima dos pés; desempate pelo maior `y` dos pés (o que está à frente). Pesquisa linear nas vistas (só em cliques; `SpatialGrid` quando existir) |
+| Caixa | Retângulo de ecrã → mundo iso; filtragem pelo ponto dos pés |

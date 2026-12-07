@@ -43,6 +43,17 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
   células, ferramentas de debug (grelha, coordenadas, ocupação, obstáculos), mapas de teste gerados, tamanhos 16²–256². **Sem unidades nem economia.**
 - **Resultado:** ver DEVELOPMENT_LOG 2026-12-07 — F1★. Pendente: revalidar a ordenação com unidades (F2) e medir frame time em hardware real (T-12).
 
+### F1★b — Unidades e navegação (brief "Fase 3 — Unit System & Pathfinding") · L · **Em revisão (2026-12-07)**
+- **Mapeamento:** antecipa a **F2** (entidades, vistas, seleção, comandos) e a **F3** (navegação e movimento de grupo) do MVP, e absorve da
+  **F0.3** `SimClock`, `World`/entidades e `Command`s, e da **F0.2** a parte headless do spike **S4** (500 agentes em 160²).
+  Ficam por fazer: `DataRegistry`, `Rng`, `SpatialGrid`, `PlayerState`, `SaveSerializer` (F0.3); S3 cor de equipa e S4b vistas em hardware (F0.2).
+- **Âmbito:** aldeões de teste (`UnitDef` em dados), entidade lógica + vista independente, seleção individual/caixa/Shift/duplo clique,
+  grupos 1–9, ordens Move (com fila Shift) e Stop por `Command`, A* com regiões, desvio de obstáculos, reserva de células, prevenção de
+  congestionamento, estados de unidade, animações de repouso/marcha em 8 direções, overlays de caminhos/reservas/regiões, benchmarks.
+  **Sem combate, economia nem formações com forma.**
+- **Resultado:** ver DEVELOPMENT_LOG 2026-12-07 — F1★b e NAVIGATION.md §10. Critério "40 por passagem de 2 células em ≤ 2× o ideal"
+  **não cumprido** (2,42×); restantes critérios de navegação cumpridos ou medidos.
+
 ### F0.2 — Spikes técnicos · M · *(S1, S2-estático e S5 já cumpridos na F1★)*
 - **Objetivo:** validar os maiores riscos antes de construir sistemas. Código de spike vive em `scenes/debug/spikes/` + `tests/spikes/` e só é promovido a produção se cumprir as regras de código.
 - **Spikes:** S1 Projeção/picking · S2 Ordenação de edifícios · S3 Cor de equipa/batching · S4 Desempenho 500 agentes (headless + render) · S5 Resoluções/pixel-perfect.
@@ -58,8 +69,8 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 | Fase | Nome | Tam. | Depende de | Entregável principal |
 |---|---|---|---|---|
 | F1 | Mapa isométrico e câmara | M | F0.3 | **Antecipada como F1★ (em revisão):** mapas gerados 16²–256² com terreno/obstáculos em dados, câmara (bordas/teclado/arrasto/zoom inteiro), limites, overlays de debug. Falta "mapa carregado de dados" (`data/maps/`, ficheiro de mapa feito à mão) — passa para a F0.3/F2 |
-| F2 | Entidades, vistas, seleção e comandos | L | F1 | Vistas de unidades/edifícios ligadas ao World, interpolação, ordenação, seleção (clique/caixa/Shift/duplo clique), ordem Move em linha reta |
-| F3 | Navegação e movimento de grupo | L | F2 | AStarGrid2D, regiões, fila com orçamento, steering, deteção de bloqueio, grupos (formação compacta), overlays de debug |
+| F2 | Entidades, vistas, seleção e comandos | L | F1 | **Antecipada como F1★b (em revisão)** para unidades; vistas de edifícios e *picking* com prioridade unidade > edifício ficam para a F5. Vistas de unidades/edifícios ligadas ao World, interpolação, ordenação, seleção (clique/caixa/Shift/duplo clique), ordem Move em linha reta |
+| F3 | Navegação e movimento de grupo | L | F2 | **Antecipada como F1★b (em revisão)**; sem *steering* contínuo (ADR-019). AStarGrid2D, regiões, fila com orçamento, steering, deteção de bloqueio, grupos (formação compacta), overlays de debug |
 | F4 | Economia — recolha | M | F3 | Fontes, FSM de recolha, depósito no TC/Serração/Mina, stock, HUD de recursos |
 | F5 | Construção | M | F4 | Ghost, validação, fundação, construção multi-aldeão, Casa/Serração/Mina/Fazenda/Quartel, população |
 | F6 | Produção | M | F5 | Treino no TC/Quartel, fila (5), rally point, bloqueio por população, painel de comandos/fila |
@@ -126,8 +137,8 @@ graph LR
 
 | ID | Risco | Prob. | Impacto | Mitigação | Gatilho de revisão |
 |---|---|---|---|---|---|
-| R-01 | Desempenho do GDScript com centenas de unidades | Média | Alto | Simulação centralizada, ticks escalonados, spatial hash, spike S4 cedo, GDExtension para hot paths medidos | S4 ou benchmark F10 fora do orçamento |
-| R-02 | Pathfinding: unidades presas, congestionamento, grupos | Alta | Alto | Regiões, steering, deteção de bloqueio, 20 cenários fixos, overlays de debug | > 0 presas nos cenários |
+| R-01 | Desempenho do GDScript com centenas de unidades | Baixa–Média (S4 headless: 500 unidades p95 ≤ 10,3 ms) | Alto | Simulação centralizada, ticks escalonados, spatial hash, spike S4 cedo, GDExtension para hot paths medidos | S4 ou benchmark F10 fora do orçamento |
+| R-02 | Pathfinding: unidades presas, congestionamento, grupos | Média (F1★b: 0 presas em 15 cenários; 1 desistência em 500 "massa"; gargalos 2,4× o ideal) | Alto | Regiões, ocupação por célula com regras de congestionamento (ADR-019), deteção de bloqueio, cenários fixos, overlays de debug | > 0 presas nos cenários; queixa de playtest sobre gargalos |
 | R-03 | Ordenação isométrica incorreta (edifícios grandes) | Média | Médio | Fatias verticais (ADR-008), spike S2 | Erros visuais no S2 |
 | R-04 | Seleção imprecisa em iso (sprites sobrepostos/altos) | Média | Médio | Hit rects, desempate por profundidade, contornos de oclusão | < 50/50 no teste A3 |
 | R-05 | **Produção de arte** (8 direções × civs × animações) | Alta | Muito alto | Placeholders gerados até M3; pipeline 3D→pixel; corpo base partilhado; style guide validado numa civ. antes de escalar | Atraso > 25% no Vertical Slice |

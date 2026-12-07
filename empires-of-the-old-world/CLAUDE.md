@@ -4,7 +4,8 @@ RTS isométrico em pixel art 16-bit para Windows, em **Godot 4.7.2 + GDScript ti
 Referência de gameplay: *Age of Empires II* — **experiência, nunca conteúdo** (ver `.claude/rules/ip-originality.md`).
 
 ## Estado atual
-- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2") em revisão**; a fase seguinte só começa com aprovação explícita.
+- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2") e F1★b (unidades e navegação — brief "Fase 3") em revisão**;
+  a fase seguinte só começa com aprovação explícita.
 - Versão do Godot: **4.7.2-stable** (ADR-010), renderer Compatibility (ADR-012), GUT 9.7.1.
 - Autoloads (ordem): `Log`, `EventBus` (`scripts/core/`), `Settings`, `GameManager` (`scripts/app/` — ADR-011).
 
@@ -45,10 +46,14 @@ tools/export.sh [windows|linux|all] [--release]               # builds em builds
 tools/capture_world.sh <pasta> [WxH ...] [-- args do jogo]     # capturas de QA visual do mundo (xvfb)
 tools/generate_placeholders.sh                                 # regenera a arte provisória e o TileSet
 godot --headless --path . -s res://tests/performance/bench_world.gd   # benchmark do mundo (geração, vista, nós)
+godot --headless --path . -s res://tests/performance/bench_units.gd -- [--ticks=600] [--budget=16]   # tick com 100/250/500 unidades
+godot --headless --path . -s res://tests/performance/bench_unit_view.gd   # custo das vistas de unidades (xvfb-run para frame time)
 ```
 Argumentos do jogo (depois de `--`): `--smoke-test`, `--settings=<caminho>`, `--log-level=debug|info|warning|error`,
 `--map-template=flat|test_pattern|continental`, `--map-size=<n>|<w>x<h>`, `--map-seed=<n>`, `--capture=<pasta>`.
 No jogo: setas/bordas/botão do meio movem a câmara, roda ou `+`/`−` faz zoom (1–4), F1–F4 alternam os overlays de debug do mundo.
+Unidades: clique/caixa selecionam (Shift alterna, duplo clique = mesmo tipo visível), clique direito move (Shift = em fila), `S` para,
+Ctrl+1–9 grava grupo, 1–9 chama (duas vezes centra), F5 caminhos · F6 reservas · F7 regiões.
 Logs em `user://logs/` (Windows: `%APPDATA%/EmpiresOfTheOldWorld/logs`). F12 mostra o overlay de diagnóstico.
 
 ## Convenções

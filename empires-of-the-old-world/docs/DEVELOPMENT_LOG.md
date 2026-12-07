@@ -21,6 +21,100 @@ Cada fase concluída **tem** de ter uma entrada (ver `.claude/rules/documentatio
 
 ---
 
+## 2026-12-07 — F1★b Unidades e navegação (brief "Fase 3 — Unit System & Pathfinding")
+**Estado:** Em revisão (aguarda aprovação explícita). A F1★ continua igualmente em revisão; esta fase foi construída por cima dela.
+
+**Objetivo:** sistema de unidades e navegação com aldeões de teste — entidade lógica e vista independentes, seleção individual e por caixa,
+ordens de movimento, A* com desvio de obstáculos, reserva de células, prevenção de congestionamento, estados e animações, grupos de seleção —
+numa arquitetura reutilizável por soldados, arqueiros e cavalaria, determinística e medida para centenas de unidades. **Sem combate.**
+Mapeamento no ROADMAP: F2 + F3 antecipadas, partes da F0.3 (`SimClock`, `World`, `Command`s) e S4 headless da F0.2.
+
+**Âmbito executado:**
+- **Núcleo da simulação (puro):** `SimClock` (20 Hz, máx. 4 ticks/frame, `alpha`), `UnitDef` + `data/units/villager.tres` (25 HP, 1,8 células/s),
+  `World` (entidades por ID em ordem, sistemas, eventos, estatísticas, `to_dict`/`from_dict`/`state_hash`), `Entity` (estado IDLE/MOVING/WAITING),
+  `Locomotion` (componente de movimento reutilizável), `UnitOccupancy` (ocupantes + reservas de destino — ADR-019), `RegionMap` (preguiçoso).
+- **Comandos (ADR-009, ADR-020):** `Command`/`MoveCommand`/`StopCommand`, `CommandCodec`, `CommandQueue`, `CommandProcessor` (handlers
+  registados pelo módulo dono; tipo desconhecido → `unknown_command`), `CommandResult`, `CommandSystem` (histórico, `command_rejected`).
+- **Navegação:** `NavGrid` (`AStarGrid2D` com pesos, sem JPS, célula `avoid` por consulta), `PathRequestQueue` + `PathfindingSystem`
+  (16 pedidos/tick — ADR-021), `Navigator` (ordens, fila Shift até 16 destinos, chegada, desistência, novo destino se o original ficar bloqueado),
+  `MovementSystem` (passos célula-a-célula, regras de congestionamento ordenadas — NAVIGATION §5), `DestinationPlanner` (formação Compacta:
+  destinos distintos por região, ordenados pela direção de marcha).
+- **Unidades/formações:** `UnitFactory` (criação em células livres da mesma região), `UnitBehaviourSystem`, `MoveOrderHandler`;
+  `MatchSimulation` como raiz de composição (ADR-023), gravando também a fila de caminhos e os comandos pendentes.
+- **Apresentação:** `UnitLayer` (refresh central, interpolação, posição arredondada ao pixel, 8 direções = 5 linhas + espelho, repouso
+  4 fotogramas a 6 fps, marcha 8 a 12 fps — ADR-022), `UnitVisuals`, `GroundDecals` (sombra, anel de seleção, marcador de ordem, caixa),
+  `NavDebugDraw` + overlays F5 caminhos · F6 reservas · F7 regiões; arte provisória do aldeão gerada (`UnitPlaceholderArt`, atlas 576×240).
+- **Seleção:** `SelectionModel` (máx. 60, grupos 1–9, limpeza de IDs mortos) e `SelectionController`: clique, Shift (alternar), duplo clique
+  (mesmo tipo visível), caixa (> 6 px), clique direito = Move (Shift = em fila), S = Stop, Ctrl+N/N = grupos, N duplo = centrar câmara.
+  `CellPicker` continua a inspecionar células quando o clique não acerta numa unidade.
+- **UI/sessão:** `SelectionPanel` (contagem; para uma unidade: nome, ID, estado, célula, destino, HP e velocidade); painel de debug com F5–F7, "Gerar aldeões" e contadores de navegação;
+  `GameSession` cria 12 aldeões, avança a simulação no `_process` e reconstrói a simulação ao regenerar o mapa; 17 chaves de tradução novas.
+- **QA:** `NavFixture` (mapas por linhas de texto, invariantes de ocupação), 15 cenários de navegação, 7 testes de integração com input real,
+  smoke alargado (+6 verificações de unidades), capturas de unidades (`WorldCapture`), `bench_units.gd`, `bench_unit_view.gd`.
+
+**Ficheiros criados/alterados:** `scripts/core/sim_clock.gd`, `scripts/defs/unit_def.gd`, `scripts/world/{sim_system,locomotion,entity,
+unit_occupancy,region_map,world}.gd`, `scripts/commands/*` (8), `scripts/navigation/*` (6), `scripts/units/*` (2),
+`scripts/formations/move_order_handler.gd`, `scripts/app/{match_simulation,game_session,smoke_test,world_capture}.gd`,
+`scripts/presentation/{unit_layer,unit_visuals,ground_decals,nav_debug_draw,world_debug_overlay,world_view}.gd`,
+`scripts/selection/{selection_model,selection_controller,cell_picker}.gd`, `scripts/tools/{unit_placeholder_art,dependency_linter}.gd`,
+`ui/{scenes,scripts}/selection_panel.*`, HUD e painel de debug, `scenes/game/{world_view,game_session}.tscn`, `data/units/villager.tres`,
+`assets/placeholders/villager.png`, `project.godot` (13 ações), `localization/ui.csv`, `tools/generate_placeholders.gd`, testes
+(17 ficheiros novos + 3 alterados + `.gutconfig.json`), documentação (NAVIGATION reescrito, TECHNICAL_ARCHITECTURE, ROADMAP, TESTING_STRATEGY, README, CLAUDE.md).
+33 scripts novos (2 363 linhas, máx. 204) + 1 361 linhas de testes novos.
+
+**Testes:**
+- `tests/tools/run_tests.sh` → **204/204** verdes, 4 390 asserções, 31 ficheiros, ~4,1 s (F1★: 136).
+- `tests/tools/check_console.sh` → import, lint (**0 violações**), testes e smoke limpos (~15 s).
+- Smoke em jogo: **40** verificações (34 → 40: aldeões criados, uma vista por unidade, seleção por caixa, clique direito dá ordem, comando
+  executado num tick, unidades selecionadas chegam ao destino);
+  verde no editor, na build Linux e no PCK da build Windows (`--main-pack`).
+- Determinismo: duas execuções do mesmo cenário dão o mesmo `state_hash`; gravar/carregar nos ticks 0, 2 e 60 continua com o mesmo hash.
+
+**Consola Godot:** 0 erros, 0 avisos (import, testes, smoke, exports).
+
+**Métricas** (detalhe em NAVIGATION §10; CPU do contentor; llvmpipe só indicativo):
+
+| Medição | Resultado |
+|---|---|
+| Tick, 100 unidades em 160² (dispersos / massa) | médio 0,69 / 0,44 ms · p95 2,16 / 0,64 ms (orçamento MVP p95 ≤ 5 ms ✔) |
+| Tick, 250 unidades | médio 2,48 / 1,37 ms · p95 8,12 / 2,31 ms (orçamento VS 8 ms: no limite no pior caso) |
+| Tick, 500 unidades | médio 4,32 / 2,67 ms · p95 10,25 / 4,13 ms · máx 29,3 ms (orçamento v1.0 12 ms ✔; picos nos ticks de ordem) |
+| A* (160², sem JPS) | médio 0,08–0,34 ms · máx 7,0 ms; NavGrid + World: 150 ms na criação |
+| Orçamento 8 / 16 / 32 pedidos (500 dispersos) | p95 7,5 / 10,3 / 13,4 ms · máx 15,7 / 29,3 / 44,2 ms → 16 escolhido (ADR-021) |
+| Vistas: `refresh` 100 / 250 / 500 unidades | 0,23 / 0,57 / 1,06 ms headless · 0,31 / 0,70 / 1,32 ms llvmpipe 1080p |
+| 20 unidades para o mesmo ponto | 612 ticks, 0 desistências |
+| 40 unidades por passagem de 2 células | 901 ticks = **2,42×** o ideal (critério ≤ 2× não cumprido) |
+
+Antes/depois durante a fase (rules/performance.md): orçamento 32 → 16 pedidos/tick (p95 500 dispersos 13,4 → 10,3 ms, máx 44,2 → 29,3 ms);
+atribuição de destinos pela direção de marcha (20 unidades: 638 → 566 ticks quando introduzida; o valor final, 612, inclui as regras de
+prioridade e de assentar adicionadas depois para eliminar desistências).
+
+**Evidência visual:** capturas em 1280×720, 1920×1080, 2560×1440 e 3840×2160 (padrão de teste 48²: aldeões parados z3, selecionados em
+marcha z3, multidão com caminhos e reservas z2, regiões z1) e continental 96² — ordenação correta com árvores, penedos e picos, anéis e
+marcadores no chão por baixo das unidades, UI legível (painel de debug em 2 colunas a 720p).
+
+**Decisões (ADR/D/T):** ADR-019 ocupação por célula (substitui NAVIGATION §2 original), ADR-020 handlers registados pelos módulos
+(aresta `formations → commands`), ADR-021 orçamento por contagem, ADR-022 `UnitLayer` central, ADR-023 `MatchSimulation`;
+ADR-003, ADR-004 e ADR-009 passam a Aceite. T-02 e T-03 atualizados; novos T-13 (cor de equipa) e T-14 (custo de navegação em grupo).
+
+**Limitações e riscos:**
+- Gargalos: 2,42× o tempo ideal (critério ≤ 2× falhado); cada unidade calcula o seu A*, repaths ≈ metade do trabalho de A*; picos de
+  tick até 29 ms com 500 unidades nos ticks de ordem.
+- Movimento célula-a-célula sem *string pulling* nem *steering*; ordem de processamento por ID cria um pequeno viés de prioridade.
+- Sem formações com forma nem velocidade de grupo; sem *clearance* para unidades grandes (T-05).
+- Cor de equipa desenhada no atlas (T-13); frame time só medido em llvmpipe (T-12, S4b pendente).
+- Obstáculos colocados por debug não consideram unidades por baixo (só ferramentas; a construção real tratará disto).
+- A 720p o painel de debug ainda se sobrepõe aos botões de teste do HUD provisório (só debug).
+- Uma unidade empurrada para dar passagem mantém os destinos em fila, mas volta primeiro à sua célula.
+
+**Próximo passo proposto:** revisão e aprovação de F1★ + F1★b. Opções a seguir (decisão do utilizador): (a) fechar a F0.3 em falta
+(`DataRegistry`, `Rng`, `SpatialGrid`, `PlayerState`, `SaveSerializer`); (b) reduzir o custo dos gargalos (desvio local + caminho partilhado,
+com benchmark antes/depois) para cumprir o ≤ 2×; (c) avançar para a F4 (recolha).
+
+**Aprovação:** pendente.
+
+---
+
 ## 2026-12-07 — F1★ Motor de mundo isométrico (brief "Fase 2 — Isometric World Engine")
 **Estado:** Em revisão (aguarda aprovação explícita)
 
