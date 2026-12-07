@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/building_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"building.siege_workshop"
+name_key = "BUILDING_SIEGE_WORKSHOP"
+footprint = Vector2i(4, 4)
+map_color = Color(0.45, 0.4, 0.35, 1)
+cost = Dictionary[StringName, int]({&"wood": 200})
+build_time = 50.0
+max_hp = 1500
+menu_order = 63
+armor_pierce = 5
+trains = Array[StringName]([&"unit.ram", &"unit.catapult"])

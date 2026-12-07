@@ -11,8 +11,10 @@ signal entity_removed(entity: Entity)
 ## A building was placed, changed stage or completed (views refresh it).
 signal building_changed(building: Building)
 
-## v2 (F4): players, buildings, resources left and unit work orders. v1 still loads.
-const SAVE_VERSION: int = 2
+## v2 (F4): players, buildings, resources left and unit work orders.
+## v3 (F5): unit hit points and combat orders, building damage and production
+## queues, projectiles in flight. v1 and v2 still load (missing parts get defaults).
+const SAVE_VERSION: int = 3
 const UNIT_DIR: String = "res://data/units"
 const RULES_PATH: String = "res://data/balance/game_rules.tres"
 
@@ -22,6 +24,7 @@ var rules: GameRules
 var players: Dictionary[int, PlayerState] = {}
 var occupancy: UnitOccupancy
 var regions: RegionMap
+var projectiles: ProjectileList = ProjectileList.new()
 var tick_count: int = 0
 ## Run in order by tick(); assembled by the app (MatchSimulation).
 var systems: Array[SimSystem] = []
@@ -249,6 +252,7 @@ func to_dict() -> Dictionary:
 		"map": map.to_dict(), "entities": entity_list,
 	}
 	data.merge(_economy_dict())
+	data["projectiles"] = projectiles.to_dict()
 	return data
 
 
@@ -271,7 +275,8 @@ static func from_dict(data: Dictionary, terrains: DefCatalog, obstacles: DefCata
 	world._ordered.sort_custom(func(a: Entity, b: Entity) -> bool: return a.id < b.id)
 	var next_id: int = data.get("next_entity_id", 1)
 	world._next_entity_id = maxi(next_id, world._next_entity_id)
-	if not world._load_economy(data):
+	var projectile_data: Dictionary = data.get("projectiles", {})
+	if not world._load_economy(data) or not world.projectiles.load_dict(projectile_data, unit_catalog):
 		return null
 	world.rebuild_occupancy()
 	return world
@@ -304,7 +309,8 @@ func state_hash() -> String:
 	var entity_list: Array[Dictionary] = []
 	for entity: Entity in _ordered:
 		entity_list.append(entity.to_dict())
-	context.update(JSON.stringify([tick_count, _next_entity_id, entity_list, _economy_dict()]).to_utf8_buffer())
+	context.update(JSON.stringify([tick_count, _next_entity_id, entity_list, _economy_dict(),
+		projectiles.to_dict()]).to_utf8_buffer())
 	return context.finish().hex_encode()
 
 

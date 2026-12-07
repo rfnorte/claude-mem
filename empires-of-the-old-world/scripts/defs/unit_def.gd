@@ -25,3 +25,44 @@ extends Resource
 @export var population_cost: int = 1
 ## Hunting: map object left where the animal is taken (empty = not huntable).
 @export var harvest_obstacle: StringName = &""
+
+@export_group("Production")
+## Paid when the unit is queued (resource id -> amount), refunded in full if cancelled.
+@export var cost: Dictionary[StringName, int] = {}
+## Seconds of production in a building (GAME_BALANCE §3.2).
+@export var train_time: float = 20.0
+
+@export_group("Combat")
+## Damage per hit before armour, by type (COMBAT.md §2). Both 0 = cannot attack.
+@export var attack_melee: int = 0
+@export var attack_pierce: int = 0
+@export var armor_melee: int = 0
+@export var armor_pierce: int = 0
+## Extra damage against targets carrying a tag (tag -> bonus), e.g. spears vs &"cavalry".
+@export var attack_bonus: Dictionary[StringName, int] = {}
+## Reach in cells, measured between centres; 0 = melee (adjacent cells, diagonals included).
+@export var attack_range: float = 0.0
+## Targets closer than this (cells, between centres) cannot be shot (area weapons).
+@export var attack_min_range: float = 0.0
+## Seconds between the starts of two attacks.
+@export var attack_cooldown: float = 2.0
+## Seconds from the start of an attack to the hit or the release of the projectile.
+@export var attack_windup: float = 0.4
+## Projectile speed in cells per second (ranged units only).
+@export var projectile_speed: float = 0.0
+## Area of the hit in cells (0 = single target). Area hits also damage own units.
+@export var area_radius: float = 0.0
+## Radius in cells within which an idle unit notices enemies.
+@export var sight: float = 6.0
+## Idle units engage enemies in sight on their own and strike back when hit.
+@export var auto_attack: bool = false
+## False for units that only attack buildings (rams).
+@export var attacks_units: bool = true
+
+
+func can_attack() -> bool:
+	return attack_melee + attack_pierce > 0
+
+
+func is_ranged() -> bool:
+	return attack_range > 0.0

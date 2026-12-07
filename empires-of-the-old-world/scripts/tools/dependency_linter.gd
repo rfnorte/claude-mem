@@ -14,7 +14,7 @@ const LONG_SCRIPT_ALLOWLIST: PackedStringArray = []
 
 const SIMULATION_MODULES: PackedStringArray = [
 	"core", "defs", "world", "commands", "units", "navigation", "formations", "economy",
-	"construction", "combat", "technology", "civilizations", "vision", "victory", "ai",
+	"construction", "production", "combat", "technology", "civilizations", "vision", "victory", "ai",
 	"campaign", "persistence",
 ]
 ## Autoloads of the core module are Node containers by necessity (rule exception).
@@ -52,7 +52,8 @@ const DIRECT_DEPENDENCIES: Dictionary[String, PackedStringArray] = {
 	"formations": ["navigation", "units", "commands"],
 	"economy": ["units", "navigation", "commands"],
 	"construction": ["units", "navigation", "commands", "economy"],
-	"combat": ["units", "technology"],
+	"production": ["units", "navigation", "commands"],
+	"combat": ["units", "navigation", "commands", "technology"],
 	"ai": ["commands", "vision"],
 	"campaign": ["commands", "victory"],
 	"presentation": ["world"],
@@ -60,7 +61,7 @@ const DIRECT_DEPENDENCIES: Dictionary[String, PackedStringArray] = {
 	"ui": ["commands", "presentation"],
 	"app": [
 		"ui", "selection", "ai", "campaign", "persistence", "civilizations",
-		"formations", "economy", "construction", "combat",
+		"formations", "economy", "construction", "production", "combat",
 	],
 }
 

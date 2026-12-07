@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.skirmisher"
+name_key = "UNIT_SKIRMISHER"
+tags = Array[StringName]([&"military", &"ranged", &"skirmisher"])
+max_hp = 30
+speed = 1.6
+movement_class = &"foot"
+visual_id = &"skirmisher"
+population_cost = 1
+cost = Dictionary[StringName, int]({&"food": 25, &"wood": 35})
+train_time = 22.0
+attack_melee = 0
+attack_pierce = 2
+armor_melee = 0
+armor_pierce = 3
+attack_bonus = Dictionary[StringName, int]({&"archer": 3, &"spear": 2})
+attack_range = 4.0
+attack_cooldown = 3.0
+attack_windup = 0.5
+projectile_speed = 7.0
+area_radius = 0.0
+sight = 7.0
+auto_attack = true

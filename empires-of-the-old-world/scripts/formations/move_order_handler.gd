@@ -30,6 +30,7 @@ func handle_move(world: World, command: Command) -> CommandResult:
 	var fresh: Array[Entity] = []
 	for entity: Entity in units:
 		entity.work.clear()
+		entity.combat.clear()
 		if move.queued and entity.locomotion.is_active():
 			navigator.queue_target(entity, move.target)
 		else:
@@ -51,6 +52,7 @@ func handle_stop(world: World, command: Command) -> CommandResult:
 	var units: Array[Entity] = owned_units(world, stop_command.player, stop_command.unit_ids)
 	for entity: Entity in units:
 		entity.work.clear()
+		entity.combat.clear()
 		navigator.stop(world, entity)
 	return CommandResult.success(units.size())
 

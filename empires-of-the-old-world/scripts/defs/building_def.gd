@@ -17,3 +17,9 @@ extends ObstacleDef
 @export var menu_order: int = 0
 ## False for buildings the player cannot place (scenario-only).
 @export var player_buildable: bool = true
+@export var armor_melee: int = 0
+@export var armor_pierce: int = 0
+## Classification for attack bonuses (e.g. rams have a bonus against &"building").
+@export var tags: Array[StringName] = [&"building"]
+## Units this building produces once complete (unit def ids), in menu order.
+@export var trains: Array[StringName] = []

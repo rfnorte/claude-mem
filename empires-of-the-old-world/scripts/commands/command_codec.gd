@@ -27,4 +27,14 @@ static func create(type: StringName) -> Command:
 			return PlaceBuildingCommand.new()
 		CancelBuildingCommand.TYPE:
 			return CancelBuildingCommand.new()
+		AttackCommand.TYPE:
+			return AttackCommand.new()
+		RetreatCommand.TYPE:
+			return RetreatCommand.new()
+		TrainUnitCommand.TYPE:
+			return TrainUnitCommand.new()
+		CancelTrainCommand.TYPE:
+			return CancelTrainCommand.new()
+		SetRallyPointCommand.TYPE:
+			return SetRallyPointCommand.new()
 	return null

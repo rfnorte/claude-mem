@@ -13,3 +13,4 @@ build_time = 25.0
 max_hp = 550
 population = 5
 menu_order = 10
+armor_pierce = 5

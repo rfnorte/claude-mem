@@ -30,6 +30,7 @@ func handle_gather(world: World, command: Command) -> CommandResult:
 		navigator.stop(world, entity)
 		var work: Work = entity.work
 		work.clear()
+		entity.combat.clear()
 		work.task = Work.Task.GATHER
 		work.target_id = gather.target_id
 		work.target_unit = gather.target_unit
@@ -51,6 +52,7 @@ func handle_deposit(world: World, command: Command) -> CommandResult:
 			continue
 		navigator.stop(world, entity)
 		entity.work.clear()
+		entity.combat.clear()
 		entity.work.task = Work.Task.DEPOSIT
 		entity.work.phase = Work.Phase.TO_DROPOFF
 		entity.work.target_id = building.id

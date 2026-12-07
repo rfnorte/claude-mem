@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.ram"
+name_key = "UNIT_RAM"
+tags = Array[StringName]([&"military", &"siege"])
+max_hp = 175
+speed = 0.9
+movement_class = &"foot"
+visual_id = &"ram"
+population_cost = 1
+cost = Dictionary[StringName, int]({&"wood": 160, &"gold": 75})
+train_time = 36.0
+attack_melee = 2
+attack_pierce = 0
+armor_melee = 0
+armor_pierce = 150
+attack_bonus = Dictionary[StringName, int]({&"building": 125})
+attack_range = 0.0
+attack_cooldown = 5.0
+attack_windup = 1.0
+projectile_speed = 0.0
+area_radius = 0.0
+sight = 4.0
+auto_attack = true
+attacks_units = false

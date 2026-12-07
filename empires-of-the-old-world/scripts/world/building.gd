@@ -15,6 +15,14 @@ var origin: Vector2i
 ## Construction progress in [0, 1].
 var progress: float = 0.0
 var complete: bool = false
+## Damage taken; hit points are the built ones minus this (destroyed at 0).
+var damage: int = 0
+## Units waiting to be produced (unit def ids, first is in production); paid when queued.
+var queue: Array[StringName] = []
+## Ticks of production already spent on the first unit of the queue.
+var train_ticks: int = 0
+## Cell where produced units walk to; NO_CELL = stay next to the building.
+var rally: Vector2i = Locomotion.NO_CELL
 
 
 func _init(building_id: int, building_def: BuildingDef, owner_id: int, origin_cell: Vector2i) -> void:
@@ -32,11 +40,22 @@ func stage() -> Stage:
 	return Stage.FRAME if progress < 2.0 / 3.0 else Stage.WALLS
 
 
-## Hit points grow with construction: max_hp * (0.1 + 0.9 * progress) (ECONOMY.md §9).
-func hp() -> int:
+## Hit points the building has without damage; they grow with construction:
+## max_hp * (0.1 + 0.9 * progress) (ECONOMY.md §9).
+func built_hp() -> int:
 	if complete:
 		return def.max_hp
 	return maxi(1, roundi(def.max_hp * (0.1 + 0.9 * progress)))
+
+
+## Current hit points (0 = destroyed).
+func hp() -> int:
+	return maxi(built_hp() - damage, 0)
+
+
+## Produces units: complete and with something to train.
+func can_train(unit_id: StringName) -> bool:
+	return complete and def.trains.has(unit_id)
 
 
 func accepts(resource_type: StringName) -> bool:
@@ -62,8 +81,12 @@ func centre() -> Vector2:
 
 
 func to_dict() -> Dictionary:
+	var queue_list: Array[String] = []
+	for unit_id: StringName in queue:
+		queue_list.append(String(unit_id))
 	return {"id": id, "def": String(def.id), "owner": owner, "origin": [origin.x, origin.y],
-		"progress": progress, "complete": complete}
+		"progress": progress, "complete": complete, "damage": damage, "queue": queue_list,
+		"train_ticks": train_ticks, "rally": [rally.x, rally.y]}
 
 
 ## Null when the data is invalid or the def is not a building.
@@ -78,4 +101,15 @@ static func from_dict(data: Dictionary, object_defs: DefCatalog) -> Building:
 	var building: Building = Building.new(building_id, building_def, owner_id, origin_cell)
 	building.progress = clampf(progress_value, 0.0, 1.0)
 	building.complete = data.get("complete", false)
+	# v2 data has no combat/production part: undamaged, empty queue (migration v2 -> v3).
+	var damage_value: int = data.get("damage", 0)
+	var ticks_value: int = data.get("train_ticks", 0)
+	building.damage = clampi(damage_value, 0, building.built_hp() - 1)
+	building.train_ticks = maxi(ticks_value, 0)
+	building.rally = Locomotion.cell_from(data.get("rally", []))
+	for entry: Variant in data.get("queue", []):
+		var unit_id: StringName = StringName(str(entry))
+		if not building_def.trains.has(unit_id):
+			return null
+		building.queue.append(unit_id)
 	return building

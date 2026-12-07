@@ -5,9 +5,12 @@ extends RefCounted
 ## construction). Referenced by `id` only.
 
 ## Behaviour state shown to the player and used by animations.
-enum State { IDLE, MOVING, WAITING, GATHERING, BUILDING }
+## Values are saved: new states are appended.
+enum State { IDLE, MOVING, WAITING, GATHERING, BUILDING, ATTACKING, CHASING, RETREATING }
 
-const STATE_NAMES: PackedStringArray = ["idle", "moving", "waiting", "gathering", "building"]
+const STATE_NAMES: PackedStringArray = [
+	"idle", "moving", "waiting", "gathering", "building", "attacking", "chasing", "retreating",
+]
 
 var id: int
 var def: UnitDef
@@ -19,6 +22,9 @@ var previous_position: Vector2
 var state: State = State.IDLE
 var locomotion: Locomotion = Locomotion.new()
 var work: Work = Work.new()
+## Hit points; the unit is removed from the world in the tick they reach 0.
+var hp: int
+var combat: Combat = Combat.new()
 
 
 func _init(entity_id: int, unit_def: UnitDef, owner_id: int, cell: Vector2i) -> void:
@@ -27,6 +33,7 @@ func _init(entity_id: int, unit_def: UnitDef, owner_id: int, cell: Vector2i) -> 
 	owner = owner_id
 	position = cell_centre(cell)
 	previous_position = position
+	hp = unit_def.max_hp
 
 
 func get_cell() -> Vector2i:
@@ -42,6 +49,7 @@ func to_dict() -> Dictionary:
 		"id": id, "def": String(def.id), "owner": owner,
 		"position": [position.x, position.y], "previous_position": [previous_position.x, previous_position.y],
 		"state": state, "locomotion": locomotion.to_dict(), "work": work.to_dict(),
+		"hp": hp, "combat": combat.to_dict(),
 	}
 
 
@@ -65,6 +73,14 @@ static func from_dict(data: Dictionary, unit_defs: DefCatalog) -> Entity:
 	if restored_work == null:
 		return null
 	entity.work = restored_work
+	# v2 data has no combat part: full health, no target (migration v2 -> v3).
+	var hp_value: int = data.get("hp", unit_def.max_hp)
+	var combat_data: Dictionary = data.get("combat", {})
+	var restored_combat: Combat = Combat.from_dict(combat_data)
+	if hp_value <= 0 or hp_value > unit_def.max_hp or restored_combat == null:
+		return null
+	entity.hp = hp_value
+	entity.combat = restored_combat
 	return entity
 
 

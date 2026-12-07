@@ -14,3 +14,7 @@ visual_id = &"villager"
 carry_capacity = 10
 can_build = true
 population_cost = 1
+cost = Dictionary[StringName, int]({&"food": 50})
+train_time = 20.0
+attack_melee = 3
+attack_cooldown = 2.0

@@ -98,6 +98,7 @@ func _assign_builders(world: World, workers: Array[Entity], building: Building) 
 		if not _is_inside(entity, building):
 			navigator.stop(world, entity)
 		entity.work.clear()
+		entity.combat.clear()
 		entity.work.task = Work.Task.BUILD
 		entity.work.target_id = building.id
 		entity.work.target_cell = building.origin

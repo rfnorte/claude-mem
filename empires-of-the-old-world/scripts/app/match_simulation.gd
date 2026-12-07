@@ -16,6 +16,9 @@ var command_system: CommandSystem
 var move_orders: MoveOrderHandler
 var gather_orders: GatherOrderHandler
 var construction_orders: ConstructionOrderHandler
+var combat_orders: CombatOrderHandler
+var production_orders: ProductionOrderHandler = ProductionOrderHandler.new()
+var combat_system: CombatSystem
 var paused: bool = false
 
 ## Wall-clock cost of the last ticks in microseconds (diagnostics only).
@@ -31,13 +34,19 @@ func _init(match_world: World) -> void:
 	gather_orders.register(processor)
 	construction_orders = ConstructionOrderHandler.new(navigator)
 	construction_orders.register(processor)
+	combat_orders = CombatOrderHandler.new(navigator)
+	combat_orders.register(processor)
+	production_orders.register(processor)
 	command_system = CommandSystem.new(commands, processor)
+	combat_system = CombatSystem.new(navigator)
 	world.systems = [
 		command_system,
+		ProductionSystem.new(navigator),
 		ConstructionSystem.new(navigator),
 		EconomySystem.new(navigator),
 		PathfindingSystem.new(navigator),
 		MovementSystem.new(navigator),
+		combat_system,
 		UnitBehaviourSystem.new(),
 		PopulationSystem.new(),
 	]
