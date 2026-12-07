@@ -75,7 +75,8 @@ func _harvest(world: World, entity: Entity, source: MapObstacle) -> void:
 	var work: Work = entity.work
 	var capacity: int = entity.def.carry_capacity
 	work.carry_type = source.def.resource_type
-	work.progress += source.def.gather_rate * entity.def.gather_multiplier * SimClock.TICK_SECONDS
+	var source_def: ObstacleDef = world.source_def(source.id)  # a farm with its owner's bonuses
+	work.progress += source_def.gather_rate * entity.def.gather_factor(source_def.resource_type) * SimClock.TICK_SECONDS
 	while work.progress >= 1.0 and work.carry_amount < capacity:
 		if world.take_resource(source.id, 1) == 0:
 			break

@@ -11,8 +11,9 @@ const INVALID_COLOR: Color = Color(1.0, 0.25, 0.2, 0.45)
 ## refusing cell is hidden behind the sprite.
 const VALID_TINT: Color = Color(0.8, 1.0, 0.8, 0.6)
 const INVALID_TINT: Color = Color(1.0, 0.45, 0.4, 0.6)
-const TEXTURE: Texture2D = preload("res://assets/placeholders/buildings.png")
 
+## Building atlas of the placing player's architecture (F6).
+var texture: Texture2D = BuildingVisuals.texture_for(&"")
 var building_id: StringName = &""
 var origin: Vector2i = Vector2i.ZERO
 ## Footprint cells in row order (the same order as `cell_ok`).
@@ -55,4 +56,4 @@ func _draw() -> void:
 	var frame: Rect2i = BuildingVisuals.frame(building_id, Building.Stage.COMPLETE)
 	var top_vertex: Vector2 = IsoMath.footprint_corners(origin, BuildingVisuals.footprint(building_id))[0]
 	var top_left: Vector2 = (top_vertex - Vector2(BuildingVisuals.anchor(building_id))).round()
-	draw_texture_rect_region(TEXTURE, Rect2(top_left, frame.size), Rect2(frame), VALID_TINT if is_valid() else INVALID_TINT)
+	draw_texture_rect_region(texture, Rect2(top_left, frame.size), Rect2(frame), VALID_TINT if is_valid() else INVALID_TINT)

@@ -90,6 +90,7 @@ func _run() -> void:
 	session.get_cell_picker().select_cell(CellHighlight.NO_CELL)
 	await _capture_economy(session, tag)
 	await _capture_combat(session, tag)
+	await _capture_civilizations(session, tag)
 	await _capture_units(session, tag)
 	Log.info(LOG_CATEGORY, "captures saved to %s" % _out_dir)
 	GameManager.request_quit(0)
@@ -163,7 +164,7 @@ func _capture_combat(session: GameSession, tag: String) -> void:
 	var own_barracks: Building = _place_complete(session, &"building.barracks", GameSession.PLAYER, site + Vector2i(2, 12))
 	if own_barracks != null:
 		session.add_debug_resources()
-		for unit_id: StringName in [&"unit.militia", &"unit.spearman", &"unit.spearman"]:
+		for unit_id: StringName in [&"unit.militia", &"unit.militia", &"unit.militia"]:
 			session.simulation.submit(TrainUnitCommand.new(GameSession.PLAYER, own_barracks.id, unit_id))
 		session.simulation.submit(SetRallyPointCommand.new(GameSession.PLAYER, own_barracks.id, site + Vector2i(8, 13)))
 		session.simulation.step(120)
@@ -172,6 +173,35 @@ func _capture_combat(session: GameSession, tag: String) -> void:
 		camera.center_on(IsoMath.logic_to_iso(own_barracks.centre() + Vector2(2, 0)))
 		await _shot("%s_production_rally_z3" % tag)
 	controller.model.clear()
+
+
+## F6: the four architectures side by side, the tech tree panel, and the town
+## centre researching the next age.
+func _capture_civilizations(session: GameSession, tag: String) -> void:
+	var town_centre: Building = session.setup.town_center if session.setup != null else null
+	if town_centre == null:
+		return
+	var site: Vector2i = CivCapture.build_showcase(session, town_centre.origin + Vector2i(14, -4))
+	if site == Locomotion.NO_CELL:
+		Log.warning(LOG_CATEGORY, "no room for the civilizations showcase")
+		return
+	var camera: WorldCamera = session.get_world_view().get_camera()
+	for zoom: int in [1, 2]:
+		camera.set_zoom_level(zoom)
+		camera.center_on(IsoMath.logic_to_iso(CivCapture.centre_of(site)))
+		await _shot("%s_civ_architectures_z%d" % [tag, zoom])
+	var hud: PlaceholderMatchHud = session.get_hud()
+	hud.tech_tree_panel.toggle()
+	await _shot("%s_tech_tree_z2" % tag)
+	hud.tech_tree_panel.toggle()
+	session.add_debug_resources()
+	session.simulation.submit(ResearchCommand.new(GameSession.PLAYER, town_centre.id, &"age.expansion"))
+	session.simulation.step(60)
+	session.get_selection().model.select_building(town_centre.id)
+	camera.set_zoom_level(3)
+	camera.center_on(IsoMath.logic_to_iso(town_centre.centre()))
+	await _shot("%s_research_panel_z3" % tag)
+	session.get_selection().model.clear()
 
 
 static func _place_complete(session: GameSession, building_id: StringName, player: int, origin: Vector2i) -> Building:

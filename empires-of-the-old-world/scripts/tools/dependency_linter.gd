@@ -45,7 +45,7 @@ const DIRECT_DEPENDENCIES: Dictionary[String, PackedStringArray] = {
 	"persistence": ["world"],
 	"units": ["world"],
 	"navigation": ["world"],
-	"technology": ["world"],
+	"technology": ["world", "commands"],
 	"vision": ["world"],
 	"victory": ["world"],
 	"civilizations": ["technology"],
@@ -60,7 +60,7 @@ const DIRECT_DEPENDENCIES: Dictionary[String, PackedStringArray] = {
 	"selection": ["commands", "presentation", "construction"],
 	"ui": ["commands", "presentation"],
 	"app": [
-		"ui", "selection", "ai", "campaign", "persistence", "civilizations",
+		"ui", "selection", "ai", "campaign", "persistence", "civilizations", "technology",
 		"formations", "economy", "construction", "production", "combat",
 	],
 }

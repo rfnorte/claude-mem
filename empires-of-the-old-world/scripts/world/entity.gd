@@ -77,7 +77,8 @@ static func from_dict(data: Dictionary, unit_defs: DefCatalog) -> Entity:
 	var hp_value: int = data.get("hp", unit_def.max_hp)
 	var combat_data: Dictionary = data.get("combat", {})
 	var restored_combat: Combat = Combat.from_dict(combat_data)
-	if hp_value <= 0 or hp_value > unit_def.max_hp or restored_combat == null:
+	# The upper bound depends on the owner's bonuses: checked by WorldCodec.
+	if hp_value <= 0 or restored_combat == null:
 		return null
 	entity.hp = hp_value
 	entity.combat = restored_combat

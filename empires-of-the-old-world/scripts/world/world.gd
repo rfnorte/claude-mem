@@ -13,13 +13,20 @@ signal building_changed(building: Building)
 
 ## v2 (F4): players, buildings, resources left and unit work orders.
 ## v3 (F5): unit hit points and combat orders, building damage and production
-## queues, projectiles in flight. v1 and v2 still load (missing parts get defaults).
-const SAVE_VERSION: int = 3
+## queues, projectiles in flight.
+## v4 (F6): each player's civilization, age and researched technologies; queues
+## may hold technologies. Older versions still load (missing parts get defaults).
+const SAVE_VERSION: int = 4
 const UNIT_DIR: String = "res://data/units"
+const TECH_DIRS: PackedStringArray = ["res://data/ages", "res://data/technologies"]
+const CIV_DIR: String = "res://data/civilizations"
 const RULES_PATH: String = "res://data/balance/game_rules.tres"
 
 var map: WorldMap
 var unit_defs: DefCatalog
+## Technologies and ages (TechDef/AgeDef), and civilizations.
+var tech_defs: DefCatalog
+var civ_defs: DefCatalog
 var rules: GameRules
 var players: Dictionary[int, PlayerState] = {}
 var occupancy: UnitOccupancy
@@ -41,14 +48,19 @@ var _buildings: Dictionary[int, Building] = {}
 var _ordered_buildings: Array[Building] = []
 ## Remaining amount of each resource source that has been harvested (others hold their def amount).
 var _resource_left: Dictionary[int, int] = {}
+## Effective defs of owners without a PlayerState (nature, players not set up): the base defs.
+var _neutral: PlayerStats
 
 
 func _init(world_map: WorldMap, unit_catalog: DefCatalog, match_rules: GameRules = null) -> void:
 	map = world_map
 	unit_defs = unit_catalog
 	rules = match_rules if match_rules != null else load_rules()
+	tech_defs = load_tech_defs()
+	civ_defs = load_civ_defs()
 	occupancy = UnitOccupancy.new(map.get_size())
 	regions = RegionMap.new(map)
+	_neutral = PlayerStats.new(self)
 
 
 static func load_unit_defs() -> DefCatalog:
@@ -57,6 +69,19 @@ static func load_unit_defs() -> DefCatalog:
 
 static func load_rules() -> GameRules:
 	return load(RULES_PATH) as GameRules
+
+
+static func load_tech_defs() -> DefCatalog:
+	return DefCatalog.load_directories(TECH_DIRS)
+
+
+## One civilization.tres per folder of data/civilizations.
+static func load_civ_defs() -> DefCatalog:
+	var folders: PackedStringArray = PackedStringArray()
+	for entry: String in ResourceLoader.list_directory(CIV_DIR):
+		if entry.ends_with("/"):
+			folders.append(CIV_DIR.path_join(entry.trim_suffix("/")))
+	return DefCatalog.load_directories(folders)
 
 
 ## Runs one fixed tick: snapshots positions for interpolation, then every system.
@@ -73,7 +98,7 @@ func tick() -> void:
 ## Adds a unit standing on `cell` and claims the cell. The caller (UnitFactory)
 ## checks that the cell is walkable and free.
 func add_unit(def: UnitDef, owner: int, cell: Vector2i) -> Entity:
-	var entity: Entity = Entity.new(_next_entity_id, def, owner, cell)
+	var entity: Entity = Entity.new(_next_entity_id, stats_of(owner).unit(def.id), owner, cell)
 	_next_entity_id += 1
 	_register(entity)
 	occupancy.set_occupant(cell, entity.id)
@@ -136,12 +161,53 @@ func add_player(player_id: int) -> PlayerState:
 	var player: PlayerState = PlayerState.new(player_id)
 	player.stock.limit = rules.stock_limit
 	player.stock.add_all(rules.starting_resources)
+	player.stats = PlayerStats.new(self)
 	players[player_id] = player
 	return player
 
 
 func get_player(player_id: int) -> PlayerState:
 	return players.get(player_id)
+
+
+## Effective defs of `owner` (the base defs for nature and unknown players).
+func stats_of(owner: int) -> PlayerStats:
+	var player: PlayerState = players.get(owner)
+	return player.stats if player != null and player.stats != null else _neutral
+
+
+func unit_def_for(owner: int, unit_id: StringName) -> UnitDef:
+	return stats_of(owner).unit(unit_id)
+
+
+func building_def_for(owner: int, building_id: StringName) -> BuildingDef:
+	return stats_of(owner).building(building_id)
+
+
+func tech_def_for(owner: int, tech_id: StringName) -> TechDef:
+	return stats_of(owner).tech(tech_id)
+
+
+## Gives `player_id` a civilization (before the match starts). False when unknown.
+func set_civilization(player_id: int, civ_id: StringName) -> bool:
+	var player: PlayerState = players.get(player_id)
+	if player == null or (not civ_id.is_empty() and not civ_defs.has_id(civ_id)):
+		return false
+	player.civ = civ_id
+	refresh_player(player_id)
+	return true
+
+
+## Rebuilds the effective defs of a player after its civilization or research
+## changed, and moves its units, buildings and queues onto them (ADR-040).
+func refresh_player(player_id: int) -> void:
+	var player: PlayerState = players.get(player_id)
+	if player == null:
+		return
+	if player.stats == null:
+		player.stats = PlayerStats.new(self)
+	player.stats.rebuild(civ_defs.get_by_id(player.civ) as CivilizationDef, player.researched)
+	PlayerProgress.repoint(self, player_id)
 
 
 # --- Buildings -------------------------------------------------------------------------
@@ -151,7 +217,7 @@ func add_building(def: BuildingDef, owner: int, origin: Vector2i, complete: bool
 	var building_id: int = map.place_obstacle(def.id, origin)
 	if building_id == 0:
 		return null
-	var building: Building = Building.new(building_id, def, owner, origin)
+	var building: Building = Building.new(building_id, building_def_for(owner, def.id), owner, origin)
 	building.complete = complete
 	building.progress = 1.0 if complete else 0.0
 	_store_building(building)
@@ -195,10 +261,19 @@ func notify_building_changed(building: Building) -> void:
 
 ## Amount still available in the resource source `obstacle_id` (0 when it is not one).
 func resource_left(obstacle_id: int) -> int:
-	var obstacle: MapObstacle = map.get_obstacle(obstacle_id)
-	if obstacle == null or not obstacle.def.is_resource():
+	var source: ObstacleDef = source_def(obstacle_id)
+	if source == null or not source.is_resource():
 		return 0
-	return _resource_left.get(obstacle_id, obstacle.def.resource_amount)
+	return _resource_left.get(obstacle_id, source.resource_amount)
+
+
+## Def of a map object as its owner has it (a farm with the owner's bonuses); null when absent.
+func source_def(obstacle_id: int) -> ObstacleDef:
+	var building: Building = _buildings.get(obstacle_id)
+	if building != null:
+		return building.def
+	var obstacle: MapObstacle = map.get_obstacle(obstacle_id)
+	return obstacle.def if obstacle != null else null
 
 
 ## Removes up to `amount` from a source and returns what was taken. A source
@@ -241,45 +316,16 @@ func add_stat(key: StringName, amount: float = 1.0) -> void:
 	stats[key] = stats.get(key, 0.0) + amount
 
 
-# --- Persistence -----------------------------------------------------------------------
+# --- Persistence (WorldCodec) ----------------------------------------------------------
 
 func to_dict() -> Dictionary:
-	var entity_list: Array[Dictionary] = []
-	for entity: Entity in _ordered:
-		entity_list.append(entity.to_dict())
-	var data: Dictionary = {
-		"version": SAVE_VERSION, "tick": tick_count, "next_entity_id": _next_entity_id,
-		"map": map.to_dict(), "entities": entity_list,
-	}
-	data.merge(_economy_dict())
-	data["projectiles"] = projectiles.to_dict()
-	return data
+	return WorldCodec.encode(self)
 
 
 ## Rebuilds a world saved with to_dict(); reservations are derived from the
 ## entities. Systems are not saved (the app re-assembles them). Null when invalid.
 static func from_dict(data: Dictionary, terrains: DefCatalog, obstacles: DefCatalog, unit_catalog: DefCatalog) -> World:
-	var version: int = data.get("version", 0)
-	var map_data: Dictionary = data.get("map", {})
-	var world_map: WorldMap = WorldMap.from_dict(map_data, terrains, obstacles)
-	if version < 1 or version > SAVE_VERSION or world_map == null:
-		return null
-	var world: World = World.new(world_map, unit_catalog)
-	world.tick_count = data.get("tick", 0)
-	for entry: Variant in data.get("entities", []):
-		var entity_data: Dictionary = entry
-		var entity: Entity = Entity.from_dict(entity_data, unit_catalog)
-		if entity == null or world.has_entity(entity.id):
-			return null
-		world._register(entity)
-	world._ordered.sort_custom(func(a: Entity, b: Entity) -> bool: return a.id < b.id)
-	var next_id: int = data.get("next_entity_id", 1)
-	world._next_entity_id = maxi(next_id, world._next_entity_id)
-	var projectile_data: Dictionary = data.get("projectiles", {})
-	if not world._load_economy(data) or not world.projectiles.load_dict(projectile_data, unit_catalog):
-		return null
-	world.rebuild_occupancy()
-	return world
+	return WorldCodec.decode(data, terrains, obstacles, unit_catalog)
 
 
 ## Recomputes the cell reservations from the entities' movement state. Claimed
@@ -309,55 +355,41 @@ func state_hash() -> String:
 	var entity_list: Array[Dictionary] = []
 	for entity: Entity in _ordered:
 		entity_list.append(entity.to_dict())
-	context.update(JSON.stringify([tick_count, _next_entity_id, entity_list, _economy_dict(),
+	context.update(JSON.stringify([tick_count, _next_entity_id, entity_list, WorldCodec.economy_dict(self),
 		projectiles.to_dict()]).to_utf8_buffer())
 	return context.finish().hex_encode()
 
 
-## Players, buildings and harvested sources (v2 part of to_dict), in id order.
-func _economy_dict() -> Dictionary:
-	var player_ids: Array[int] = players.keys()
-	player_ids.sort()
-	var player_list: Array[Dictionary] = []
-	for player_id: int in player_ids:
-		player_list.append(players[player_id].to_dict())
-	var building_list: Array[Dictionary] = []
-	for building: Building in get_buildings():
-		building_list.append(building.to_dict())
-	var source_ids: Array[int] = _resource_left.keys()
-	source_ids.sort()
-	var resources: Array = []
-	for source_id: int in source_ids:
-		resources.append([source_id, _resource_left[source_id]])
-	return {"players": player_list, "buildings": building_list, "resources": resources}
+# --- Restoring (used by WorldCodec only) ------------------------------------------------
+
+func restore_entity(entity: Entity) -> void:
+	_register(entity)
 
 
-## Restores the v2 economy part (absent in v1 data). False when inconsistent:
-## a building without its map object, or a source holding more than its def.
-func _load_economy(data: Dictionary) -> bool:
-	for entry: Variant in data.get("players", []):
-		var player_data: Dictionary = entry
-		var player: PlayerState = PlayerState.from_dict(player_data)
-		if player == null or players.has(player.id):
-			return false
-		player.stock.limit = rules.stock_limit
-		players[player.id] = player
-	for entry: Variant in data.get("buildings", []):
-		var building_data: Dictionary = entry
-		var building: Building = Building.from_dict(building_data, map.obstacle_defs)
-		var obstacle: MapObstacle = map.get_obstacle(building.id) if building != null else null
-		if obstacle == null or obstacle.def != building.def or obstacle.origin != building.origin:
-			return false
-		_store_building(building)
-	for entry: Variant in data.get("resources", []):
-		var pair: Array = entry
-		var source_id: int = pair[0] if pair.size() == 2 else 0
-		var left: int = pair[1] if pair.size() == 2 else 0
-		var source: MapObstacle = map.get_obstacle(source_id)
-		if source == null or not source.def.is_resource() or left <= 0 or left > source.def.resource_amount:
-			return false
-		_resource_left[source_id] = left
-	return true
+func restore_building(building: Building) -> void:
+	_store_building(building)
+
+
+func restore_resource_left(source_id: int, left: int) -> void:
+	_resource_left[source_id] = left
+
+
+## Harvested sources (id -> amount left), for saving.
+func harvested_sources() -> Dictionary[int, int]:
+	return _resource_left
+
+
+func get_next_entity_id() -> int:
+	return _next_entity_id
+
+
+## Puts the entities back in id order and makes sure new ids follow the loaded ones.
+func finish_restore(next_entity_id: int) -> void:
+	_ordered.sort_custom(func(a: Entity, b: Entity) -> bool: return a.id < b.id)
+	_next_entity_id = maxi(next_entity_id, _next_entity_id)
+	if not _ordered.is_empty():
+		_next_entity_id = maxi(_next_entity_id, _ordered[-1].id + 1)
+	rebuild_occupancy()
 
 
 func _register(entity: Entity) -> void:

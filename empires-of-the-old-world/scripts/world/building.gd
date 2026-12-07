@@ -17,9 +17,12 @@ var progress: float = 0.0
 var complete: bool = false
 ## Damage taken; hit points are the built ones minus this (destroyed at 0).
 var damage: int = 0
-## Units waiting to be produced (unit def ids, first is in production); paid when queued.
+## Units and technologies waiting (def ids, the first is in progress); paid when queued.
 var queue: Array[StringName] = []
-## Ticks of production already spent on the first unit of the queue.
+## What was paid for each queued item (same order as `queue`): a cancel gives
+## back exactly this, whatever bonuses the player gained since.
+var paid: Array[Dictionary] = []
+## Ticks of production or research already spent on the first item of the queue.
 var train_ticks: int = 0
 ## Cell where produced units walk to; NO_CELL = stay next to the building.
 var rally: Vector2i = Locomotion.NO_CELL
@@ -53,14 +56,38 @@ func hp() -> int:
 	return maxi(built_hp() - damage, 0)
 
 
-## Ticks needed to produce one unit of `unit_def` (also read by the UI for progress).
-static func ticks_to_train(unit_def: UnitDef) -> int:
-	return maxi(1, ceili(unit_def.train_time / SimClock.TICK_SECONDS - 0.000001))
+## Ticks needed to produce one unit of `unit_def` in a building working at `rate`
+## (also read by the UI for progress).
+static func ticks_to_train(unit_def: UnitDef, rate: float = 1.0) -> int:
+	return ticks_for(unit_def.train_time, rate)
 
 
-## Produces units: complete and with something to train.
-func can_train(unit_id: StringName) -> bool:
-	return complete and def.trains.has(unit_id)
+## Ticks for `seconds` of work at `rate` (training or research).
+static func ticks_for(seconds: float, rate: float = 1.0) -> int:
+	return maxi(1, ceili(seconds / maxf(rate, 0.01) / SimClock.TICK_SECONDS - 0.000001))
+
+
+## Produces units of the line `line_id`: complete and listing it.
+func can_train(line_id: StringName) -> bool:
+	return complete and def.trains.has(line_id)
+
+
+## Adds an item paid with `cost` to the end of the queue.
+func enqueue(item_id: StringName, cost: Dictionary[StringName, int]) -> void:
+	queue.append(item_id)
+	paid.append(cost.duplicate())
+
+
+## Removes the item at `slot` and returns what was paid for it.
+func dequeue(slot: int) -> Dictionary[StringName, int]:
+	var refund_amounts: Dictionary[StringName, int] = {}
+	if slot < paid.size():
+		refund_amounts.assign(paid[slot])
+		paid.remove_at(slot)
+	queue.remove_at(slot)
+	if slot == 0:
+		train_ticks = 0
+	return refund_amounts
 
 
 func accepts(resource_type: StringName) -> bool:
@@ -89,9 +116,12 @@ func to_dict() -> Dictionary:
 	var queue_list: Array[String] = []
 	for unit_id: StringName in queue:
 		queue_list.append(String(unit_id))
+	var paid_list: Array[Dictionary] = []
+	for cost: Dictionary in paid:
+		paid_list.append(ResourceStock.amounts_to_dict(cost))
 	return {"id": id, "def": String(def.id), "owner": owner, "origin": [origin.x, origin.y],
 		"progress": progress, "complete": complete, "damage": damage, "queue": queue_list,
-		"train_ticks": train_ticks, "rally": [rally.x, rally.y]}
+		"train_ticks": train_ticks, "rally": [rally.x, rally.y], "paid": paid_list}
 
 
 ## Null when the data is invalid or the def is not a building.
@@ -109,12 +139,15 @@ static func from_dict(data: Dictionary, object_defs: DefCatalog) -> Building:
 	# v2 data has no combat/production part: undamaged, empty queue (migration v2 -> v3).
 	var damage_value: int = data.get("damage", 0)
 	var ticks_value: int = data.get("train_ticks", 0)
-	building.damage = clampi(damage_value, 0, building.built_hp() - 1)
+	# Damage and queue depend on the owner's defs and are checked by WorldCodec.
+	building.damage = maxi(damage_value, 0)
 	building.train_ticks = maxi(ticks_value, 0)
 	building.rally = Locomotion.cell_from(data.get("rally", []))
 	for entry: Variant in data.get("queue", []):
-		var unit_id: StringName = StringName(str(entry))
-		if not building_def.trains.has(unit_id):
-			return null
-		building.queue.append(unit_id)
+		building.queue.append(StringName(str(entry)))
+	# v3 data has no "paid" part: WorldCodec fills in the def costs.
+	for entry: Variant in data.get("paid", []):
+		var cost_data: Dictionary = entry
+		var cost: Dictionary[StringName, int] = ResourceStock.amounts_from_dict(cost_data)
+		building.paid.append(cost)
 	return building

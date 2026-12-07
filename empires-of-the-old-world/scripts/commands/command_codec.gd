@@ -37,4 +37,6 @@ static func create(type: StringName) -> Command:
 			return CancelTrainCommand.new()
 		SetRallyPointCommand.TYPE:
 			return SetRallyPointCommand.new()
+		ResearchCommand.TYPE:
+			return ResearchCommand.new()
 	return null

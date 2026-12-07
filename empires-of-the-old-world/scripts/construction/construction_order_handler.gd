@@ -27,6 +27,7 @@ func handle_place(world: World, command: Command) -> CommandResult:
 	var reason: StringName = PlacementRules.check(world, place.player, def, place.origin)
 	if reason != PlacementRules.OK:
 		return CommandResult.failure(reason)
+	def = world.building_def_for(place.player, def.id)
 	var stock: ResourceStock = world.get_player(place.player).stock
 	if not stock.spend(def.cost):
 		return CommandResult.failure(&"not_enough_resources")

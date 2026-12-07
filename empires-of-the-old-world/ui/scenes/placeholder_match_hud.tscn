@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://ui/scenes/selection_panel.tscn" id="4_selection"]
 [ext_resource type="Script" path="res://ui/scripts/resource_bar.gd" id="5_resources"]
 [ext_resource type="Script" path="res://ui/scripts/command_panel.gd" id="6_commands"]
+[ext_resource type="Script" path="res://ui/scripts/tech_tree_panel.gd" id="7_tech_tree"]
 
 [node name="PlaceholderMatchHud" type="Control"]
 layout_mode = 3
@@ -69,6 +70,20 @@ layout_mode = 2
 focus_mode = 0
 text = "DEBUG_FORCE_DEFEAT"
 
+[node name="AgePanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_top = 52.0
+offset_right = -12.0
+grow_horizontal = 0
+
+[node name="AgeRow" type="HBoxContainer" parent="AgePanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
 [node name="CommandPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -82,6 +97,23 @@ offset_right = 336.0
 offset_bottom = -16.0
 grow_vertical = 0
 script = ExtResource("6_commands")
+
+[node name="TechTreePanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -210.0
+offset_right = 280.0
+offset_bottom = 210.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("7_tech_tree")
 
 [node name="MessageLabel" type="Label" parent="."]
 unique_name_in_owner = true

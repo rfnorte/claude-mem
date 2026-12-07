@@ -23,3 +23,13 @@ extends ObstacleDef
 @export var tags: Array[StringName] = [&"building"]
 ## Units this building produces once complete (unit def ids), in menu order.
 @export var trains: Array[StringName] = []
+## Technologies researched here (tech def ids), in menu order.
+@export var researches: Array[StringName] = []
+## Speed of training and research here (1.2 = 20% faster).
+@export var work_rate: float = 1.0
+## Age the player must have reached to place it (1 = Foundation).
+@export var age: int = 1
+## Empty = every civilization; otherwise only this one (characteristic building).
+@export var civ: StringName = &""
+## Counts towards the distinct buildings an age advance requires (not houses, farms, town centres).
+@export var counts_for_age: bool = true

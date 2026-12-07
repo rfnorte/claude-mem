@@ -203,9 +203,9 @@ func _impact(world: World, entity: Entity, unit: Entity, building: Building) -> 
 	if entity.def.is_ranged():
 		resolver.release(world, entity, unit, building)
 	elif unit != null:
-		resolver.strike_unit(world, entity.def, entity.id, entity.owner, unit)
+		resolver.strike_unit(world, entity.def, entity.id, entity.owner, unit, DamageCalculator.fury_factor(entity))
 	else:
-		resolver.strike_building(world, entity.def, entity.id, building)
+		resolver.strike_building(world, entity.def, entity.id, entity.owner, building, DamageCalculator.fury_factor(entity))
 
 
 ## Walks into reach: next to the target (melee and buildings) or towards it

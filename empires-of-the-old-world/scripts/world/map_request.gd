@@ -1,8 +1,12 @@
 class_name MapRequest
 extends RefCounted
-## Parameters of a generated map: template, size and seed.
+## Parameters of a new match: map template, size and seed, and (F6) the
+## civilizations of the player and of the opponent (ids of data/civilizations;
+## empty = no civilization). Until the skirmish set-up screen exists (M2) this
+## is the whole match request.
 ## Command line (after `--`): --map-template=flat|test_pattern|continental,
-## --map-size=<n> or <w>x<h>, --map-seed=<int>.
+## --map-size=<n> or <w>x<h>, --map-seed=<int>, --civ=<name>|none,
+## --enemy-civ=<name>|none (name: byzantine, viking, mongol, chinese).
 
 enum Template { FLAT, TEST_PATTERN, CONTINENTAL }
 
@@ -11,10 +15,15 @@ const TEMPLATE_NAMES: PackedStringArray = ["flat", "test_pattern", "continental"
 const SIZE_PRESETS: Array[int] = [48, 96, 128, 160]
 const DEFAULT_SIZE: int = 128
 const MAX_SEED: int = 999999
+const CIV_PREFIX: String = "civ."
+const DEFAULT_PLAYER_CIV: StringName = &"civ.byzantine"
+const DEFAULT_ENEMY_CIV: StringName = &"civ.viking"
 
 var template: Template = Template.CONTINENTAL
 var size: Vector2i = Vector2i(DEFAULT_SIZE, DEFAULT_SIZE)
 var rng_seed: int = 1
+var player_civ: StringName = DEFAULT_PLAYER_CIV
+var enemy_civ: StringName = DEFAULT_ENEMY_CIV
 
 
 func _init(map_template: Template = Template.CONTINENTAL, map_size: Vector2i = Vector2i(DEFAULT_SIZE, DEFAULT_SIZE),
@@ -25,7 +34,10 @@ func _init(map_template: Template = Template.CONTINENTAL, map_size: Vector2i = V
 
 
 func duplicate_request() -> MapRequest:
-	return MapRequest.new(template, size, rng_seed)
+	var copy: MapRequest = MapRequest.new(template, size, rng_seed)
+	copy.player_civ = player_civ
+	copy.enemy_civ = enemy_civ
+	return copy
 
 
 func describe() -> String:
@@ -33,7 +45,8 @@ func describe() -> String:
 
 
 func to_dict() -> Dictionary:
-	return {"template": template_name(template), "size": [size.x, size.y], "seed": rng_seed}
+	return {"template": template_name(template), "size": [size.x, size.y], "seed": rng_seed,
+		"civ": String(player_civ), "enemy_civ": String(enemy_civ)}
 
 
 static func from_dict(data: Dictionary) -> MapRequest:
@@ -46,6 +59,8 @@ static func from_dict(data: Dictionary) -> MapRequest:
 		request.size = Vector2i(width, height)
 	var map_seed: int = data.get("seed", request.rng_seed)
 	request.rng_seed = map_seed
+	request.player_civ = StringName(str(data.get("civ", DEFAULT_PLAYER_CIV)))
+	request.enemy_civ = StringName(str(data.get("enemy_civ", DEFAULT_ENEMY_CIV)))
 	return request
 
 
@@ -71,7 +86,20 @@ func apply_args(args: PackedStringArray) -> PackedStringArray:
 				rng_seed = value.to_int()
 			else:
 				issues.append("invalid map seed '%s'" % value)
+		elif arg.begins_with("--civ="):
+			player_civ = parse_civ(value)
+		elif arg.begins_with("--enemy-civ="):
+			enemy_civ = parse_civ(value)
 	return issues
+
+
+## "viking" -> &"civ.viking"; "none" or "" -> no civilization. Unknown ids are
+## refused later by World.set_civilization (logged by the session).
+static func parse_civ(text: String) -> StringName:
+	var name: String = text.strip_edges().to_lower()
+	if name.is_empty() or name == "none":
+		return &""
+	return StringName(name if name.begins_with(CIV_PREFIX) else CIV_PREFIX + name)
 
 
 static func template_name(map_template: Template) -> String:

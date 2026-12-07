@@ -1,7 +1,8 @@
 class_name ProductionSystem
 extends SimSystem
-## Tick step after the commands (TECHNICAL_ARCHITECTURE §7.3): advances the
-## first unit of every production queue. A finished unit appears on a free
+## Tick step after research (TECHNICAL_ARCHITECTURE §7.3): advances the
+## first unit of every production queue (technologies belong to ResearchSystem),
+## with the owner's effective def and the building's work rate. A finished unit appears on a free
 ## cell next to the building (south side first) and walks to the rally point.
 ## It waits, finished, while the owner has no population room or no free cell
 ## (event production_blocked, once per wait). Buildings in id order.
@@ -15,18 +16,18 @@ func _init(nav: Navigator) -> void:
 
 func tick(world: World) -> void:
 	for building: Building in world.get_buildings():
-		if building.complete and not building.queue.is_empty():
+		if building.complete and not building.queue.is_empty() and world.unit_defs.has_id(building.queue[0]):
 			_advance(world, building)
 
 
-## Ticks needed to produce one unit of `def`.
-static func train_ticks_of(def: UnitDef) -> int:
-	return Building.ticks_to_train(def)
+## Ticks needed to produce one unit of `def` in `building` (its work rate).
+static func train_ticks_of(def: UnitDef, building: Building = null) -> int:
+	return Building.ticks_to_train(def, building.def.work_rate if building != null else 1.0)
 
 
 func _advance(world: World, building: Building) -> void:
-	var def: UnitDef = world.unit_defs.get_by_id(building.queue[0]) as UnitDef
-	var needed: int = train_ticks_of(def)
+	var def: UnitDef = world.unit_def_for(building.owner, building.queue[0])
+	var needed: int = train_ticks_of(def, building)
 	if building.train_ticks < needed:
 		building.train_ticks += 1
 		if building.train_ticks < needed:
@@ -42,8 +43,7 @@ func _advance(world: World, building: Building) -> void:
 				"reason": "population" if player == null or player.population_room() < def.population_cost else "space"})
 		return
 	player.population_used += def.population_cost  # PopulationSystem recounts at the end of the tick
-	building.queue.remove_at(0)
-	building.train_ticks = 0
+	building.dequeue(0)
 	world.add_stat(&"units_trained")
 	world.push_event(&"unit_trained", {"unit": unit.id, "def": String(def.id), "building": building.id,
 		"player": building.owner})

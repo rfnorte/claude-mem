@@ -4,7 +4,8 @@ extends Control
 ## player's resources and population (F4), test buttons to force the end of the
 ## match until real victory conditions exist (F9), the world debug panels (map
 ## generation, overlays, cell inspection, test villagers), the selection panel
-## (F1★b), the command panel and short messages (refused orders, F4).
+## (F1★b), the command panel and short messages (refused orders, F4), and the
+## technology tree panel opened from the resource bar (F6).
 
 signal victory_requested
 signal defeat_requested
@@ -18,6 +19,8 @@ const MESSAGE_SECONDS: float = 2.5
 @onready var selection_panel: SelectionPanel = %SelectionPanel
 @onready var resource_bar: ResourceBar = %ResourceBar
 @onready var command_panel: CommandPanel = %CommandPanel
+@onready var tech_tree_panel: TechTreePanel = %TechTreePanel
+@onready var age_row: HBoxContainer = %AgeRow
 @onready var _elapsed_label: Label = %ElapsedLabel
 @onready var _message_label: Label = %MessageLabel
 
@@ -27,6 +30,8 @@ var _message_tween: Tween = null
 func _ready() -> void:
 	victory_button.pressed.connect(victory_requested.emit)
 	defeat_button.pressed.connect(defeat_requested.emit)
+	resource_bar.move_age_row_to(age_row)
+	resource_bar.tech_tree_requested.connect(tech_tree_panel.toggle)
 	set_elapsed_seconds(0.0)
 
 

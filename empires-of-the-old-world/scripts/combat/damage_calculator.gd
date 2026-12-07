@@ -25,6 +25,14 @@ static func against_building(attacker: UnitDef, target: BuildingDef, multiplier:
 	return damage(attacker, target.armor_melee, target.armor_pierce, target.tags, multiplier)
 
 
+## Multiplier of a unit's own strikes: 1 + low_hp_attack_bonus below half its
+## hit points (CIVILIZATIONS.md §5, e.g. the Ulfhednar), 1 otherwise.
+static func fury_factor(attacker: Entity) -> float:
+	if attacker.def.low_hp_attack_bonus > 0.0 and attacker.hp * 2 < attacker.def.max_hp:
+		return 1.0 + attacker.def.low_hp_attack_bonus
+	return 1.0
+
+
 ## Multiplier of an area hit at `distance` cells from its centre (1 at the centre, 0.5 at the edge).
 static func area_falloff(distance: float, radius: float) -> float:
 	if radius <= 0.0:

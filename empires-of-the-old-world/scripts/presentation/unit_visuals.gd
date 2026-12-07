@@ -22,6 +22,10 @@ const ATLASES: Dictionary[StringName, String] = {
 	&"knight": "res://assets/placeholders/knight.png",
 	&"ram": "res://assets/placeholders/ram.png",
 	&"catapult": "res://assets/placeholders/catapult.png",
+	&"skutatos": "res://assets/placeholders/skutatos.png",
+	&"ulfhednar": "res://assets/placeholders/ulfhednar.png",
+	&"steppe_rider": "res://assets/placeholders/steppe_rider.png",
+	&"ji_halberdier": "res://assets/placeholders/ji_halberdier.png",
 }
 const FRAME_SIZE: Vector2i = Vector2i(48, 48)
 ## Pixel of the frame that stands on the logical position.

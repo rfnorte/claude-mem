@@ -15,11 +15,23 @@ extends Resource
 ## Key of the visual set used by the presentation layer.
 @export var visual_id: StringName = &""
 
+@export_group("Tech tree")
+## Age the player must have reached to train it (1 = Foundation).
+@export var age: int = 1
+## Empty = every civilization; otherwise only this one (unique unit).
+@export var civ: StringName = &""
+## First unit of the upgrade line this unit belongs to (empty = it is the first).
+## Buildings list the first unit; the player trains the latest upgrade.
+@export var line: StringName = &""
+
 @export_group("Work")
 ## Resources carried per trip (0 = cannot gather).
 @export var carry_capacity: int = 0
 ## Multiplier on the source's gather rate.
 @export var gather_multiplier: float = 1.0
+## Extra multiplier per resource type (resource id -> factor); missing = 1.
+## Gatherers list the four resources so bonuses can scale them.
+@export var gather_bonus: Dictionary[StringName, float] = {}
 @export var can_build: bool = false
 ## Population used by one unit (0 for animals).
 @export var population_cost: int = 1
@@ -54,6 +66,8 @@ extends Resource
 @export var area_radius: float = 0.0
 ## Radius in cells within which an idle unit notices enemies.
 @export var sight: float = 6.0
+## Extra share of the attack while below half hit points (0.25 = +25%).
+@export var low_hp_attack_bonus: float = 0.0
 ## Idle units engage enemies in sight on their own and strike back when hit.
 @export var auto_attack: bool = false
 ## False for units that only attack buildings (rams).
@@ -66,3 +80,12 @@ func can_attack() -> bool:
 
 func is_ranged() -> bool:
 	return attack_range > 0.0
+
+
+## Id of the first unit of its upgrade line.
+func line_id() -> StringName:
+	return id if line.is_empty() else line
+
+
+func gather_factor(resource_type: StringName) -> float:
+	return gather_multiplier * gather_bonus.get(resource_type, 1.0)

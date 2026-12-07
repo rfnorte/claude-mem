@@ -7,6 +7,11 @@ extends PanelContainer
 ## An own production building: one button per unit it trains (cost and time;
 ## disabled when unaffordable or the queue is full) and its queue, the first
 ## with its progress; clicking a queued unit cancels it (full refund).
+## F6: buttons follow the player's tech tree (TechTree): the latest upgrade of
+## each line, the player's own costs and times (civilization, technologies,
+## work rate), buildings and units of a later age disabled with the reason;
+## a building that researches shows one button per technology (and the age
+## advance at the village hall) with what is missing; the queue holds both.
 ## Emits requests only; the session turns them into orders.
 
 signal build_requested(building_id: StringName)
@@ -16,6 +21,7 @@ signal cancel_building_requested(building_id: int)
 signal retreat_requested
 signal train_requested(building_id: int, unit_id: StringName)
 signal cancel_train_requested(building_id: int, slot: int)
+signal research_requested(building_id: int, tech_id: StringName)
 
 var _world: World = null
 var _player: int = 1
@@ -28,6 +34,8 @@ var _title: Label = null
 var _build_buttons: Dictionary[StringName, Button] = {}
 ## Unit id -> its train button; queued units in order (first shows progress).
 var _train_buttons: Dictionary[StringName, Button] = {}
+## Technology id -> its research button.
+var _research_buttons: Dictionary[StringName, Button] = {}
 var _queue_buttons: Array[Button] = []
 var _queue_signature: String = ""
 
@@ -58,18 +66,24 @@ func refresh() -> void:
 		return
 	var player: PlayerState = _world.get_player(_player)
 	for building_id: StringName in _build_buttons:
-		var def: BuildingDef = _world.map.obstacle_defs.get_by_id(building_id) as BuildingDef
-		_build_buttons[building_id].disabled = player == null or not player.stock.can_afford(def.cost)
+		var def: BuildingDef = _world.building_def_for(_player, building_id)
+		var reason: String = TechTexts.building_reason(_world, _player, building_id)
+		_build_buttons[building_id].disabled = player == null or not reason.is_empty() or not player.stock.can_afford(def.cost)
+		_build_buttons[building_id].tooltip_text = reason
 	var building: Building = _world.get_building(_building_id)
 	if building != null and building.complete and (_queue_signature.is_empty() or _queue_signature != _signature(building)):
 		_rebuild()
 		return
-	if building != null and _train_buttons.size() > 0:
+	if building != null and (_train_buttons.size() > 0 or _research_buttons.size() > 0):
 		_refresh_production(building, player)
 
 
 func get_train_button(unit_id: StringName) -> Button:
 	return _train_buttons.get(unit_id, null)
+
+
+func get_research_button(tech_id: StringName) -> Button:
+	return _research_buttons.get(tech_id, null)
 
 
 func get_queue_buttons() -> Array[Button]:
@@ -108,6 +122,7 @@ func _rebuild() -> void:
 		child.free()
 	_build_buttons.clear()
 	_train_buttons.clear()
+	_research_buttons.clear()
 	_queue_buttons.clear()
 	_queue_signature = ""
 	_title = Label.new()
@@ -146,7 +161,8 @@ func _add_worker_commands() -> void:
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 2
 	_rows.add_child(grid)
-	for def: BuildingDef in buildable_defs(_world):
+	for base: BuildingDef in buildable_defs(_world, _player):
+		var def: BuildingDef = _world.building_def_for(_player, base.id)
 		var text: String = "%s\n%s" % [tr(def.name_key), CommandPanel.cost_text(def.cost)]
 		_build_buttons[def.id] = _add_button(text, build_requested.emit.bind(def.id), grid)
 
@@ -155,12 +171,19 @@ func _add_production(building: Building) -> void:
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 2
 	_rows.add_child(grid)
-	for unit_id: StringName in building.def.trains:
-		var def: UnitDef = _world.unit_defs.get_by_id(unit_id) as UnitDef
-		if def == null:
-			continue
-		var text: String = "%s\n%s · %ds" % [tr(def.name_key), CommandPanel.cost_text(def.cost), roundi(def.train_time)]
+	for unit_id: StringName in TechTree.trainable_at(_world, building):
+		var def: UnitDef = _world.unit_def_for(_player, unit_id)
+		var text: String = "%s\n%s" % [tr(def.name_key), TechTexts.cost_and_time(def.cost, def.train_time, building.def.work_rate)]
 		_train_buttons[unit_id] = _add_button(text, train_requested.emit.bind(building.id, unit_id), grid)
+	var techs: Array[StringName] = TechTree.researchable_at(_world, building)
+	if not techs.is_empty():
+		var research_grid: GridContainer = GridContainer.new()
+		research_grid.columns = 2
+		_rows.add_child(research_grid)
+		for tech_id: StringName in techs:
+			var tech: TechDef = _world.tech_def_for(_player, tech_id)
+			var text: String = "%s\n%s" % [tr(tech.name_key), TechTexts.cost_and_time(tech.cost, tech.research_time, building.def.work_rate)]
+			_research_buttons[tech_id] = _add_button(text, research_requested.emit.bind(building.id, tech_id), research_grid)
 	var queue_title: Label = Label.new()
 	queue_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	queue_title.text = tr("PRODUCTION_QUEUE") % [building.queue.size(), _world.rules.production_queue_max]
@@ -175,20 +198,30 @@ func _add_production(building: Building) -> void:
 func _refresh_production(building: Building, player: PlayerState) -> void:
 	var full: bool = building.queue.size() >= _world.rules.production_queue_max
 	for unit_id: StringName in _train_buttons:
-		var def: UnitDef = _world.unit_defs.get_by_id(unit_id) as UnitDef
-		_train_buttons[unit_id].disabled = full or player == null or not player.stock.can_afford(def.cost)
+		var def: UnitDef = _world.unit_def_for(_player, unit_id)
+		var reason: String = TechTexts.unit_reason(_world, _player, def.line_id())
+		_train_buttons[unit_id].disabled = full or not reason.is_empty() or player == null or not player.stock.can_afford(def.cost)
+		_train_buttons[unit_id].tooltip_text = reason
+	for tech_id: StringName in _research_buttons:
+		var tech: TechDef = _world.tech_def_for(_player, tech_id)
+		var reason: String = TechTexts.tech_reason(_world, _player, tech_id)
+		_research_buttons[tech_id].disabled = full or not reason.is_empty() or player == null or not player.stock.can_afford(tech.cost)
+		_research_buttons[tech_id].tooltip_text = "%s\n%s" % [tr(tech.description_key), reason] if not reason.is_empty() \
+			else tr(tech.description_key)
 	for slot: int in _queue_buttons.size():
-		var def: UnitDef = _world.unit_defs.get_by_id(building.queue[slot]) as UnitDef
-		var text: String = tr(def.name_key)
+		var text: String = TechTexts.item_name(_world, _player, building.queue[slot])
 		if slot == 0:
-			var needed: int = Building.ticks_to_train(def)
-			text += " %d%%" % mini(100, building.train_ticks * 100 / needed)
+			var needed: int = TechTexts.queue_ticks(_world, building, building.queue[0])
+			text += " %d%%" % mini(100, building.train_ticks * 100 / maxi(needed, 1))
 		_queue_buttons[slot].text = text
 		_queue_buttons[slot].tooltip_text = tr("COMMAND_CANCEL_TRAIN")
 
 
-static func _signature(building: Building) -> String:
-	return "%d:%s" % [building.id, ",".join(PackedStringArray(building.queue))]
+## Changes when the buttons to show change: the queue, the age, the research done.
+func _signature(building: Building) -> String:
+	var player: PlayerState = _world.get_player(_player)
+	var progress: String = "%d/%d" % [player.age, player.researched.size()] if player != null else ""
+	return "%d:%s:%s" % [building.id, ",".join(PackedStringArray(building.queue)), progress]
 
 
 func _add_button(text: String, action: Callable, parent: Control = null) -> Button:
@@ -223,15 +256,19 @@ func _own_producer() -> Building:
 		return null
 	var building: Building = _world.get_building(_building_id)
 	return building if building != null and building.owner == _player and building.complete \
-		and not building.def.trains.is_empty() else null
+		and (not building.def.trains.is_empty() or not building.def.researches.is_empty()) else null
 
 
-## Buildable defs in menu order (then id).
-static func buildable_defs(world: World) -> Array[BuildingDef]:
+## Buildable defs in menu order (then id); with a player, only those its tree
+## can ever have (not other civilizations' nor its gaps; later ages included).
+static func buildable_defs(world: World, player_id: int = 0) -> Array[BuildingDef]:
 	var defs: Array[BuildingDef] = []
 	for object_id: StringName in world.map.obstacle_defs.ids():
 		var def: BuildingDef = world.map.obstacle_defs.get_by_id(object_id) as BuildingDef
-		if def != null and def.player_buildable:
+		if def == null or not def.player_buildable:
+			continue
+		var status: StringName = TechTree.building_status(world, player_id, def.id) if player_id > 0 else TechTree.OK
+		if status == TechTree.OK or status == TechTree.AGE:
 			defs.append(def)
 	defs.sort_custom(func(a: BuildingDef, b: BuildingDef) -> bool:
 		return a.menu_order < b.menu_order or (a.menu_order == b.menu_order and String(a.id) < String(b.id)))

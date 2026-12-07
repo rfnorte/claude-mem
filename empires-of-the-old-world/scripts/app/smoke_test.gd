@@ -50,6 +50,7 @@ func _run() -> void:
 	await _check_units(GameManager.get_session())
 	await _check_economy(GameManager.get_session())
 	await _check_combat(GameManager.get_session())
+	await _check_civilizations(GameManager.get_session())
 
 	await _send_action(&"pause_menu")
 	_expect_state(GameStateMachine.State.PAUSED, "Esc pauses the match")
@@ -173,8 +174,9 @@ func _check_combat(session: GameSession) -> void:
 	var world: World = session.simulation.world
 	var view: WorldView = session.get_world_view()
 	var centre: Vector2i = Vector2i(session.setup.town_center.centre())
-	var own: Array[Entity] = session.spawn_army(session.nearest_walkable(centre + Vector2i(8, 0)), 6, GameSession.PLAYER)
-	var enemies: Array[Entity] = session.spawn_army(session.nearest_walkable(centre + Vector2i(16, 0)), 6, GameSession.ENEMY)
+	var home: int = world.regions.region_of(world.get_entities()[0].get_cell())  # the starting villagers' land
+	var own: Array[Entity] = session.spawn_army(_cell_in_region(world, centre + Vector2i(8, 0), home), 6, GameSession.PLAYER)
+	var enemies: Array[Entity] = session.spawn_army(_cell_in_region(world, centre + Vector2i(16, 0), home), 6, GameSession.ENEMY)
 	_expect(own.size() == 6 and enemies.size() == 6, "test armies spawned")
 	var ids: PackedInt32Array = PackedInt32Array()
 	for unit: Entity in own:
@@ -184,15 +186,54 @@ func _check_combat(session: GameSession) -> void:
 	_expect(session.get_selection().order_move_at(view.world_to_screen(IsoMath.cell_to_iso(enemies[0].get_cell()))),
 		"right click on an enemy")
 	var corpses: bool = false
-	for step: int in 60:
+	for step: int in 180:  # until the first bodies, at most 90 s of game time (long ways round on some maps)
 		session.simulation.step(10)
 		session.flush_events()
 		view.refresh_units(1.0, 0.05)
 		corpses = corpses or view.get_unit_layer().corpse_count() > 0
+		if corpses:
+			break
 	var killed: float = world.stats.get(&"units_killed", 0.0)
 	_expect(killed > 0.0, "units died in battle")
 	_expect(corpses, "the dead leave bodies")
 	session.get_selection().model.clear()
+
+
+## Civilizations and research (F6): the player's civilization and age are shown,
+## a technology researched from the command panel applies its bonus.
+func _check_civilizations(session: GameSession) -> void:
+	var world: World = session.simulation.world
+	var player: PlayerState = world.get_player(GameSession.PLAYER)
+	_expect(not player.civ.is_empty() and player.stats.civ != null, "the player has a civilization")
+	session.update_stats()
+	_expect(not session.get_hud().resource_bar.get_age_text().is_empty(), "civilization and age shown")
+	session.add_debug_resources()
+	var camp_def: BuildingDef = world.map.obstacle_defs.get_by_id(&"building.lumber_camp") as BuildingDef
+	var site: Vector2i = _free_site(world, session.setup.town_center)
+	var camp: Building = world.add_building(camp_def, GameSession.PLAYER, site, true)
+	session.get_selection().model.select_building(camp.id)
+	session.update_stats()
+	var button: Button = session.get_hud().command_panel.get_research_button(&"tech.iron_axes")
+	_expect(button != null and not button.disabled, "research button offered")
+	if button != null:
+		await _press(button)
+	session.simulation.step(ResearchSystem.ticks_to_research(world, camp, &"tech.iron_axes") + 2)
+	session.flush_events()
+	_expect(player.has_researched(&"tech.iron_axes"), "technology researched from the panel")
+	_expect(world.unit_def_for(GameSession.PLAYER, &"unit.villager").gather_factor(&"wood") > 1.0, "its bonus applies")
+	session.get_selection().model.clear()
+
+
+## Walkable cell of `region` nearest to `near`: an army spawned in a closed
+## pocket of the map (some seeds have one there) would not fit nor reach the fight.
+static func _cell_in_region(world: World, near: Vector2i, region: int) -> Vector2i:
+	for ring: int in 24:
+		for dy: int in range(-ring, ring + 1):
+			for dx: int in range(-ring, ring + 1):
+				var cell: Vector2i = near + Vector2i(dx, dy)
+				if maxi(absi(dx), absi(dy)) == ring and world.regions.region_of(cell) == region and world.occupancy.is_free(cell):
+					return cell
+	return near
 
 
 static func _free_site(world: World, town_center: Building) -> Vector2i:

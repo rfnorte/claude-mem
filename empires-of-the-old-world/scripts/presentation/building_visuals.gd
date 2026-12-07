@@ -10,7 +10,9 @@ extends RefCounted
 ## under the units instead of in the y-sorted entity layer.
 
 const ATLAS_PATH: String = "res://assets/placeholders/buildings.png"
-const ATLAS_SIZE: Vector2i = Vector2i(1024, 1584)
+## F6: the atlas of an architecture (CivilizationDef.architecture), same layout.
+const ARCHITECTURE_PATH: String = "res://assets/placeholders/buildings_%s.png"
+const ATLAS_SIZE: Vector2i = Vector2i(1024, 2464)
 const STAGES: int = 4
 
 ## id -> {"footprint": Vector2i, "height": int (px above the top vertex), "row_y": int, "flat": bool}
@@ -25,7 +27,36 @@ const LAYOUT: Dictionary[StringName, Dictionary] = {
 	&"building.archery_range": {"footprint": Vector2i(3, 3), "height": 72, "row_y": 1016, "flat": false},
 	&"building.stable": {"footprint": Vector2i(3, 3), "height": 72, "row_y": 1184, "flat": false},
 	&"building.siege_workshop": {"footprint": Vector2i(4, 4), "height": 80, "row_y": 1352, "flat": false},
+	&"building.blacksmith": {"footprint": Vector2i(3, 3), "height": 72, "row_y": 1584, "flat": false},
+	&"building.hippodrome": {"footprint": Vector2i(3, 3), "height": 80, "row_y": 1752, "flat": false},
+	&"building.longhall": {"footprint": Vector2i(3, 3), "height": 72, "row_y": 1928, "flat": false},
+	&"building.ordu": {"footprint": Vector2i(3, 3), "height": 72, "row_y": 2096, "flat": false},
+	&"building.imperial_academy": {"footprint": Vector2i(3, 3), "height": 88, "row_y": 2264, "flat": false},
 }
+
+
+static var _textures: Dictionary[StringName, Texture2D] = {}
+
+
+## Architecture of `owner`'s civilization (empty: none, or no such player).
+static func architecture_of(world: World, owner: int) -> StringName:
+	var player: PlayerState = world.get_player(owner) if world != null else null
+	if player == null or player.stats == null or player.stats.civ == null:
+		return &""
+	return player.stats.civ.architecture
+
+
+## The building atlas of `architecture`, loaded once (the generic one if missing).
+static func texture_for(architecture: StringName) -> Texture2D:
+	if not _textures.has(architecture):
+		var path: String = atlas_path(architecture)
+		_textures[architecture] = load(path if ResourceLoader.exists(path) else ATLAS_PATH) as Texture2D
+	return _textures[architecture]
+
+
+## Atlas of `architecture` (the generic one when empty).
+static func atlas_path(architecture: StringName) -> String:
+	return ATLAS_PATH if architecture.is_empty() else ARCHITECTURE_PATH % architecture
 
 
 static func has_visual(building_id: StringName) -> bool:

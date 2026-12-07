@@ -10,6 +10,8 @@ const HIT_RADIUS: float = 0.75
 
 var _dead_units: Array[int] = []
 var _ruined_buildings: Array[int] = []
+## Building id -> player whose hit brought it down (for plunder).
+var _ruined_by: Dictionary[int, int] = {}
 
 
 func strike_unit(world: World, attacker_def: UnitDef, attacker_id: int, attacker_owner: int, target: Entity,
@@ -26,7 +28,7 @@ func strike_unit(world: World, attacker_def: UnitDef, attacker_id: int, attacker
 		_dead_units.append(target.id)
 
 
-func strike_building(world: World, attacker_def: UnitDef, attacker_id: int, building: Building,
+func strike_building(world: World, attacker_def: UnitDef, attacker_id: int, attacker_owner: int, building: Building,
 		multiplier: float = 1.0) -> void:
 	if building.hp() <= 0:
 		return
@@ -37,6 +39,7 @@ func strike_building(world: World, attacker_def: UnitDef, attacker_id: int, buil
 		"hp": building.hp()})
 	if building.hp() == 0:
 		_ruined_buildings.append(building.id)
+		_ruined_by[building.id] = attacker_owner
 
 
 ## Releases a missile from `attacker` at the target (exactly one of the two is not null).
@@ -81,7 +84,8 @@ func area_hit(world: World, index: SpatialIndex, attacker_def: UnitDef, attacker
 	for building: Building in world.get_buildings():
 		var distance: float = TargetFinder.distance_to_building(centre, building)
 		if distance <= radius:
-			strike_building(world, attacker_def, attacker_id, building, DamageCalculator.area_falloff(distance, radius))
+			strike_building(world, attacker_def, attacker_id, attacker_owner, building,
+				DamageCalculator.area_falloff(distance, radius))
 
 
 ## Removes the units and buildings destroyed this tick (in the order they fell).
@@ -97,9 +101,27 @@ func process_casualties(world: World) -> void:
 		world.push_event(&"building_destroyed", {"building": building.id, "def": String(building.def.id),
 			"owner": building.owner, "origin": [building.origin.x, building.origin.y]})
 		world.add_stat(&"buildings_destroyed")
+		var destroyer: int = _ruined_by.get(building.id, 0)
+		_plunder(world, building, destroyer)
 		world.remove_building(building.id)  # its production queue is lost with it
 	_dead_units.clear()
 	_ruined_buildings.clear()
+	_ruined_by.clear()
+
+
+## EffectDef PLUNDER: the destroyer gets back that share of the building's
+## cost, rounded down (an enemy's building only; nothing if its stock is full).
+func _plunder(world: World, building: Building, destroyer: int) -> void:
+	var share: float = world.stats_of(destroyer).effect(EffectDef.Type.PLUNDER)
+	var player: PlayerState = world.get_player(destroyer)
+	if share <= 0.0 or player == null or not TargetFinder.is_enemy(building.owner, destroyer):
+		return
+	var loot: Dictionary[StringName, int] = {}
+	for resource_type: StringName in building.def.cost:
+		loot[resource_type] = floori(building.def.cost[resource_type] * share + 0.000001)
+	if player.stock.add_all(loot):
+		world.push_event(&"plundered", {"player": destroyer, "building": building.id,
+			"loot": ResourceStock.amounts_to_dict(loot)})
 
 
 func _land(world: World, index: SpatialIndex, projectile: Projectile) -> void:
@@ -113,7 +135,7 @@ func _land(world: World, index: SpatialIndex, projectile: Projectile) -> void:
 		return
 	var building: Building = world.get_building(projectile.target_building)
 	if building != null:
-		strike_building(world, projectile.attacker_def, projectile.shooter, building)
+		strike_building(world, projectile.attacker_def, projectile.shooter, projectile.owner, building)
 
 
 ## The unit leaves the world (its load is lost); a huntable animal leaves its carcass.

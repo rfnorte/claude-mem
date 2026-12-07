@@ -18,6 +18,7 @@ var gather_orders: GatherOrderHandler
 var construction_orders: ConstructionOrderHandler
 var combat_orders: CombatOrderHandler
 var production_orders: ProductionOrderHandler = ProductionOrderHandler.new()
+var research_orders: ResearchOrderHandler = ResearchOrderHandler.new()
 var combat_system: CombatSystem
 var paused: bool = false
 
@@ -37,10 +38,12 @@ func _init(match_world: World) -> void:
 	combat_orders = CombatOrderHandler.new(navigator)
 	combat_orders.register(processor)
 	production_orders.register(processor)
+	research_orders.register(processor)
 	command_system = CommandSystem.new(commands, processor)
 	combat_system = CombatSystem.new(navigator)
 	world.systems = [
 		command_system,
+		ResearchSystem.new(),
 		ProductionSystem.new(navigator),
 		ConstructionSystem.new(navigator),
 		EconomySystem.new(navigator),

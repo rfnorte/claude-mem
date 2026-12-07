@@ -27,6 +27,27 @@ static func is_valid_cost(cost: Dictionary[StringName, int]) -> bool:
 	return true
 
 
+## A cost as JSON-compatible data (resource name -> amount).
+static func amounts_to_dict(cost: Dictionary) -> Dictionary:
+	var data: Dictionary = {}
+	for resource_type: Variant in cost:
+		data[str(resource_type)] = cost[resource_type]
+	return data
+
+
+## A cost read back from amounts_to_dict; unknown resources and negative amounts are dropped.
+static func amounts_from_dict(data: Dictionary) -> Dictionary[StringName, int]:
+	var cost: Dictionary[StringName, int] = {}
+	for key: Variant in data:
+		var resource_type: StringName = StringName(str(key))
+		var value: Variant = data[key]
+		if is_type(resource_type) and (value is int or value is float):
+			var number: float = value
+			if number >= 0.0:
+				cost[resource_type] = int(number)
+	return cost
+
+
 func amount(resource_type: StringName) -> int:
 	return _amounts.get(resource_type, 0)
 

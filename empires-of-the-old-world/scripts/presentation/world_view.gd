@@ -10,7 +10,6 @@ extends Node2D
 ## carry their owner's team colour (TeamColours).
 
 const OBJECTS_TEXTURE: Texture2D = preload("res://assets/placeholders/objects.png")
-const BUILDINGS_TEXTURE: Texture2D = preload("res://assets/placeholders/buildings.png")
 
 var _world_map: WorldMap = null
 var _world: World = null
@@ -74,6 +73,7 @@ func bind_world(world: World, player: int = 1) -> void:
 	_debug_overlay.set_world(world)
 	_decals.set_world(world)
 	_ghost.clear()
+	_ghost.texture = BuildingVisuals.texture_for(BuildingVisuals.architecture_of(world, player))
 	world.building_changed.connect(_on_building_changed)
 	for building: Building in world.get_buildings():
 		_on_building_changed(building)
@@ -205,10 +205,11 @@ func _show_building(obstacle: MapObstacle, stage: Building.Stage) -> void:
 	if existing != null:
 		existing.free()
 	var building_id: StringName = obstacle.def.id
-	var node: Node2D = MapObjectView.create_frame(building_id, obstacle.origin, BuildingVisuals.footprint(building_id),
-		BuildingVisuals.frame(building_id, stage), BuildingVisuals.anchor(building_id), BUILDINGS_TEXTURE)
-	node.set_meta(&"stage", stage)
 	var building: Building = _world.get_building(obstacle.id) if _world != null else null
+	var texture: Texture2D = BuildingVisuals.texture_for(BuildingVisuals.architecture_of(_world, building.owner if building != null else 0))
+	var node: Node2D = MapObjectView.create_frame(building_id, obstacle.origin, BuildingVisuals.footprint(building_id),
+		BuildingVisuals.frame(building_id, stage), BuildingVisuals.anchor(building_id), texture)
+	node.set_meta(&"stage", stage)
 	if building != null:
 		_apply_material(node, TeamColours.material_for(building.owner))
 	(_ground_objects if BuildingVisuals.is_flat(building_id) else _entities).add_child(node)

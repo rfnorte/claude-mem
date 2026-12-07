@@ -12,6 +12,8 @@ extends Node2D
 ## tree is paused. The HUD keeps the test buttons that end the match.
 ## F5: forwards every simulation event to the WorldView (combat feedback),
 ## wires training, rally points and retreat, and the debug test armies.
+## F6: gives both players the civilizations of the request, wires research,
+## the technology tree panel and the research/age/plunder messages.
 
 signal outcome_requested(outcome: MatchOutcome.Value)
 signal map_generated(world_map: WorldMap)
@@ -22,6 +24,8 @@ const VILLAGER: StringName = &"unit.villager"
 const STATS_INTERVAL: float = 0.25
 ## Events shown to the player as messages (translation key REJECT_<reason> or EVENT_<type>).
 const MESSAGE_EVENTS: Array[StringName] = [&"building_completed", &"building_destroyed", &"production_blocked"]
+## Events whose message names what happened (EVENT_<type> with one %s).
+const NAMED_EVENTS: Array[StringName] = [&"tech_researched", &"age_reached", &"plundered"]
 const ENEMY: int = 2
 ## Debug armies: one unit of each in turn.
 const ARMY: Array[StringName] = [&"unit.militia", &"unit.spearman", &"unit.archer", &"unit.skirmisher",
@@ -77,6 +81,8 @@ func _ready() -> void:
 		simulation.submit(CancelTrainCommand.new(PLAYER, building_id, slot)))
 	commands.cancel_building_requested.connect(func(building_id: int) -> void:
 		simulation.submit(CancelBuildingCommand.new(PLAYER, building_id)))
+	commands.research_requested.connect(func(building_id: int, tech_id: StringName) -> void:
+		simulation.submit(ResearchCommand.new(PLAYER, building_id, tech_id)))
 	overlay.flag_changed.connect(debug_panel.set_flag)
 	_picker.selected_cell_changed.connect(_hud.cell_info_panel.show_selected)
 	_picker.hovered_cell_changed.connect(_hud.cell_info_panel.show_hovered)
@@ -141,6 +147,7 @@ func spawn_villagers_at_view_centre(count: int) -> void:
 func spawn_army(near: Vector2i, count: int, player_id: int) -> Array[Entity]:
 	if simulation.world.get_player(player_id) == null:
 		simulation.add_player(player_id)
+		_set_civilization(player_id, map_request.enemy_civ if player_id == ENEMY else map_request.player_civ)
 	var spawned: Array[Entity] = []
 	var start: Vector2i = nearest_walkable(near)
 	for index: int in count:
@@ -199,11 +206,13 @@ func _start_simulation() -> void:
 		setup = null
 		simulation.add_player(PLAYER)
 		spawn_villagers(world_map.get_size() / 2, world.rules.start_villagers)
+	_set_civilization(PLAYER, map_request.player_civ)
 	_world_view.bind_world(world, PLAYER)
 	_selection.setup(_world_view, world, simulation.commands, _picker)
 	_hud.selection_panel.set_world(world)
 	_hud.command_panel.set_world(world, PLAYER)
-	_hud.resource_bar.set_player(world.get_player(PLAYER))
+	_hud.resource_bar.set_player(world.get_player(PLAYER), world)
+	_hud.tech_tree_panel.set_world(world, PLAYER)
 	_hud.cell_info_panel.set_world(world)
 	_world_view.get_camera().center_on(focus)
 
@@ -215,11 +224,33 @@ func flush_events() -> void:
 		_world_view.handle_event(event)
 		if type == &"command_rejected" and player == PLAYER:
 			_hud.show_message(tr("REJECT_" + str(event.get("reason", ""))))
+		elif NAMED_EVENTS.has(type) and player == PLAYER:
+			_hud.show_message(tr("EVENT_" + String(type).to_upper()) % _event_subject(event))
 		elif MESSAGE_EVENTS.has(type) and player == PLAYER:
 			var reason: String = str(event.get("reason", ""))
 			_hud.show_message(tr("EVENT_" + String(type).to_upper() + ("_" + reason.to_upper() if not reason.is_empty() else "")))
 		if type == &"unit_stuck" or type == &"command_rejected":
 			Log.debug(LOG_CATEGORY, "simulation event %s" % event)
+
+
+func _event_subject(event: Dictionary) -> String:
+	var world: World = simulation.world
+	if event["type"] == &"age_reached":
+		var age: int = event["age"]
+		return TechTexts.age_name(age)
+	if event["type"] == &"plundered":
+		var loot_data: Dictionary = event["loot"]
+		var loot: Dictionary[StringName, int] = ResourceStock.amounts_from_dict(loot_data)
+		return CommandPanel.cost_text(loot)
+	return TechTexts.item_name(world, PLAYER, StringName(str(event.get("tech", ""))))
+
+
+## Gives `player_id` its civilization (the opponent's is applied when it first appears).
+func _set_civilization(player_id: int, civ_id: StringName) -> void:
+	if not simulation.world.set_civilization(player_id, civ_id):
+		Log.warning(LOG_CATEGORY, "unknown civilization '%s' for player %d; none" % [civ_id, player_id])
+		return
+	Log.info(LOG_CATEGORY, "player %d plays %s" % [player_id, civ_id if not civ_id.is_empty() else &"no civilization"])
 
 
 ## Player concerned by an event: its "player", else its "owner", else the
