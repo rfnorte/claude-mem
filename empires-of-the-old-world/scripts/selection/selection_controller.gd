@@ -3,8 +3,9 @@ extends Node
 ## Player input over the world (TECHNICAL_ARCHITECTURE §8, ECONOMY.md §11):
 ## left click selects a unit (Shift toggles; double click selects every visible
 ## unit of the same type) or a building, left drag selects the units whose feet
-## are in the box, right click gives the contextual order (gather, hunt, build,
-## deposit or move; Shift queues moves), S stops, Ctrl+1..9 assigns a control
+## are in the box, right click gives the contextual order (attack, gather, hunt,
+## build, deposit or move; Shift queues moves; with a production building
+## selected it sets the rally point), S stops, R retreats, Ctrl+1..9 assigns a control
 ## group, 1..9 recalls it (twice quickly: centre the camera).
 ## Modes: PLACING (a building follows the cursor; left click confirms, Shift
 ## keeps placing, right click/Esc cancels) and GATHER_TARGET (next left click
@@ -118,6 +119,8 @@ func box_select(screen_rect: Rect2, additive: bool = false) -> void:
 func order_move_at(screen_position: Vector2, queued: bool = false) -> bool:
 	var cell: Vector2i = _view.screen_to_cell(screen_position)
 	var command: Command = OrderResolver.resolve(_world, player, model.get_ids(), cell, _unit_at(screen_position), queued)
+	if command == null and model.is_empty():
+		command = OrderResolver.rally_order(_world, player, model.get_building(), cell)
 	if command == null:
 		return false
 	_commands.submit(command)
@@ -212,6 +215,12 @@ func stop_selected() -> void:
 		_commands.submit(StopCommand.new(player, model.get_ids()))
 
 
+## Retreat order (COMBAT.md §5): back to the nearest own building, ignoring enemies.
+func retreat_selected() -> void:
+	if not model.is_empty():
+		_commands.submit(RetreatCommand.new(player, model.get_ids()))
+
+
 ## Ctrl+N assigns; N recalls (a second N within DOUBLE_TAP_MSEC centres the camera).
 func handle_group(group: int, assign: bool) -> void:
 	if assign:
@@ -273,6 +282,10 @@ func _update_drag(screen_position: Vector2) -> void:
 func _handle_key(key: InputEventKey) -> void:
 	if key.is_action_pressed(&"unit_stop"):
 		stop_selected()
+		get_viewport().set_input_as_handled()
+		return
+	if key.is_action_pressed(&"unit_retreat"):
+		retreat_selected()
 		get_viewport().set_input_as_handled()
 		return
 	for group: int in range(1, SelectionModel.GROUP_COUNT + 1):

@@ -26,6 +26,8 @@ const SHOWCASE_AREA: Vector2i = Vector2i(18, 7)
 const STAGE_PROGRESS: Array[float] = [0.0, 0.4, 0.8, 1.0]
 const SHOWCASE_BUILDINGS: Array[StringName] = [&"building.mill", &"building.lumber_camp", &"building.mining_camp"]
 const GATHER_TICKS: int = 900
+const COMBAT_AREA: Vector2i = Vector2i(24, 16)
+const ARMY_SIZE: int = 16
 
 var _out_dir: String
 
@@ -87,6 +89,7 @@ func _run() -> void:
 	overlay.set_flag(WorldDebugOverlay.Flag.OBSTACLES, false)
 	session.get_cell_picker().select_cell(CellHighlight.NO_CELL)
 	await _capture_economy(session, tag)
+	await _capture_combat(session, tag)
 	await _capture_units(session, tag)
 	Log.info(LOG_CATEGORY, "captures saved to %s" % _out_dir)
 	GameManager.request_quit(0)
@@ -122,6 +125,60 @@ func _capture_units(session: GameSession, tag: String) -> void:
 	view.get_debug_overlay().set_flag(WorldDebugOverlay.Flag.REGIONS, true)
 	camera.set_zoom_level(1)
 	await _shot("%s_regions_z1" % tag)
+
+
+## F5: two mixed armies (and an enemy barracks) clash east of the town centre;
+## the selected army shows its bars and target lines, missiles fly, the dead
+## fall; then an own barracks with a queue and a rally point.
+func _capture_combat(session: GameSession, tag: String) -> void:
+	var town_centre: Building = session.setup.town_center if session.setup != null else null
+	if town_centre == null:
+		return
+	var world: World = session.simulation.world
+	var site: Vector2i = MatchSetup.find_site(world, COMBAT_AREA, town_centre.origin + Vector2i(-6, -22))
+	if site == Locomotion.NO_CELL:
+		Log.warning(LOG_CATEGORY, "no room for the battle")
+		return
+	var own: Array[Entity] = session.spawn_army(site + Vector2i(3, 6), ARMY_SIZE, GameSession.PLAYER)
+	session.spawn_army(site + Vector2i(15, 6), ARMY_SIZE, GameSession.ENEMY)
+	var barracks: Building = _place_complete(session, &"building.barracks", GameSession.ENEMY, site + Vector2i(20, 1))
+	var controller: SelectionController = session.get_selection()
+	var ids: PackedInt32Array = PackedInt32Array()
+	for unit: Entity in own:
+		ids.append(unit.id)
+	controller.model.set_ids(ids)
+	var view: WorldView = session.get_world_view()
+	controller.order_move_at(view.world_to_screen(IsoMath.cell_to_iso(site + Vector2i(15, 6))))
+	var camera: WorldCamera = view.get_camera()
+	camera.set_zoom_level(3)
+	camera.center_on(IsoMath.logic_to_iso(Vector2(site) + Vector2(10, 6)))
+	session.simulation.step(70)
+	await _shot("%s_combat_clash_z3" % tag)
+	session.simulation.step(90)
+	camera.set_zoom_level(2)
+	await _shot("%s_combat_battle_z2" % tag)
+	controller.model.clear()
+	if barracks != null:
+		controller.model.select_building(barracks.id)
+	var own_barracks: Building = _place_complete(session, &"building.barracks", GameSession.PLAYER, site + Vector2i(2, 12))
+	if own_barracks != null:
+		session.add_debug_resources()
+		for unit_id: StringName in [&"unit.militia", &"unit.spearman", &"unit.spearman"]:
+			session.simulation.submit(TrainUnitCommand.new(GameSession.PLAYER, own_barracks.id, unit_id))
+		session.simulation.submit(SetRallyPointCommand.new(GameSession.PLAYER, own_barracks.id, site + Vector2i(8, 13)))
+		session.simulation.step(120)
+		controller.model.select_building(own_barracks.id)
+		camera.set_zoom_level(3)
+		camera.center_on(IsoMath.logic_to_iso(own_barracks.centre() + Vector2(2, 0)))
+		await _shot("%s_production_rally_z3" % tag)
+	controller.model.clear()
+
+
+static func _place_complete(session: GameSession, building_id: StringName, player: int, origin: Vector2i) -> Building:
+	var world: World = session.simulation.world
+	if world.get_player(player) == null:
+		session.simulation.add_player(player)
+	return world.add_building(_building_def(world, building_id), player, origin, true)
 
 
 func _capture_economy(session: GameSession, tag: String) -> void:

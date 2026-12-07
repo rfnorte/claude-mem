@@ -21,7 +21,7 @@ func tick(world: World) -> void:
 
 ## Ticks needed to produce one unit of `def`.
 static func train_ticks_of(def: UnitDef) -> int:
-	return maxi(1, ceili(def.train_time / SimClock.TICK_SECONDS - 0.000001))
+	return Building.ticks_to_train(def)
 
 
 func _advance(world: World, building: Building) -> void:

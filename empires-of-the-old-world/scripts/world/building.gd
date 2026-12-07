@@ -53,6 +53,11 @@ func hp() -> int:
 	return maxi(built_hp() - damage, 0)
 
 
+## Ticks needed to produce one unit of `unit_def` (also read by the UI for progress).
+static func ticks_to_train(unit_def: UnitDef) -> int:
+	return maxi(1, ceili(unit_def.train_time / SimClock.TICK_SECONDS - 0.000001))
+
+
 ## Produces units: complete and with something to train.
 func can_train(unit_id: StringName) -> bool:
 	return complete and def.trains.has(unit_id)

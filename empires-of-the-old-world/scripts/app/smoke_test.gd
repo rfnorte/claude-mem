@@ -49,6 +49,7 @@ func _run() -> void:
 	await _check_world(GameManager.get_session())
 	await _check_units(GameManager.get_session())
 	await _check_economy(GameManager.get_session())
+	await _check_combat(GameManager.get_session())
 
 	await _send_action(&"pause_menu")
 	_expect_state(GameStateMachine.State.PAUSED, "Esc pauses the match")
@@ -164,6 +165,34 @@ func _check_economy(session: GameSession) -> void:
 	session.simulation.step(1600)
 	_expect(stock.amount(&"wood") > wood, "wood delivered to the town centre")
 	controller.model.clear()
+
+
+## F5: two test armies meet; a right click orders the attack; units die and
+## leave bodies; the selection panel shows the unit's combat values.
+func _check_combat(session: GameSession) -> void:
+	var world: World = session.simulation.world
+	var view: WorldView = session.get_world_view()
+	var centre: Vector2i = Vector2i(session.setup.town_center.centre())
+	var own: Array[Entity] = session.spawn_army(session.nearest_walkable(centre + Vector2i(8, 0)), 6, GameSession.PLAYER)
+	var enemies: Array[Entity] = session.spawn_army(session.nearest_walkable(centre + Vector2i(16, 0)), 6, GameSession.ENEMY)
+	_expect(own.size() == 6 and enemies.size() == 6, "test armies spawned")
+	var ids: PackedInt32Array = PackedInt32Array()
+	for unit: Entity in own:
+		ids.append(unit.id)
+	session.get_selection().model.set_ids(ids)
+	await _frames(STEP_FRAMES)
+	_expect(session.get_selection().order_move_at(view.world_to_screen(IsoMath.cell_to_iso(enemies[0].get_cell()))),
+		"right click on an enemy")
+	var corpses: bool = false
+	for step: int in 60:
+		session.simulation.step(10)
+		session.flush_events()
+		view.refresh_units(1.0, 0.05)
+		corpses = corpses or view.get_unit_layer().corpse_count() > 0
+	var killed: float = world.stats.get(&"units_killed", 0.0)
+	_expect(killed > 0.0, "units died in battle")
+	_expect(corpses, "the dead leave bodies")
+	session.get_selection().model.clear()
 
 
 static func _free_site(world: World, town_center: Building) -> Vector2i:

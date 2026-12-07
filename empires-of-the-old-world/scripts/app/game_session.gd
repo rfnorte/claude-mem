@@ -10,6 +10,8 @@ extends Node2D
 ## resources), shows resources/population, the command panel (build, gather,
 ## stop, cancel) and the messages of refused orders. Everything stops while the
 ## tree is paused. The HUD keeps the test buttons that end the match.
+## F5: forwards every simulation event to the WorldView (combat feedback),
+## wires training, rally points and retreat, and the debug test armies.
 
 signal outcome_requested(outcome: MatchOutcome.Value)
 signal map_generated(world_map: WorldMap)
@@ -19,7 +21,14 @@ const PLAYER: int = 1
 const VILLAGER: StringName = &"unit.villager"
 const STATS_INTERVAL: float = 0.25
 ## Events shown to the player as messages (translation key REJECT_<reason> or EVENT_<type>).
-const MESSAGE_EVENTS: Array[StringName] = [&"building_completed"]
+const MESSAGE_EVENTS: Array[StringName] = [&"building_completed", &"building_destroyed", &"production_blocked"]
+const ENEMY: int = 2
+## Debug armies: one unit of each in turn.
+const ARMY: Array[StringName] = [&"unit.militia", &"unit.spearman", &"unit.archer", &"unit.skirmisher",
+	&"unit.scout", &"unit.knight", &"unit.ram", &"unit.catapult"]
+## Debug army of the enemy: this many cells east of the view centre.
+const ENEMY_OFFSET: Vector2i = Vector2i(12, 0)
+const DEBUG_RESOURCES: int = 1000
 
 var elapsed_seconds: float = 0.0
 var world_map: WorldMap = null
@@ -53,12 +62,19 @@ func _ready() -> void:
 	debug_panel.flag_toggled.connect(overlay.set_flag)
 	debug_panel.regenerate_requested.connect(regenerate)
 	debug_panel.spawn_requested.connect(spawn_villagers_at_view_centre)
+	debug_panel.army_requested.connect(spawn_army_at_view_centre)
+	debug_panel.resources_requested.connect(add_debug_resources)
 	_selection.model.changed.connect(_on_selection_changed)
 	_selection.feedback.connect(func(key: String) -> void: _hud.show_message(tr(key)))
 	var commands: CommandPanel = _hud.command_panel
 	commands.build_requested.connect(_on_build_requested)
 	commands.gather_requested.connect(func() -> void: _selection.begin_gather_targeting())
 	commands.stop_requested.connect(_selection.stop_selected)
+	commands.retreat_requested.connect(_selection.retreat_selected)
+	commands.train_requested.connect(func(building_id: int, unit_id: StringName) -> void:
+		simulation.submit(TrainUnitCommand.new(PLAYER, building_id, unit_id)))
+	commands.cancel_train_requested.connect(func(building_id: int, slot: int) -> void:
+		simulation.submit(CancelTrainCommand.new(PLAYER, building_id, slot)))
 	commands.cancel_building_requested.connect(func(building_id: int) -> void:
 		simulation.submit(CancelBuildingCommand.new(PLAYER, building_id)))
 	overlay.flag_changed.connect(debug_panel.set_flag)
@@ -76,7 +92,7 @@ func _process(delta: float) -> void:
 		return
 	simulation.advance(delta)
 	_world_view.refresh_units(simulation.get_alpha(), delta)
-	_flush_events()
+	flush_events()
 	_stats_timer -= delta
 	if _stats_timer <= 0.0:
 		_stats_timer = STATS_INTERVAL
@@ -120,6 +136,34 @@ func spawn_villagers_at_view_centre(count: int) -> void:
 		_hud.show_message(tr("REJECT_population_cap"))
 
 
+## Debug: a mixed army of `count` units (ARMY in turn) for the player or the
+## enemy (ENEMY_OFFSET cells east), ignoring the population cap.
+func spawn_army(near: Vector2i, count: int, player_id: int) -> Array[Entity]:
+	if simulation.world.get_player(player_id) == null:
+		simulation.add_player(player_id)
+	var spawned: Array[Entity] = []
+	var start: Vector2i = nearest_walkable(near)
+	for index: int in count:
+		spawned.append_array(simulation.spawn_units(ARMY[index % ARMY.size()], player_id, start, 1))
+	Log.info(LOG_CATEGORY, "spawned an army of %d for player %d near %s" % [spawned.size(), player_id, start])
+	return spawned
+
+
+func spawn_army_at_view_centre(count: int, enemy: bool) -> void:
+	var centre: Vector2i = IsoMath.iso_to_cell(_world_view.get_camera().get_screen_center_position())
+	spawn_army(centre + (ENEMY_OFFSET if enemy else Vector2i.ZERO), count, ENEMY if enemy else PLAYER)
+
+
+## Debug: DEBUG_RESOURCES of every resource for the player.
+func add_debug_resources() -> void:
+	var player: PlayerState = simulation.world.get_player(PLAYER)
+	if player == null:
+		return
+	for resource_type: StringName in ResourceStock.TYPES:
+		player.stock.add(resource_type, DEBUG_RESOURCES)
+	_hud.resource_bar.refresh()
+
+
 ## Nearest walkable cell to `cell` (the cell itself when walkable).
 func nearest_walkable(cell: Vector2i) -> Vector2i:
 	var clamped: Vector2i = cell.clamp(Vector2i.ZERO, world_map.get_size() - Vector2i.ONE)
@@ -155,7 +199,7 @@ func _start_simulation() -> void:
 		setup = null
 		simulation.add_player(PLAYER)
 		spawn_villagers(world_map.get_size() / 2, world.rules.start_villagers)
-	_world_view.bind_world(world)
+	_world_view.bind_world(world, PLAYER)
 	_selection.setup(_world_view, world, simulation.commands, _picker)
 	_hud.selection_panel.set_world(world)
 	_hud.command_panel.set_world(world, PLAYER)
@@ -164,16 +208,32 @@ func _start_simulation() -> void:
 	_world_view.get_camera().center_on(focus)
 
 
-func _flush_events() -> void:
+func flush_events() -> void:
 	for event: Dictionary in simulation.world.drain_events():
 		var type: StringName = event["type"]
-		var player: int = event.get("player", PLAYER)
+		var player: int = _event_player(event)
+		_world_view.handle_event(event)
 		if type == &"command_rejected" and player == PLAYER:
 			_hud.show_message(tr("REJECT_" + str(event.get("reason", ""))))
 		elif MESSAGE_EVENTS.has(type) and player == PLAYER:
-			_hud.show_message(tr("EVENT_" + String(type).to_upper()))
+			var reason: String = str(event.get("reason", ""))
+			_hud.show_message(tr("EVENT_" + String(type).to_upper() + ("_" + reason.to_upper() if not reason.is_empty() else "")))
 		if type == &"unit_stuck" or type == &"command_rejected":
 			Log.debug(LOG_CATEGORY, "simulation event %s" % event)
+
+
+## Player concerned by an event: its "player", else its "owner", else the
+## owner of its building (production events), else the local player.
+func _event_player(event: Dictionary) -> int:
+	if event.has("player"):
+		var player: int = event["player"]
+		return player
+	if event.has("owner"):
+		var owner_id: int = event["owner"]
+		return owner_id
+	var building_id: int = event.get("building", 0)
+	var building: Building = simulation.world.get_building(building_id)
+	return building.owner if building != null else PLAYER
 
 
 func update_stats() -> void:
@@ -194,6 +254,7 @@ func _on_selection_changed() -> void:
 	var ids: PackedInt32Array = _selection.model.get_ids()
 	_hud.selection_panel.show_selection(ids, _selection.model.get_building())
 	_hud.command_panel.show_selection(ids, _selection.model.get_building())
+	_world_view.set_combat_selection(ids, _selection.model.get_building())
 
 
 func _on_build_requested(building_id: StringName) -> void:

@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/presentation/ground_decals.gd" id="6_decals"]
 [ext_resource type="Script" path="res://scripts/presentation/unit_layer.gd" id="7_units"]
 [ext_resource type="Script" path="res://scripts/presentation/placement_ghost.gd" id="8_ghost"]
+[ext_resource type="Script" path="res://scripts/presentation/combat_overlay.gd" id="9_combat"]
 
 [node name="WorldView" type="Node2D"]
 texture_filter = 1
@@ -28,6 +29,11 @@ script = ExtResource("6_decals")
 [node name="Entities" type="Node2D" parent="."]
 unique_name_in_owner = true
 y_sort_enabled = true
+
+[node name="CombatOverlay" type="Node2D" parent="."]
+unique_name_in_owner = true
+z_index = 8
+script = ExtResource("9_combat")
 
 [node name="PlacementGhost" type="Node2D" parent="."]
 unique_name_in_owner = true

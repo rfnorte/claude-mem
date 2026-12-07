@@ -6,7 +6,11 @@ extends Node
 ## interpolated between the last two ticks; facing (8 directions, 5 drawn + 3
 ## mirrored) and idle/walk animation come from the logical movement; units at
 ## work (gathering, building) face their target and play a slow work cycle.
-## The atlas of each unit comes from its def's visual_id (UnitVisuals.ATLASES).
+## The atlas of each unit comes from its def's visual_id (UnitVisuals.ATLASES)
+## and the team colour from TeamColours (shared material per owner).
+## Combat feedback (F5, from the simulation events, handle_event): a short red
+## flash when hit, a lunge towards the target during the attack windup, and the
+## body of a dead unit stays fallen and fades for CORPSE_SECONDS.
 
 ## View state of one unit.
 class UnitView:
@@ -14,10 +18,27 @@ class UnitView:
 	var row: UnitVisuals.Row = UnitVisuals.Row.S
 	var flipped: bool = false
 	var phase: float = 0.0
+	var flash: float = 0.0
+	## Lunge: seconds since the attack started, its windup and direction (pixels).
+	var lunge: float = -1.0
+	var lunge_windup: float = 0.0
+	var lunge_direction: Vector2 = Vector2.ZERO
+
+
+## A dead unit's sprite while it fades.
+class Corpse:
+	var sprite: Sprite2D
+	var left: float = 0.0
 
 
 const TEXTURE: Texture2D = preload("res://assets/placeholders/villager.png")
 const WORK_FPS: float = 5.0
+const FLASH_SECONDS: float = 0.15
+const FLASH_COLOUR: Color = Color(1.0, 0.35, 0.3)
+const LUNGE_PIXELS: float = 3.0
+const LUNGE_RECOVERY: float = 0.15
+const CORPSE_SECONDS: float = 3.0
+const CORPSE_COLOUR: Color = Color(0.55, 0.5, 0.45)
 
 var _world: World = null
 var _container: Node2D = null
@@ -27,6 +48,7 @@ var _views: Dictionary[int, UnitView] = {}
 var _feet: Dictionary[int, Vector2] = {}
 var _time: float = 0.0
 var _textures: Dictionary[StringName, Texture2D] = {}
+var _corpses: Array[Corpse] = []
 
 
 func bind_world(world: World, container: Node2D, decals: GroundDecals) -> void:
@@ -49,7 +71,11 @@ func unbind() -> void:
 	for view: UnitView in _views.values():
 		if is_instance_valid(view.sprite):
 			view.sprite.free()
+	for corpse: Corpse in _corpses:
+		if is_instance_valid(corpse.sprite):
+			corpse.sprite.free()
 	_views.clear()
+	_corpses.clear()
 	_feet.clear()
 	_world = null
 
@@ -62,8 +88,37 @@ func refresh(alpha: float, delta: float) -> void:
 	for entity: Entity in _world.get_entities():
 		var view: UnitView = _views.get(entity.id)
 		if view != null:
+			_advance_feedback(view, delta)
 			_update_view(entity, view, alpha)
+	_fade_corpses(delta)
 	_decals.advance(delta)
+
+
+## Combat feedback from a simulation event (GameSession forwards every event).
+func handle_event(event: Dictionary) -> void:
+	var type: StringName = event.get("type", &"")
+	var unit_id: int = event.get("unit", 0)
+	var view: UnitView = _views.get(unit_id)
+	if view == null or _world == null:
+		return
+	if type == &"unit_damaged":
+		view.flash = FLASH_SECONDS
+	elif type == &"attack_started":
+		var ticks: int = event.get("impact_ticks", 1)
+		var target_unit: int = event.get("target_unit", 0)
+		var target_building: int = event.get("target_building", 0)
+		var entity: Entity = _world.get_entity(unit_id)
+		var target: Vector2 = _target_position(target_unit, target_building)
+		if entity == null or target == Vector2.INF:
+			return
+		view.lunge = 0.0
+		view.lunge_windup = ticks * SimClock.TICK_SECONDS
+		var pixels: float = LUNGE_PIXELS * (0.4 if entity.def.is_ranged() else 1.0)
+		view.lunge_direction = IsoMath.logic_to_iso(target - entity.position).normalized() * pixels
+
+
+func corpse_count() -> int:
+	return _corpses.size()
 
 
 func get_feet(unit_id: int) -> Vector2:
@@ -119,6 +174,46 @@ func _update_view(entity: Entity, view: UnitView, alpha: float) -> void:
 	var frame: int = int((_time + view.phase) * (WORK_FPS if working else UnitVisuals.fps(animation)))
 	view.sprite.region_rect = Rect2(UnitVisuals.frame_rect(view.row, animation, frame))
 	view.sprite.flip_h = view.flipped
+	view.sprite.position = feet + _lunge_offset(view)
+	view.sprite.modulate = Color.WHITE.lerp(FLASH_COLOUR, view.flash / FLASH_SECONDS)
+
+
+func _advance_feedback(view: UnitView, delta: float) -> void:
+	view.flash = maxf(view.flash - delta, 0.0)
+	if view.lunge >= 0.0:
+		view.lunge += delta
+		if view.lunge > view.lunge_windup + LUNGE_RECOVERY:
+			view.lunge = -1.0
+
+
+## Leans in during the windup (full at the impact), then back.
+static func _lunge_offset(view: UnitView) -> Vector2:
+	if view.lunge < 0.0:
+		return Vector2.ZERO
+	var weight: float = view.lunge / maxf(view.lunge_windup, 0.001) if view.lunge <= view.lunge_windup \
+		else 1.0 - (view.lunge - view.lunge_windup) / LUNGE_RECOVERY
+	return (view.lunge_direction * clampf(weight, 0.0, 1.0)).round()
+
+
+func _target_position(target_unit: int, target_building: int) -> Vector2:
+	var unit: Entity = _world.get_entity(target_unit) if target_unit != 0 else null
+	if unit != null:
+		return unit.position
+	var building: Building = _world.get_building(target_building) if target_building != 0 else null
+	return building.centre() if building != null else Vector2.INF
+
+
+func _fade_corpses(delta: float) -> void:
+	var index: int = _corpses.size() - 1
+	while index >= 0:
+		var corpse: Corpse = _corpses[index]
+		corpse.left -= delta
+		if corpse.left <= 0.0:
+			corpse.sprite.queue_free()
+			_corpses.remove_at(index)
+		else:
+			corpse.sprite.modulate.a = minf(corpse.left / (CORPSE_SECONDS * 0.5), 1.0)
+		index -= 1
 
 
 func _face_work_target(entity: Entity, view: UnitView) -> void:
@@ -151,6 +246,7 @@ func _on_entity_added(entity: Entity) -> void:
 	view.sprite.centered = false
 	view.sprite.region_enabled = true
 	view.sprite.offset = -Vector2(UnitVisuals.FEET)
+	view.sprite.material = TeamColours.material_for(entity.owner)
 	_container.add_child(view.sprite)
 	_views[entity.id] = view
 	_update_view(entity, view, 1.0)
@@ -159,6 +255,22 @@ func _on_entity_added(entity: Entity) -> void:
 func _on_entity_removed(entity: Entity) -> void:
 	var view: UnitView = _views.get(entity.id)
 	if view != null:
-		view.sprite.queue_free()
 		_views.erase(entity.id)
+		if entity.hp <= 0 and entity.def.harvest_obstacle.is_empty():
+			_leave_corpse(view)
+		else:
+			view.sprite.queue_free()
 	_feet.erase(entity.id)
+
+
+## The fallen body: lying on its side, darker, not pickable, fading out.
+func _leave_corpse(view: UnitView) -> void:
+	var corpse: Corpse = Corpse.new()
+	corpse.sprite = view.sprite
+	corpse.left = CORPSE_SECONDS
+	corpse.sprite.name = "corpse_%s" % corpse.sprite.name
+	corpse.sprite.rotation = -PI / 2.0 if view.flipped else PI / 2.0
+	corpse.sprite.offset = -Vector2(UnitVisuals.FEET.x, UnitVisuals.FEET.y - 4)
+	corpse.sprite.modulate = CORPSE_COLOUR
+	corpse.sprite.region_rect = Rect2(UnitVisuals.frame_rect(view.row, UnitVisuals.Anim.IDLE, 0))
+	_corpses.append(corpse)

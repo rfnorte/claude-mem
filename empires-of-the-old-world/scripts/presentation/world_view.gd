@@ -3,8 +3,11 @@ extends Node2D
 ## Visual representation of a WorldMap (ISOMETRIC.md §4): terrain TileMapLayer,
 ## flat ground objects (fields), ground decals (shadows, selection rings),
 ## y-sorted entity layer (obstacles, buildings by construction stage, terrain
-## decoration, units), placement preview, debug overlay, cell highlight and the camera.
-## Reacts to WorldMap / World signals; never changes the simulation.
+## decoration, units), combat overlay (hit points, missiles, target lines; F5),
+## placement preview, debug overlay, cell highlight and the camera.
+## Reacts to WorldMap / World signals and to the simulation events the session
+## forwards (handle_event); never changes the simulation. Buildings and units
+## carry their owner's team colour (TeamColours).
 
 const OBJECTS_TEXTURE: Texture2D = preload("res://assets/placeholders/objects.png")
 const BUILDINGS_TEXTURE: Texture2D = preload("res://assets/placeholders/buildings.png")
@@ -20,6 +23,7 @@ var _decor_nodes: Dictionary[Vector2i, Node2D] = {}
 @onready var _decals: GroundDecals = %GroundDecals
 @onready var _entities: Node2D = %Entities
 @onready var _units: UnitLayer = %UnitLayer
+@onready var _combat: CombatOverlay = %CombatOverlay
 @onready var _debug_overlay: WorldDebugOverlay = %DebugOverlay
 @onready var _highlight: CellHighlight = %CellHighlight
 @onready var _camera: WorldCamera = %WorldCamera
@@ -61,10 +65,12 @@ func build(world_map: WorldMap) -> void:
 
 ## Shows the units of `world` (whose map must be the one built) and enables
 ## the navigation debug views.
-func bind_world(world: World) -> void:
+func bind_world(world: World, player: int = 1) -> void:
 	_unbind_world()
 	_world = world
 	_units.bind_world(world, _entities, _decals)
+	_combat.bind_world(world, _units, player)
+	world.projectiles.projectile_removed.connect(_on_projectile_removed)
 	_debug_overlay.set_world(world)
 	_decals.set_world(world)
 	_ghost.clear()
@@ -76,7 +82,30 @@ func bind_world(world: World) -> void:
 ## Per-frame update after the simulation advanced (interpolation alpha in [0, 1]).
 func refresh_units(alpha: float, delta: float) -> void:
 	_units.refresh(alpha, delta)
+	_combat.refresh(alpha, delta)
 	_debug_overlay.on_world_changed()
+
+
+## Visual feedback of a simulation event (hits, attacks, destruction).
+func handle_event(event: Dictionary) -> void:
+	_units.handle_event(event)
+	_combat.handle_event(event)
+	var type: StringName = event.get("type", &"")
+	if type == &"building_destroyed" and _world_map != null:
+		var def_id: StringName = StringName(str(event.get("def", "")))
+		var def: ObstacleDef = _world_map.obstacle_defs.get_by_id(def_id) as ObstacleDef
+		var origin: Vector2i = Locomotion.cell_from(event.get("origin", []))
+		if def != null and origin != Locomotion.NO_CELL:
+			_decals.add_rubble(origin, def.footprint)
+
+
+## Selection shown by the combat overlay (bars, target lines, rally point).
+func set_combat_selection(unit_ids: PackedInt32Array, building_id: int) -> void:
+	_combat.set_selection(unit_ids, building_id)
+
+
+func get_combat_overlay() -> CombatOverlay:
+	return _combat
 
 
 func get_unit_layer() -> UnitLayer:
@@ -179,6 +208,9 @@ func _show_building(obstacle: MapObstacle, stage: Building.Stage) -> void:
 	var node: Node2D = MapObjectView.create_frame(building_id, obstacle.origin, BuildingVisuals.footprint(building_id),
 		BuildingVisuals.frame(building_id, stage), BuildingVisuals.anchor(building_id), BUILDINGS_TEXTURE)
 	node.set_meta(&"stage", stage)
+	var building: Building = _world.get_building(obstacle.id) if _world != null else null
+	if building != null:
+		_apply_material(node, TeamColours.material_for(building.owner))
 	(_ground_objects if BuildingVisuals.is_flat(building_id) else _entities).add_child(node)
 	_obstacle_nodes[obstacle.id] = node
 	_debug_overlay.queue_redraw()
@@ -188,6 +220,19 @@ func _on_building_changed(building: Building) -> void:
 	var obstacle: MapObstacle = _world_map.get_obstacle(building.id)
 	if obstacle != null and BuildingVisuals.has_visual(obstacle.def.id):
 		_show_building(obstacle, building.stage())
+
+
+static func _apply_material(node: Node2D, team_material: Material) -> void:
+	node.material = team_material
+	for child: Node in node.get_children():
+		var sprite: Node2D = child as Node2D
+		if sprite != null:
+			sprite.material = team_material
+
+
+func _on_projectile_removed(projectile: Projectile) -> void:
+	if projectile.is_area():
+		_decals.add_impact(projectile.aim, projectile.attacker_def.area_radius)
 
 
 func _on_obstacle_removed(obstacle: MapObstacle) -> void:
@@ -201,6 +246,10 @@ func _on_obstacle_removed(obstacle: MapObstacle) -> void:
 func _unbind_world() -> void:
 	if _world != null and _world.building_changed.is_connected(_on_building_changed):
 		_world.building_changed.disconnect(_on_building_changed)
+	if _world != null and _world.projectiles.projectile_removed.is_connected(_on_projectile_removed):
+		_world.projectiles.projectile_removed.disconnect(_on_projectile_removed)
+	if _combat != null:
+		_combat.unbind()
 	_world = null
 
 
