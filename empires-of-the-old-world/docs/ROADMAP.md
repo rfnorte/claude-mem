@@ -74,6 +74,16 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 - **Resultado:** ver DEVELOPMENT_LOG 2026-12-07 — F1★d e COMBAT.md §10–12. 9 counters ✔✔ verificados dos dois lados; p95 com 500 unidades
   em batalha 11,5 ms (orçamento 12). Pendente: medir vistas/shader em hardware de referência (T-22), pico do tick 1 (T-19).
 
+### F1★e — Civilizações e tecnologia (brief "Fase 6 — Civilizations & Technology") · L · **Em revisão (2026-12-07)**
+- **Mapeamento:** antecipa do **M3** o sistema de eras/tecnologias/modificadores e Bizantinos/Mongóis, e do **M4** Vikings, Chineses e a Era IV
+  (sem muralhas, torres, castelos nem unidades especiais).
+- **Âmbito:** 4 civilizações em dados (bónus económicos e militares, edifício e unidade exclusivos, 2 tecnologias exclusivas, 2 lacunas,
+  arquitetura própria); 4 eras (Fundação, Expansão, Império, Hegemonia); investigação com custos, tempos, pré-requisitos e requisitos de era;
+  melhorias de linha; escolha de civilização no menu; árvore tecnológica na UI; World v4; testes de bónus por civilização e regressão de
+  balanceamento por fotografia dourada.
+- **Resultado:** ver DEVELOPMENT_LOG 2026-12-07 — F1★e e `docs/systems/CIVILIZATIONS.md`. Pendente: unidades especiais (M4), afinação
+  dos exclusivos face ao Cavaleiro (GAME_BALANCE §9), IA a investigar.
+
 ### F0.2 — Spikes técnicos · M · *(S1, S2-estático e S5 já cumpridos na F1★)*
 - **Objetivo:** validar os maiores riscos antes de construir sistemas. Código de spike vive em `scenes/debug/spikes/` + `tests/spikes/` e só é promovido a produção se cumprir as regras de código.
 - **Spikes:** S1 Projeção/picking · S2 Ordenação de edifícios · S3 Cor de equipa/batching · S4 Desempenho 500 agentes (headless + render) · S5 Resoluções/pixel-perfect.
@@ -124,8 +134,8 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 
 | Milestone | Pacotes de trabalho principais |
 |---|---|
-| **M3 Vertical Slice** | Eras I–III + sistema de tecnologias/modificadores · roster: lanceiro, escaramuçador, arqueiro, batedor, cavaleiro · projéteis e combate à distância · formações completas e posturas · nevoeiro de guerra + minimapa · gravação/carregamento completos + autosave · ecrã de Batalha Livre · Bizantinos e Mongóis (bónus, únicos) · Mercado · sistema de campanha + 1 missão de demonstração · **arte final de 1 civilização** + terreno · primeira passagem de áudio · export Windows |
-| **M4 Alpha** | Vikings e Chineses · Era IV · cerco, muralhas, portões, torres, castelos, guarnição · Maravilha e Pontuação · IA com 4 dificuldades · gerador de mapas (5 tipos) · prólogo-tutorial · Códex · menu de opções (vídeo, áudio, controlos, escala UI) · localização PT/EN |
+| **M3 Vertical Slice** | ~~Eras I–III + sistema de tecnologias/modificadores~~ (antecipado na F1★e) · roster: lanceiro, escaramuçador, arqueiro, batedor, cavaleiro · projéteis e combate à distância · formações completas e posturas · nevoeiro de guerra + minimapa · gravação/carregamento completos + autosave · ecrã de Batalha Livre · ~~Bizantinos e Mongóis (bónus, únicos)~~ (F1★e) · Mercado · sistema de campanha + 1 missão de demonstração · **arte final de 1 civilização** + terreno · primeira passagem de áudio · export Windows |
+| **M4 Alpha** | ~~Vikings e Chineses · Era IV~~ (F1★e; faltam as unidades especiais) · cerco, muralhas, portões, torres, castelos, guarnição · Maravilha e Pontuação · IA com 4 dificuldades · gerador de mapas (5 tipos) · prólogo-tutorial · Códex · menu de opções (vídeo, áudio, controlos, escala UI) · localização PT/EN |
 | **M5 Campanhas** | 16 missões, diálogos, retratos, ilustrações, testes automáticos por missão, revisão factual |
 | **M6 Beta** | Arte final das 4 civilizações · música e SFX finais · balanceamento por soak (KPIs) · otimização para 500 unidades (GDExtension se medido necessário) · acessibilidade · polimento de UI · QA completo |
 | **M7 Release** | Correções finais, build Windows (instalador/loja a definir), notas de versão, `CREDITS.md` final |

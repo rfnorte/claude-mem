@@ -144,8 +144,8 @@ empires-of-the-old-world/
 │   ├── economy/                  # ECONOMY
 │   ├── construction/             # CONSTRUCTION
 │   ├── combat/                   # COMBAT
-│   ├── technology/               # TECHNOLOGY: ModifierStack, TechSystem, AgeSystem
-│   ├── civilizations/            # CIVILIZATIONS: aplicação de CivilizationDef
+│   ├── technology/               # TECHNOLOGY: ResearchOrderHandler, ResearchSystem (F6; consultas em world/, ADR-044)
+│   ├── civilizations/            # CIVILIZATIONS: vazio na F6 — aplicar uma civ é World.set_civilization (ADR-044)
 │   ├── vision/                   # nevoeiro de guerra (Vertical Slice)
 │   ├── victory/                  # condições de vitória
 │   ├── ai/                       # AI
@@ -186,8 +186,8 @@ Optámos pela separação por tipo **com subpastas espelhadas por módulo** (ex.
 | **Construction** | L2 | Validação de colocação, fundações, progresso, reparação, muralhas (segmentos/portões), atualização de ocupação. **F4:** `PlacementRules`, `ConstructionOrderHandler` (Place/Build/CancelBuilding, pagamento e reembolso), `ConstructionSystem` (progresso, etapas, conclusão) (ECONOMY.md §5, §9) | Desenho do *ghost* (Apresentação) |
 | **Combat** | L2 | Aquisição de alvos, ciclo de ataque, `DamageCalculator`, projéteis, dano de área, guarnição ofensiva, morte. **F5:** `CombatSystem` (aquisição 5 Hz, histerese, perseguição, trela, golpes simultâneos), `TargetFinder`, `SpatialIndex` (blocos 4×4), `CombatResolver` (golpes, projéteis, área, mortes, destruição), `CombatOrderHandler` (Attack/Retreat) (COMBAT.md) | Animações |
 | **Production** | L2 | Filas de produção dos edifícios, tempos, saída das unidades, ponto de reunião. **F5:** `ProductionOrderHandler` (Train/CancelTrain/SetRallyPoint, pagamento e reembolso), `ProductionSystem` (progresso, bloqueio por população/espaço, ida para o ponto de reunião) (COMBAT.md §8, ADR-035) | UI |
-| **Technology** | L2 | Investigação, eras, `ModifierStack` (aplicação de modificadores a stats), desbloqueios | Bónus específicos de civilização em código |
-| **Civilizations** | L2 | Aplicar `CivilizationDef` no arranque: bónus (modificadores), árvore tecnológica (lacunas), unidades/edifícios únicos, mapeamento visual | Conter código por civilização |
+| **Technology** | L2 | Investigação, eras, `ModifierStack` (aplicação de modificadores a stats), desbloqueios. **F6:** `ResearchOrderHandler` (Research: validação pelo `TechTree`, pagamento do custo efetivo, fila partilhada), `ResearchSystem` (passo 2 do tick, conclusão, eras); defs efetivas `PlayerStats`/`PlayerProgress`/`TechTree` em `world/` e `ModifierMath` em `defs/` (ADR-040–045, CIVILIZATIONS.md) | Bónus específicos de civilização em código |
+| **Civilizations** | L2 | Aplicar `CivilizationDef` no arranque: bónus (modificadores), árvore tecnológica (lacunas), unidades/edifícios únicos, mapeamento visual. **F6:** sem código — `World.set_civilization` + dados em `data/civilizations/` (ADR-044) | Conter código por civilização |
 | **Vision** | L2 | Nevoeiro de guerra por jogador (grelha de visibilidade), consultas "é visível para P?" | Desenho do nevoeiro |
 | **Victory** | L2 | Avaliar condições de vitória/derrota por modo | — |
 | **AI** | L3 | Jogadores IA: estratégia, economia, construção, militar; apenas `Command`s + consultas filtradas por visão | Alterar estado diretamente |
@@ -209,6 +209,7 @@ graph BT
   units[Units] --> world
   navigation[Navigation] --> world
   technology[Technology] --> world
+  technology --> commands
   civilizations[Civilizations] --> technology
   formations[Formations] --> navigation
   formations --> units
@@ -245,6 +246,7 @@ graph BT
   app --> campaign
   app --> persistence
   app --> civilizations
+  app --> technology
   app --> formations
   app --> economy
   app --> construction
@@ -296,6 +298,9 @@ O **App Shell** é a raiz de composição: pode usar todos os módulos, e nenhum
 - Cada jogador tem um `ModifierStack`. Bónus de civilização entram no arranque; tecnologias quando concluídas.
 - Consulta: `stats.get(player, unit_def, &"speed")` → valor base × multiplicadores + aditivos (ordem fixa: `set` → `add` → `mul`).
 - Valores derivados são **cacheados por (jogador, def)** e invalidados quando o stack muda (evita recálculo por tick).
+- **Implementado na F6 (ADR-040):** em vez de um stack consultado stat a stat, cada jogador tem **defs efetivas** (`PlayerStats`)
+  construídas por `ModifierMath` — (último `set` ou base) + Σ`add`, × Π`mul`, independente da ordem — e reconstruídas só quando a
+  civilização ou as investigações mudam. Catálogo de stats e efeitos: CIVILIZATIONS.md §4.
 - Bónus que não são stats (ex.: *Saque* viking, auras) são **efeitos parametrizados** de um catálogo fechado (`EffectDef` com tipo enumerado), implementados uma vez no módulo competente — não código por civilização.
 
 ---
@@ -331,6 +336,9 @@ Os eventos ficam na fila do `World` e são drenados pela `GameSession` depois do
 `UnitBehaviourSystem` (estados, incluindo ATTACKING/CHASING/RETREATING) → `PopulationSystem`. A `GameSession` entrega cada evento drenado
 à `WorldView.handle_event` (feedback de combate) e ao HUD (mensagens); ainda sem sinais de simulação no `EventBus`.
 
+**F6** (ADR-041): `CommandSystem` (1) → `ResearchSystem` (2: tecnologias à cabeça das filas; ao concluir, reconstrói as defs
+efetivas e re-aponta o jogador) → `ProductionSystem` (3) → … (resto igual à F5). Eventos novos: `tech_researched`, `age_reached`, `plundered`.
+
 ### 7.4 Eventos
 - **Dentro da simulação:** sistemas acumulam eventos numa fila do `World` (ex.: `EntityDied`, `ResourceDeposited`, `BuildingCompleted`); processados no passo 12 em ordem determinística. Evita reentrância.
 - **Para fora (L4/L5, áudio, estatísticas):** `EventBus` com sinais tipados, emitidos no flush.
@@ -361,9 +369,13 @@ reformação no destino. Grupos são entidades lógicas leves (`GroupState`) gra
 
 ## 10. Civilizations & Technology
 
-- Arranque de partida: `CivilizationApplier` aplica `CivilizationDef` ao `PlayerState` (modificadores, árvore filtrada, unidades únicas, conjunto arquitetónico).
-- `TechTree` por jogador = tecnologias globais − `disabled_techs` + `unique_techs`. UI lê a árvore resultante.
-- Teste de dados obrigatório: cada civilização tem os elementos mínimos do modelo de assimetria (GDD §8) e nenhuma referência quebrada.
+Detalhe em `docs/systems/CIVILIZATIONS.md` (implementado na F6).
+- Arranque de partida: `World.set_civilization` grava a civ no `PlayerState` e reconstrói as defs efetivas (ADR-040, ADR-044 — sem `CivilizationApplier`).
+- `TechTree` (consultas puras em `world/`) = conteúdo comum − lacunas (diretas ou por pré-requisito) + exclusivos da civ, filtrado por era,
+  pré-requisitos e edifícios; devolve OK ou o primeiro motivo de recusa, usado pelos handlers e pela UI.
+- Investigação na fila do edifício (ADR-041); eras são tecnologias (ADR-042); efeitos num catálogo fechado (ADR-045).
+- Teste de dados obrigatório: cada civilização tem os elementos mínimos do modelo de assimetria (GDD §8) e nenhuma referência quebrada
+  (`test_tech_data.gd`); regressão de balanceamento por fotografia dourada (ADR-048).
 
 ---
 
@@ -386,6 +398,8 @@ Teste de *round-trip* (gravar → carregar → gravar = idêntico) corre em CI d
 Estado (F4): `World.SAVE_VERSION = 2` (jogadores, edifícios, recursos restantes, `work` por entidade); um mundo v1 carrega com a parte económica
 vazia — prova com uma gravação real da F1★b em `tests/fixtures/saves/world_v1.json` (ADR-029). O ficheiro de partida completo (`SaveMigrator`,
 compressão, escrita atómica) continua por fazer (F0.5/M2).
+F5: v3 (combate, filas, projéteis — ADR-037). **F6: v4** (civilização, era e investigações por jogador; `paid` por item de fila);
+v3 → v4 coloca os jogadores na última era, sem civilização (ADR-043); codificação em `WorldCodec`.
 
 ---
 
@@ -465,6 +479,15 @@ compressão, escrita atómica) continua por fazer (F0.5/M2).
 | ADR-037 | `World` em **v3** (HP e combate das entidades; dano, fila, progresso e reunião dos edifícios; projéteis em voo com sequência de ids), migração v2 → v3 por defeitos, gravação real da F4 em `tests/fixtures/saves/world_v2.json` | Não gravar projéteis (perder-se-iam ao carregar) | Gravar a meio de uma batalha e carregar dá o mesmo hash (teste); a v2 carrega com HP cheio e sem filas | Aceite (F5) |
 | ADR-038 | **Cor de equipa por shader de paleta**: pixels cujo azul excede max(vermelho, verde) em > 0,15 são repintados com a cor do dono, escalada pelo brilho do texel (rampa preservada); um `ShaderMaterial` partilhado por jogador; espelho em CPU testado | Atlas por cor; `modulate` | Um só atlas por unidade, *batching* por jogador, a arte continua com a rampa azul. A chave só apanha a rampa de equipa (verificado em todos os atlas). Resolve T-04/T-13 | Aceite (F5) |
 | ADR-039 | Feedback de combate **dirigido por eventos** da simulação entregues pela `GameSession` à `WorldView.handle_event` (sem `EventBus` ainda); `CombatOverlay` num só `_draw` acima das entidades, redesenhado só quando há conteúdo; entulho/impactos no `GroundDecals` | Sinais por entidade; nós por barra/projétil | Sem nós por efeito nem `_process` por unidade; a ordem dos eventos é a da simulação. Barras e alvos limitados (seleção + atingidos há 3 s; linhas só com ≤ 4 selecionadas) para continuar legível com vários confrontos | Aceite (F5) |
+| ADR-040 | **Defs efetivas por jogador** (`PlayerStats`): cópias das defs de unidades/edifícios/tecnologias tocadas por algum modificador, construídas por `ModifierMath` (valor = (último SET ou base) + ΣADD, × ΠMUL; inteiros arredondados, ≥ 0; dicionários por entrada) e reconstruídas só quando a civilização muda ou uma investigação termina; `PlayerProgress.repoint` muda entidades, edifícios e filas para as novas defs (unidades mantêm o dano sofrido). Substitui o `ModifierStack` consultado stat a stat do §6.3 | `ModifierStack` com consulta por stat e cache por (jogador, def); aplicar bónus diretamente aos valores das entidades | Os sistemas continuam a ler `entity.def.<stat>` sem saber de modificadores (zero custo por tick, nenhuma alteração nos *hot paths*); a regra de combinação é comutativa (testado); reconstruir custa 0,8–1,6 ms por evento com 0–500 unidades (CIVILIZATIONS §7) | Aceite (F6) |
+| ADR-041 | **Investigação na fila de produção do edifício** (partilhada com o treino, máx. 5): cada item guarda o que foi pago (`paid`), cancelar devolve exatamente isso; `ResearchSystem` no passo 2 do tick avança só tecnologias à cabeça da fila, `ProductionSystem` (passo 3) só unidades | Fila de investigação separada por edifício; investigação global por jogador | É a convenção do género (o Paço da Vila não treina aldeões enquanto investiga a era — trade-off P2 do GDD §7); uma só fila na UI e na gravação; `paid` torna o reembolso correto mesmo quando o custo efetivo muda a meio (nova tecnologia ou civ) | Aceite (F6) |
+| ADR-042 | **Eras como tecnologias** (`AgeDef extends TechDef`, `data/ages/`), investigadas no Paço da Vila; requisito = N tipos distintos de edifícios concluídos da era atual com `counts_for_age` (Casa, Campo e Paço não contam); Hegemonia exige 1 (não 2) | Sistema de eras separado; contar edifícios de qualquer era | Reutiliza custo, tempo, pré-requisitos, fila e modificadores (Hiperpiro, Exames keju); tipos distintos evitam "spam" de casas. Na F6 só existe 1 edifício comum do Império (Oficina de cerco) | Aceite (F6) |
+| ADR-043 | **`World` v4**: jogadores com `civ`, `age` e `researched`; filas com `paid` por item. Migração v3 → v4: jogadores na **última era**, sem civilização e sem investigações (uma gravação anterior não tinha eras — mantém tudo o que podia treinar); `paid` reconstruído a partir do custo base. Leitura/escrita movidas para `WorldCodec` (o `World` estava a 398 linhas). Gravação real da F5 em `tests/fixtures/saves/world_v3.json` | Migrar para a Fundação; não gravar `paid` | Carregar uma partida antiga não pode tirar unidades ao jogador; as defs efetivas não são gravadas (derivam de civ + investigadas) | Aceite (F6) |
+| ADR-044 | **Localização dos módulos de tecnologia:** `ModifierMath` em `defs` (L0, puro); `PlayerStats`, `PlayerProgress` e `TechTree` em `world` (L1), porque produção, construção, combate e UI os consultam; `scripts/technology/` (L2) só com `ResearchOrderHandler` e `ResearchSystem`; aresta nova `technology → commands`; `app → technology` (registo do handler). `scripts/civilizations/` fica vazio: aplicar uma civilização é `World.set_civilization` (dados + reconstrução), sem `CivilizationApplier` | Tudo em `technology` (e `production`/`construction` → `technology`) | Evita arestas laterais L2 → L2 e ciclos; as consultas são leitura pura do estado do jogador. Verificado pelo linter | Aceite (F6) |
+| ADR-045 | **Efeitos num catálogo fechado** (`EffectDef.Type`: `PLUNDER`, `UPGRADE_UNIT`), cada um implementado uma vez no módulo dono; comportamentos simples ficam como **campos de def** alvo de modificadores (`low_hp_attack_bonus`, `gather_bonus[recurso]`, `work_rate`, `counts_for_age`) | Scripts por civilização; um efeito por bónus | Regra de ouro 6: nenhuma linha de código por civilização; um campo numérico aceita modificadores e entra na fotografia de balanceamento (ADR-048) | Aceite (F6) |
+| ADR-046 | **UI sem dependência de `technology`**: tempos de treino e investigação vêm de `Building.ticks_for` / `ticks_to_train` (com `work_rate`, no `World`); textos e motivos de recusa em `TechTexts` (UI) a partir das consultas do `TechTree` | UI a chamar `ResearchSystem.ticks_to_research` | A UI só depende de `commands`/`presentation` (grafo §5.2) e mostra os mesmos números que a simulação usa (teste de integração) | Aceite (F6) |
+| ADR-047 | **Arquitetura por civilização derivada dos dados**: um atlas de edifícios por arquitetura (`buildings_<arquitetura>.png`, mesma grelha do atlas genérico) gerado por `BuildingPlaceholderArt` + `ArchitectureArt`; a vista escolhe o atlas pela civilização do dono (`BuildingDef.civ` → `CivilizationDef.architecture` para os exclusivos, que se desenham sempre na sua arquitetura); texturas em cache estática | Um atlas com todas as variantes; *shader* de paleta por civilização | A silhueta (cúpula, empena, tenda, pagode) é o que distingue a civilização, não a cor; o layout comum mantém as âncoras e a ordenação iso. Custo: ≈ 10 MB de VRAM por atlas carregado (T-24) | Aceite (F6) |
+| ADR-048 | **Regressão de balanceamento por fotografia dourada** (`BalanceSnapshot` → `tests/fixtures/balance/balance_snapshot.json`): todos os números das defs efetivas de cada civilização em estado base e com tudo investigado, mais cenários de referência (economia 2400 ticks, batalha da unidade exclusiva); comparação com precisão 1e-4; atualização só pela ferramenta `tests/tools/update_balance_snapshot.gd` | Testes de valores escolhidos à mão; hash único | Uma mudança num `.tres`, num modificador ou na fórmula de combate aparece no diff do JSON, com o caminho exato; os testes de bónus (exatos) explicam o porquê, a fotografia apanha o resto | Aceite (F6) |
 
 ---
 
@@ -496,3 +519,8 @@ compressão, escrita atómica) continua por fazer (F0.5/M2).
 | T-21 | Animações de ataque e morte | F5 usa investida de 3 px e corpo rodado 90° (legível, mas provisório). Frames dedicados quando houver arte final (ART_GUIDELINES §4.2) |
 | T-22 | Custo de desenho do `CombatOverlay` com seleções grandes | F5 (llvmpipe, 1920×1080): batalha de 500 com 250 selecionadas 40–49 ms/frame vs marcha 40 ms — software rendering, não representativo. Medir em hardware de referência; se pesar: barras num `MultiMesh` ou só no ecrã visível |
 | T-23 | Unidades de cerco ocupam 1 célula | F5: aríete e catapulta usam a mesma grelha que a infantaria (T-05 continua aberto) |
+| T-24 | VRAM dos atlas por arquitetura | F6: cada atlas de edifícios tem 1024×2464 RGBA ≈ 10 MB; com 4 civilizações + genérico podem estar 5 carregados (≈ 50 MB). Aceitável no M1; no M3 compactar a grelha (vários edifícios não usam a altura toda) ou carregar só as arquiteturas em jogo |
+| T-25 | `MapRequest` como pedido de partida | F6: `player_civ`/`enemy_civ` vivem no `MapRequest` (menu e `--civ=`). Mover para um `MatchRequest` (mapa + jogadores + civilizações + IA) quando existir a configuração de partida do M2 |
+| T-26 | Mudar de civilização não volta a pintar edifícios desenhados | F6: só acontece no arranque e em debug/capturas (a civ escolhe-se antes da partida). Se a campanha precisar (mudança de dono), a `WorldView` deve reagir a um evento de mudança de civ/dono |
+| T-27 | Pico ao concluir uma investigação | F6: `refresh_player` 1,6 ms com 500 unidades (evento raro, fora do *hot path*). Se pesar em partidas de 4 jogadores: reconstruir só as defs tocadas pela tecnologia concluída |
+| T-28 | Duração da suite com a fotografia de balanceamento | F6: `BalanceSnapshot.build()` ≈ 2,7 s por execução (10 simulações). Se crescer com mais civilizações, correr os cenários uma vez por suite e partilhar o resultado |

@@ -100,9 +100,28 @@ altura de unidade de infantaria ≈ 28% da altura de uma Casa. Nunca reescalar s
 | Chinesa | Madeira lacada, telha cinzenta, taipa | Telhados com beiral curvo, plataformas | Colunas vermelhas, telhas vidradas verdes nos edifícios nobres |
 
 - Edifícios genéricos têm a mesma **footprint e silhueta funcional** em todas as civilizações (o jogador reconhece um Quartel de qualquer civ.).
-- Centro Urbano e Casas têm variações por era (4) — restantes edifícios: 1 variação.
+- Centro Urbano e Casas têm variações por era (4) — restantes edifícios: 1 variação. *(F6: ainda sem variação por era — CIVILIZATIONS §10.)*
 - Unidades genéricas: **corpo base partilhado + variantes de cabeça/escudo/padrão por civilização** (custo controlado); unidades únicas e heróis são exclusivos.
 - Rigor histórico visual: ver HISTORICAL_REFERENCE.md §7 (ex.: nada de capacetes com chifres).
+
+### 8.1 Placeholders por arquitetura (F6, ADR-047)
+- Um atlas de edifícios por arquitetura (`assets/placeholders/buildings_<arquitetura>.png`) com **a mesma grelha** (1024×2464, 4 etapas
+  por linha) que o atlas genérico `buildings.png`: âncoras, footprints e ordenação iso são idênticos; muda a silhueta do telhado e a paleta.
+- Gerados por `BuildingPlaceholderArt.build_atlas(arquitetura)` + `ArchitectureArt` (`tools/generate_placeholders.sh`); o teste
+  `test_architecture_atlases_match_committed_pngs` garante que os PNG versionados correspondem ao gerador (ADR-018).
+
+| Arquitetura | Paredes | Telhado (`ArchitectureArt.draw_roof`) | Notas |
+|---|---|---|---|
+| Genérica (sem civ.) | Pedra/reboco | Quatro águas | Atlas `buildings.png` |
+| Bizantina | Reboco claro | Telha terracota + **cúpula** baixa | |
+| Viking | Madeira escura | **Empena** íngreme de colmo verde | |
+| Mongol | Feltro branco | **Tenda circular** (16 lados) com faixa de equipa no beiral | |
+| Chinesa | Parede vermelha | **Pagode** em dois níveis, telha verde-escura, beirais curvos | |
+
+- Os edifícios exclusivos desenham-se sempre na arquitetura da sua civilização (`BuildingDef.civ`); os comuns na do dono.
+- A cor de equipa continua a vir do shader de paleta (bandeira/faixa azul na arte, ADR-038) — não da paleta da arquitetura.
+- Unidades exclusivas (Escutato, Ulfhednar, Cavaleiro da estepe, Alabardeiro ji): atlas próprios em `MilitaryPlaceholderArt`
+  (escudo grande e lança; pele de lobo e machado; gorro de pele e arco a cavalo; haste com lâmina lateral).
 
 ## 9. Inventário de assets
 

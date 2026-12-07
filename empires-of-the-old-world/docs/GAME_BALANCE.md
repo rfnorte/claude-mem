@@ -52,17 +52,21 @@ A 8 células: ≈ 0,27/s (−21%) — a distância ao depósito é a principal a
 **≈ 345 comida · 410 madeira · 195 ouro** (±3%; ignora a deslocação inicial). Pendente: exige bagas.
 Verificado na F4: o ciclo de 1 aldeão numa árvore a 3 células segue `C / taxa + 2·d / v` com erro ≤ 0,5% (teste de cenário, tolerância ±2%).
 
-### 2.4 Tecnologias económicas (Era · custo · efeito)
-| Tecnologia | Era | Custo | Efeito |
-|---|---|---|---|
-| Machados de Ferro | I | 100 C · 50 M | Madeira +15% |
-| Picaretas Reforçadas | I | 100 C · 75 M | Ouro e pedra +15% |
-| Arado Pesado | II | 125 C · 75 M | Fazendas +100 comida |
-| Carrinhos de Mão | II | 175 C · 50 M | Capacidade +3; aldeões +10% velocidade |
-| Serra de Duas Mãos | III | 300 C · 200 M | Madeira +15% |
-| Rotação de Culturas | III | 250 C · 150 M | Fazendas +150 comida, +10% taxa |
-| Poços Profundos | III | 200 C · 150 M | Ouro e pedra +15% |
-| Guildas | III | 300 C · 200 O | Taxa do mercado 30% → 15% |
+### 2.4 Tecnologias económicas (Era · custo · efeito) — **implementadas na F6**
+| Tecnologia | Era | Custo | Tempo | Onde | Efeito |
+|---|---|---|---|---|---|
+| Machados de ferro | I | 100 C · 50 M | 25 s | Serração | Madeira +15% (`gather_bonus[wood]` ×1,15) |
+| Picaretas reforçadas | I | 100 C · 75 M | 30 s | Entreposto mineiro | Ouro e pedra +15% |
+| Charrua | II | 125 C · 75 M | 30 s | Moinho | Campos +100 comida |
+| Cangas de carga | II | 175 C · 50 M | 40 s | Paço da Vila | Capacidade +3; aldeões +10% velocidade |
+| Serra braçal | III | 300 C · 200 M | 50 s | Serração (requer Machados) | Madeira +15% (acumula: ×1,3225) |
+| Afolhamento trienal | III | 250 C · 150 M | 60 s | Moinho (requer Charrua) | Campos +150 comida, taxa ×1,1 |
+| Poços profundos | III | 200 C · 150 M | 50 s | Entreposto (requer Picaretas) | Ouro e pedra +15% |
+| Guildas | III | 300 C · 200 O | — | Mercado | Taxa do mercado 30% → 15% (**não implementada**: sem Mercado) |
+
+Nomes F6 face à tabela anterior (originalidade, `ip-originality.md`): Serra de Duas Mãos → **Serra braçal**, Arado Pesado → **Charrua**,
+Rotação de Culturas → **Afolhamento trienal**, Carrinhos de Mão → **Cangas de carga**. Os multiplicadores do mesmo stat multiplicam-se
+(ADR-040): Bizantinos com Picaretas e Poços recolhem ouro ×1,1 × 1,15 × 1,15 ≈ ×1,455.
 
 ## 3. Combate
 
@@ -103,19 +107,36 @@ Aríete e Catapulta, com os valores da tabela (as eras ainda não restringem o t
 | Catapulta | 1,0 | 8 | 4 | Área 1,0 com queda 100% → 50% para a borda; fogo amigo |
 | Aldeão | — | — | — | Ataca por ordem (3 m, CD 2,0), não adquire alvos sozinho |
 
+**F6 — eras e melhorias de linha.** As eras passam a restringir o treino (Peão: I; Lanceiro, Arqueiro, Dardeiro, Batedor: II;
+Cavaleiro, Aríete, Catapulta: III). As melhorias são tecnologias `UPGRADE_UNIT` investigadas no edifício da linha; a unidade nova custa o
+mesmo que a de base e as vivas são convertidas mantendo o dano sofrido:
+
+| Melhoria (tecnologia) | Era | Custo da tecnologia | Unidade resultante | HP | Ataque | Arm. m/p | Alc. | Vel. | Bónus |
+|---|---|---|---|---|---|---|---|---|---|
+| Sargentos (Quartel) | III | 200 C · 100 O | Sargento (`line_soldier`) | 60 | 9 m | 1/1 | 0 | 1,6 | +6 edifícios, +4 cerco |
+| Guarda veterana (Quartel, req. Sargentos) | IV | 350 C · 250 O | Guarda veterano | 70 | 12 m | 2/2 | 0 | 1,6 | +8 edifícios, +4 cerco |
+| Piqueiros (Quartel) | III | 215 C · 90 O | Piqueiro | 55 | 4 m | 0/0 | 0 | 1,6 | +20 cavalaria, +4 arq. montado |
+| Besteiros (Campo de tiro) | III | 125 C · 75 O | Besteiro | 35 | 5 p | 0/0 | 5 | 1,6 | +3 haste |
+| Besteiros pesados (req. Besteiros) | IV | 350 C · 300 O | Besteiro pesado | 40 | 6 p | 0/0 | 5 | 1,6 | +3 haste |
+| Dardeiros veteranos (Campo de tiro) | III | 200 M | Dardeiro veterano | 35 | 3 p | 0/4 | 5 | 1,6 | +4 arqueiros, +3 haste |
+| Ginetes (Estábulo) | III | 150 C · 50 O | Ginete | 85 | 6 m | 0/2 | 0 | 2,7 | +6 arqueiros, +6 cerco |
+| Cavaleiros couraçados (Estábulo) | IV | 300 C · 300 O | Cavaleiro couraçado | 140 | 12 m | 2/3 | 0 | 2,3 | — |
+| Aríetes reforçados (Oficina) | IV | 300 C | Aríete reforçado | 200 | 3 m | 0/180 | 0 | 0,9 | +150 edifícios |
+| Onagros (Oficina) | IV | 800 C · 500 O | Onagro | 70 | 45 m (área 1,25) | 0/6 | 8 (mín. 2) | 0,9 | +50 edifícios |
+
 Mudanças face à proposta, todas medidas no teste de counters com dados reais:
 - **Lanceiro +15 vs cavalaria** (era +12): com +12 a vantagem contra o Cavaleiro dependia do lado do mapa (0/10 sobreviventes num dos lados);
   com +15 passa nos dois lados (8/10 e 5/10 sobreviventes, ≥ 40%).
 - **Peão +4 vs cerco**: sem ele o Peão contra Catapulta ficava em 3/9 (choque → cerco é ✔✔ na matriz).
 - **Catapulta com alcance mínimo 2**: sem ele atingia-se a si própria (fogo amigo) a curta distância.
 
-### 3.3 Unidades únicas (valores provisórios — afinados no M4)
-| Unidade | Civ. | Custo | HP | Ataque | Arm. m/p | Vel. | Particularidade |
-|---|---|---|---|---|---|---|---|
-| Skutatos | Bizantina | 55 C · 40 O | 70 | 8 m | 1/5 | 1,4 | Resiste a arqueiros |
-| Ulfhednar | Viking | 60 C · 30 O | 60 | 10 m | 0/1 | 1,9 | +25% ataque < 50% HP |
-| Cavaleiro das Estepes | Mongol | 60 M · 60 O | 60 | 7 p | 0/1 | 2,7 | Alcance 4 |
-| Alabardeiro Ji | Chinesa | 45 C · 30 M · 15 O | 60 | 7 m | 1/0 | 1,5 | Alcance 1,5; +18 vs cavalaria |
+### 3.3 Unidades exclusivas (**implementadas na F6**; valores provisórios — afinados no M4)
+| Unidade | Civ. | Era · onde | Custo | Treino | HP | Ataque | Arm. m/p | Alc. | Vel. | Particularidade |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Escutato (`skutatos`) | Bizantina | III · Quartel | 55 C · 40 O | 20 s | 70 | 8 m | 1/5 | 0 | 1,4 | Resiste a arqueiros; +3 edifícios |
+| Ulfhednar | Viking | III · Quartel | 60 C · 30 O | 16 s | 60 | 10 m | 0/1 | 0 | 1,9 | Fúria: ataque ×1,25 abaixo de 50% HP |
+| Cavaleiro da estepe | Mongol | III · Campo de tiro | 60 M · 60 O | 30 s | 60 | 7 p | 0/1 | 4 | 2,7 | Arqueiro montado (tags `cavalry`, `ranged`) |
+| Alabardeiro ji | Chinesa | III · Quartel | 45 C · 30 M · 15 O | 20 s | 60 | 7 m | 1/0 | 0 | 1,5 | +18 cavalaria, +4 arq. montado (alcance 1,5 adiado — CIVILIZATIONS §8) |
 
 ## 4. Matriz de counters (intenção de design)
 Valores = vantagem esperada em combate de **custo igual** (✔✔ forte · ✔ ligeira · ≈ neutra · ✖ desvantagem).
@@ -162,13 +183,17 @@ e tem armadura 3/5; os restantes edifícios 0/5. HP atual = HP construído − d
 | Quartel | I | 175 M | 50 | 1200 | 0/5 | 3×3 | — | Treina Peão, Lanceiro (F5) |
 | Paliçada (segmento) | I | 2 M | 6 | 250 | 2/5 | 1×1 | — | |
 | Campo de Tiro / Estábulo | II | 175 M | 50 | 1200 | 0/5 | 3×3 | — | Treinam Arqueiro, Dardeiro / Batedor, Cavaleiro (F5) |
-| Ferraria | II | 150 M | 40 | 1100 | 0/5 | 3×3 | — | |
 | Mercado | II | 175 M | 60 | 1300 | 0/5 | 4×4 | — | |
 | Torre de Vigia | II | 25 M · 125 P | 80 | 1000 | 1/7 | 1×1 | — | Alcance 7, ataque 5 p |
 | Muralha de pedra (segmento) | II | 5 P | 8 | 1500 | 8/10 | 1×1 | — | |
 | Portão | II | 30 P | 70 | 2750 | 6/6 | 4×1 | — | |
 | Universidade | III | 200 M | 60 | 2100 | 2/8 | 3×3 | — | |
 | Oficina de Cerco | III | 200 M | 50 | 1500 | 0/5 | 4×4 | — | Treina Aríete, Catapulta (F5) |
+| Forja (`building.blacksmith`, F6) | II | 150 M | 40 | 1100 | 0/5 | 3×3 | — | Tecnologias de ataque e armadura (§7) |
+| Hipódromo (Bizantinos, F6) | II | 200 M · 50 P | 60 | 1500 | 0/5 | 3×3 | — | Estábulo com `work_rate` 1,2 (Cavaleiro 30 → 25 s) |
+| Salão do Jarl (Vikings, F6) | II | 200 M | 60 | 1600 | 0/5 | 3×3 | +10 | Treina Peões; Juramento de sangue, Expedições |
+| Ordu (Mongóis, F6) | II | 100 M | 30 | 900 | 0/5 | 3×3 | — | Treina Batedores; depósito de comida |
+| Academia Hanlin (Chineses, F6) | II | 200 M · 50 O | 60 | 1400 | 0/5 | 3×3 | — | Forja com `work_rate` 1,15 + tecnologias exclusivas |
 | Castelo | III | 650 P | 200 | 4800 | 8/11 | 4×4 | +20 | Alcance 8, 4 flechas +1/unidade guarnecida |
 | Maravilha | IV | 1000 de cada | 2400 | 4800 | 0/0 | 5×5 | — | Vitória por Maravilha |
 
@@ -178,21 +203,40 @@ e tem armadura 3/5; os restantes edifícios 0/5. HP atual = HP construído − d
 |---|---|---|---|
 | Fundação → Expansão | 450 C · 50 O | 60 | 2 edifícios distintos da Era I (exc. Casa) |
 | Expansão → Império | 750 C · 250 O | 110 | 2 edifícios distintos da Era II |
-| Império → Hegemonia | 1000 C · 700 O · 150 P | 150 | 2 edifícios distintos da Era III |
+| Império → Hegemonia | 1000 C · 700 O · 150 P | 150 | ~~2~~ **1** edifício da Era III (F6, ADR-042) |
+
+**Implementado na F6** (`data/ages/`, ver CIVILIZATIONS §3.1): contam os tipos distintos de edifícios **concluídos** da era atual com
+`counts_for_age` (Casa, Campo e Paço da Vila não contam). Bizantinos pagam −15% ouro nas tecnologias, **exceto** eras (Hiperpiro).
 
 Tempos-alvo (jogador competente / IA Normal): Era II aos 9–12 min · Era III aos 17–22 min · Era IV aos 28–34 min.
 
-## 7. Tecnologias militares (seleção)
-| Tecnologia | Era | Custo | Efeito |
-|---|---|---|---|
-| Forja | II | 150 C | +1 ataque corpo-a-corpo (infantaria e cavalaria) |
-| Flechas Temperadas | II | 100 C · 50 O | +1 ataque e +1 alcance (arqueiros) |
-| Cota de Malha | II | 100 C | Infantaria +1/+1 |
-| Couraça Equestre | II | 150 C | Cavalaria +1/+1 |
-| Gibão Acolchoado | II | 100 C | Arqueiros +1/+1 |
-| Alvenaria | III | 175 M · 150 P | Edifícios +10% HP, +1/+1 armadura |
-| Seteiras | III | 200 C · 100 O | Torres +1 alcance; sem mínimo de alcance |
-(Tecnologias de nível II/III de cada linha seguem o padrão +1/+1 com custo ×1,8 — tabela completa no M3.)
+## 7. Tecnologias militares — **implementadas na F6** (Forja; Academia Hanlin para os Chineses)
+| Tecnologia | Era | Custo | Tempo | Requer | Efeito |
+|---|---|---|---|---|---|
+| Aço de cadinho | II | 150 C | 40 s | — | +1 ataque corpo a corpo (infantaria e cavalaria, exceto à distância) |
+| Foles hidráulicos | III | 270 C · 75 O | 60 s | Aço de cadinho | +1 ataque corpo a corpo |
+| Pontas temperadas | II | 100 C · 50 O | 30 s | — | À distância +1 ataque e +1 alcance |
+| Pontas perfurantes | III | 180 C · 90 O | 50 s | Pontas temperadas | À distância +1 ataque |
+| Cota de malha | II | 100 C | 40 s | — | Infantaria +1/+1 |
+| Armadura lamelar | III | 180 C · 50 O | 55 s | Cota de malha | Infantaria +1/+1 |
+| Caparazão | II | 150 C | 45 s | — | Cavalaria +1/+1 |
+| Barda lamelar | III | 270 C · 60 O | 60 s | Caparazão | Cavalaria +1/+1 |
+| Gibão acolchoado | II | 100 C | 40 s | — | À distância (exceto cavalaria) +1/+1 |
+| Brigantina | III | 180 C · 50 O | 55 s | Gibão acolchoado | À distância (exceto cavalaria) +1/+1 |
+
+Bizantinos: estas tecnologias (tag `smithing`) custam ×0,85. Alvenaria e Seteiras ficam para quando houver Universidade e torres.
+
+### 7.1 Tecnologias exclusivas
+| Tecnologia | Civ. | Era | Custo | Tempo | Efeito |
+|---|---|---|---|---|---|
+| Fogo líquido | Bizantina | III | 300 C · 200 O | 50 s | Catapulta e Onagro: ataque ×1,25 |
+| Hiperpiro | Bizantina | III | 250 C · 150 O | 45 s | Tecnologias (exceto eras) −15% ouro |
+| Juramento de sangue | Viking | III | 300 C · 150 O | 45 s | Infantaria +15 HP |
+| Expedições | Viking | III | 200 C · 100 O | 40 s | Aldeões +10% velocidade |
+| Arcos compostos | Mongol | III | 250 M · 200 O | 45 s | Arqueiros montados +1 alcance |
+| Engenheiros conquistados | Mongol | III | 300 C · 200 O | 45 s | Cerco −20% custo |
+| Exames keju | Chinesa | III | 300 C · 150 O | 50 s | Tecnologias económicas −20% tempo |
+| Fórmulas do Wujing | Chinesa | III | 400 C · 250 O | 60 s | Cerco ataque ×1,2 |
 
 ## 8. KPIs e processo de balanceamento
 
@@ -213,3 +257,44 @@ Processo (ciclo por milestone):
 
 **Payback de tecnologias económicas** (exemplo — Machados de Ferro com 8 lenhadores):
 ganho ≈ 8 × 20/min × 15% = 24 madeira/min → custo 150 recuperado em ≈ **6,3 min** (alvo: payback ≤ 8 min para tecnologias da Era I).
+
+## 9. Civilizações e regressão de balanceamento (F6)
+
+Bónus, exclusivos e lacunas em CIVILIZATIONS.md §2 (dados em `data/civilizations/`). Valores e verificação (`test_civilizations.gd`):
+
+| Civ. | Bónus | Valor | Verificado |
+|---|---|---|---|
+| Bizantina | Ouro (aldeões) | ×1,1 | 113 → 124 ouro em 2400 ticks (cenário) |
+| Bizantina | Fortificações (Paço da Vila) | HP ×1,2 | 2400 → 2880 |
+| Bizantina | Tecnologias da forja | custo ×0,85 | Aço de cadinho 150 → 128 C (arredondado) |
+| Viking | Madeira (aldeões) | ×1,1 | 110 → 120 madeira |
+| Viking | Infantaria | velocidade ×1,1 | Peão 1,6 → 1,76 |
+| Viking | Saque | 10% do custo | Casa (30 M) → 3 M |
+| Mongol | Casas | madeira ×0,5 | 30 → 15 M |
+| Mongol | Cavalaria | velocidade ×1,1 | Cavaleiro 2,3 → 2,53 |
+| Mongol | Edifícios militares | tempo de construção ×0,75 | Quartel 50 → 37,5 s |
+| Mongol | Campos | comida ×0,9 | 250 → 225 |
+| Chinesa | Treino de aldeões | tempo ×0,87 | 400 → 348 ticks |
+| Chinesa | Campos | comida ×1,15 | 250 → 288 |
+| Chinesa | Cerco | HP ×1,15 | Catapulta 60 → 69 |
+
+**Fotografia dourada** (`tests/fixtures/balance/balance_snapshot.json`, ADR-048): todos os números efetivos de 5 "civilizações"
+(sem civ. + 4) × {base, tudo investigado} e dois cenários por civilização. Qualquer alteração de dados ou de fórmula falha o teste
+`test_balance_regression.gd` com o caminho exato; uma alteração intencional regenera o ficheiro
+(`godot --headless --path . -s res://tests/tools/update_balance_snapshot.gd`) e é justificada numa tabela antes/depois nesta secção.
+
+Cenário de batalha de referência (orçamento 1200 recursos por lado, unidade exclusiva contra Cavaleiros, sem tecnologias):
+
+| Lado A | Nº | Contra | Nº | Resultado | Sobreviventes (HP) | Ticks |
+|---|---|---|---|---|---|---|
+| Peão (sem civ.) | 18 | Cavaleiro | 9 | Derrota | 0 / 8 Cav. (795 HP) | 608 |
+| Escutato | 13 | Cavaleiro | 9 | Derrota | 0 / 7 Cav. (660 HP) | 780 |
+| Ulfhednar | 14 | Cavaleiro | 9 | Derrota | 0 / 7 Cav. (492 HP) | 599 |
+| Cavaleiro da estepe | 10 | Cavaleiro | 9 | Derrota | 0 / 8 Cav. (810 HP) | 440 |
+| Alabardeiro ji | 14 | Cavaleiro | 9 | **Vitória** | 9 Ji (378 HP) / 0 | 496 |
+
+**Leitura crítica (para o M4):** o Cavaleiro sem tecnologias vence todas as unidades exclusivas de igual custo exceto o Ji (que tem
+bónus anti-cavalaria — resultado esperado). O Escutato é anti-arqueiro e o Cavaleiro da estepe é de assédio, por isso perder contra
+cavalaria pesada é coerente; o Ulfhednar perder com 14 contra 9 sugere que a fúria (+25% < 50% HP) pesa pouco contra 2 de armadura.
+A fotografia **fixa** estes números; afinar é uma tarefa de balanceamento explícita, não um efeito colateral.
+

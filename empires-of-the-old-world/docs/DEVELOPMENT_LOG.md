@@ -21,6 +21,102 @@ Cada fase concluída **tem** de ter uma entrada (ver `.claude/rules/documentatio
 
 ---
 
+## 2026-12-07 — F1★e Civilizações e tecnologia (brief "Fase 6 — Civilizations & Technology")
+**Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★d continuam em revisão; esta fase foi construída por cima delas.
+
+**Objetivo:** as quatro civilizações iniciais (Bizantina, Viking, Mongol, Chinesa), cada uma com dados próprios, bónus económicos e
+militares, edifício característico, unidade exclusiva, árvore tecnológica e identidade visual; as quatro eras (Fundação, Expansão,
+Império, Hegemonia); investigação com custos, tempos e pré-requisitos; todos os dados fora do código; testes dos bónus de cada
+civilização e regressão de balanceamento. Mapeamento no ROADMAP: eras/tecnologias e civilizações do M3/M4, antecipadas.
+
+**Âmbito executado:**
+- **Dados (`data/`):** 4 `CivilizationDef` (3–4 bónus como `ModifierDef`/`EffectDef`, 1 unidade e 1 edifício exclusivos, 2 tecnologias
+  exclusivas, 2 lacunas, arquitetura e cor de destaque); 3 `AgeDef`; 34 `TechDef` (7 económicas, 10 da forja, 10 melhorias de linha,
+  8 exclusivas — ver GAME_BALANCE §2.4, §3.2, §7); 14 unidades novas (10 melhorias + 4 exclusivas); 5 edifícios novos (Forja, Hipódromo,
+  Salão do Jarl, Ordu, Academia Hanlin); `age` em todas as unidades/edifícios do roster; 145 chaves de tradução PT/EN.
+- **Simulação (pura):** `ModifierMath` (combinação SET/ADD/MUL independente da ordem — ADR-040), `PlayerStats` (defs efetivas por
+  jogador) e `PlayerProgress` (re-apontar unidades, edifícios e filas; melhorias mantêm o dano sofrido), `TechTree` (o que o jogador pode
+  treinar/construir/investigar agora, com o primeiro motivo de recusa), `ResearchCommand` + `ResearchOrderHandler` (custo efetivo pago ao
+  enfileirar, `paid` por item) e `ResearchSystem` (passo 2 do tick, fila partilhada com o treino — ADR-041; eras como tecnologias —
+  ADR-042). Catálogo fechado de efeitos `PLUNDER` (saque viking no `CombatResolver`) e `UPGRADE_UNIT`; campos novos `gather_bonus`,
+  `low_hp_attack_bonus` (fúria), `work_rate`, `counts_for_age` (ADR-045). Os handlers de treino e construção passam a validar era,
+  civilização e lacunas pelo `TechTree` e a cobrar o custo efetivo. `World` v4 (civ, era, investigadas, `paid`) com migração v3 → v4 e
+  `WorldCodec` separado (ADR-043); fixture real `world_v3.json`.
+- **Interface:** escolha da civilização própria e do adversário no menu (e `--civ=` / `--enemy-civ=`); painel "civ · era" e botão
+  **Árvore tecnológica** (lema, bónus, exclusivos, lacunas, tecnologias por era); botões de investigação e de treino/construção com custo
+  efetivo e tempo, desativados com o motivo no tooltip; fila com unidades e tecnologias; mensagens de tecnologia, nova era e saque.
+- **Identidade visual:** um atlas de edifícios por arquitetura (cúpula bizantina, empena nórdica, tenda da estepe, pagode chinês) derivado
+  dos dados (ADR-047); 4 atlas de unidades exclusivas; `WorldCapture` com a vitrine das quatro civilizações, a árvore e a investigação.
+- **Regressão de balanceamento:** `BalanceSnapshot` + fotografia dourada `tests/fixtures/balance/balance_snapshot.json` (todos os números
+  efetivos × 5 civ. × base/completa + cenários de economia e batalha) e ferramenta de atualização explícita (ADR-048).
+- **Bugs anteriores corrigidos (regressão incluída):**
+  - smoke dependente da semente (F5): com a semente 714433 o exército de teste nascia noutra região de navegação e a batalha não acontecia
+    (reproduzido no commit da F5) → célula de nascimento na região dos aldeões e ciclo de batalha até aos primeiros corpos; verificado em 14 sementes;
+  - barra superior a transbordar a 1280×720 (já na F5: "Comida"/"Madeira" e "Forçar derrota" fora do ecrã) → rótulos de debug e do
+    tempo encurtados; civ/era e árvore num painel próprio no canto superior direito;
+  - captura de produção da F5 tentava treinar Lanceiros na Fundação (agora recusado pela era) → treina Peões.
+
+**Ficheiros criados/alterados:** ~200 ficheiros (127 novos, 71 alterados; ≈ +5 500 linhas) nos commits `feat(F6)`, `data(F6)`, `art(F6)`,
+`test(F6)` e `docs(F6)`. Novos: `scripts/defs/{civilization,tech,age,modifier,effect}_def.gd`, `modifier_math.gd`;
+`scripts/world/{player_stats,player_progress,tech_tree,world_codec}.gd`; `scripts/technology/{research_order_handler,research_system}.gd`;
+`scripts/commands/research_command.gd`; `ui/scripts/{tech_texts,tech_tree_panel}.gd`; `scripts/tools/architecture_art.gd`;
+`scripts/app/civ_capture.gd`; `docs/systems/CIVILIZATIONS.md`. Maior script: `world.gd` 398 linhas (≤ 400; a leitura/escrita saiu
+para `WorldCodec`).
+
+**Testes:**
+- `tests/tools/run_tests.sh` → **394/394** verdes, 7 292 asserções, 56 ficheiros, ~33 s (F1★d: 346).
+- Novos: `test_modifier_math` (6), `test_tech_data` (7), `test_world_v4` (round-trip, recusas, gravação v3 real), `test_research` (10),
+  `test_civilizations` (11 — cada bónus com valores exatos e só para o dono, ouro ×1,1 medido, aldeão chinês 348 vs 400 ticks, saque,
+  fúria, `work_rate`), `test_balance_regression` (3), `test_research_session` (5, cena real) e atlas por arquitetura no `test_placeholder_art`.
+  A regressão foi verificada contra uma mudança deliberada (madeira viking 1,1 → 1,12): falha com o caminho exato.
+- Smoke em jogo: **57** verificações (52 → 57; civ e era mostradas, investigação pelo painel com o bónus aplicado).
+
+**Consola Godot:** `check_console.sh` → import, lint (**0 violações**), testes e smoke limpos. Capturas nas 4 resoluções sem avisos
+(único aviso fora do gate: "V-Sync não suportado" do llvmpipe).
+
+**Métricas:**
+
+| Medida | F1★d | F1★e |
+|---|---|---|
+| `bench_combat` 500 unidades — tick médio / p95 | 8,29 / 11,51 ms | 7,77 / 9,76 ms (ruído; sem regressão) |
+| `bench_combat` 250 — p95 | 4,93 ms | 3,65 ms |
+| `bench_economy` recolha 500 — tick médio / p95 | (F1★c: 6,50 / 10,32 ms) | 7,80 / 11,30 ms (diferença vem do `CombatSystem` da F5, 1,15 ms; `ResearchSystem` 0,04 ms) |
+| `refresh_player` (Bizantinos + Forja) com 0 / 500 unidades | — | 0,84 / 1,59 ms por evento |
+| `BalanceSnapshot.build()` | — | ≈ 2,7 s |
+
+QA visual: `tools/capture_world.sh /tmp/shots 1280x720 1920x1080 2560x1440 3840x2160 -- --map-template=test_pattern --map-size=80 --map-seed=1`
+(80²: em 48² não há espaço para a batalha nem para a vitrine das civilizações).
+
+**Decisões (ADR/D/T):** ADR-040 (defs efetivas por jogador), ADR-041 (investigação na fila do edifício), ADR-042 (eras como tecnologias),
+ADR-043 (World v4), ADR-044 (localização dos módulos), ADR-045 (catálogo de efeitos), ADR-046 (UI sem `technology`), ADR-047 (arte por
+arquitetura), ADR-048 (fotografia de balanceamento). Novos T-24 a T-28. Adaptações ao GDD §8 em CIVILIZATIONS §8 (unidades especiais
+adiadas, bónus de muralhas/torres por tag ou trocados, Ji corpo a corpo, Hegemonia com 1 edifício).
+
+**Limitações e riscos:**
+- Unidades especiais (Toxotes, Escaldo, Mensageiro do Yam, Bombarda Trovão) adiadas para o M4; sem muralhas, torres, Castelo, Mercado
+  nem Universidade — vários bónus do GDD foram adaptados (CIVILIZATIONS §8).
+- Balanceamento provisório: o Cavaleiro sem tecnologias vence de igual custo todas as unidades exclusivas exceto o Ji (GAME_BALANCE §9).
+  A fotografia fixa estes números; afinar é trabalho explícito do M4.
+- Sem IA: o adversário tem civilização mas não investiga nem treina.
+- Atlas por arquitetura ≈ 10 MB de VRAM cada (T-24); `MapRequest` guarda as civilizações até haver `MatchRequest` (T-25); mudar de
+  civilização a meio não volta a pintar edifícios (T-26).
+- `world.gd` a 398 linhas: a próxima adição tem de sair para um colaborador.
+- Nomes a confirmar pelo utilizador (IP):
+  - *Hipódromo* e *Onagro* são termos históricos, mas surgem em jogos do género;
+  - *Academia Hanlin* (instituição histórica) e *Salão do Jarl* são descritivos; *Ulfhednar* e *Escutato/Skoutatos* são termos históricos;
+  - o EN *Jinete* (Ginete) e as tecnologias foram renomeados para evitar nomes de outros jogos (Pit Saw, Mouldboard Plough,
+    Three-Field System, Carrying Yokes, Crucible Steel, Water-powered Bellows, Armour-piercing Heads, Liquid Fire, Hyperpyron Coinage,
+    Keju Examinations, Wujing Formulas);
+  - o **conjunto** das quatro civilizações (Bizantinos, Vikings, Mongóis, Chineses) coincide com civilizações de *Age of Empires II* —
+    os bónus, exclusivos e lacunas são próprios, mas a escolha vem do brief e deve ser confirmada.
+
+**Próximo passo proposto:** aprovação de F1★–F1★e; depois a fase seguinte do brief (provavelmente IA ou fluxo de partida/vitória),
+com a IA a investigar e a escolher civilização por dados.
+
+**Aprovação:** pendente.
+
+---
+
 ## 2026-12-07 — F1★d Sistema militar e combate (brief "Fase 5 — Military System & Combat")
 **Estado:** Em revisão (aguarda aprovação explícita). F1★, F1★b e F1★c continuam em revisão; esta fase foi construída por cima delas.
 

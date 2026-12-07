@@ -190,7 +190,9 @@ Arquitetura visual por civilização (4 conjuntos) — ver [ART_GUIDELINES.md](A
 | III | **Era do Império** | Poder militar, cerco, castelos | Recursos + 2 edifícios da Era II |
 | IV | **Era da Hegemonia** | Unidades e tecnologias de topo, maravilhas | Recursos + 2 edifícios da Era III |
 
-Avançar de era bloqueia a produção de aldeões no Centro Urbano que investiga (trade-off P2). Centro Urbano e Casas mudam de
+Avançar de era bloqueia a produção de aldeões no Centro Urbano que investiga (trade-off P2). **F6:** implementado (a era ocupa a
+fila do Paço da Vila); requisito = tipos distintos de edifícios concluídos da era atual (Casa, Campo e Paço não contam); a Hegemonia
+pede 1 edifício do Império enquanto só existir a Oficina de cerco (CIVILIZATIONS §3.1). Centro Urbano e Casas mudam de
 aparência por era; os restantes edifícios têm um único visual (decisão de custo artístico).
 
 > As eras são uma **abstração de jogo**, não períodos históricos (ver HISTORICAL_REFERENCE.md §1).
@@ -249,6 +251,11 @@ Modelo de assimetria: **roster partilhado + 3 bónus + 1 unidade única + 1 unid
 | Lacunas | Sem Cavaleiro de Elite; sem Arqueiro Montado Veterano |
 
 Alvo de balanceamento: taxa de vitória por civilização entre 45% e 55% em simulações IA vs IA (GAME_BALANCE.md §8).
+
+> **Estado (F6 / F1★e):** as quatro civilizações estão implementadas em dados, com adaptações de âmbito enquanto não existem muralhas,
+> torres, castelos e pólvora — unidades especiais adiadas para o M4, bónus de fortificação por tag, Fogo Grego/Pólvora Refinada aplicados
+> ao cerco, Alabardeiro Ji corpo a corpo, nomes de exibição revistos (Escutato, Salão do Jarl, Academia Hanlin, Hiperpiro, Exames keju,
+> Fórmulas do Wujing). Tabela completa de diferenças em `docs/systems/CIVILIZATIONS.md` §8.
 
 ---
 

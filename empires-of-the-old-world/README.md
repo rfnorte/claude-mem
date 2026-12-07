@@ -12,6 +12,9 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 > **F1★d (sistema militar e combate) em revisão**: infantaria, arqueiros, cavalaria e cerco produzidos em Quartel, Campo de tiro, Estábulo
 > e Oficina de cerco (filas, custos, tempos, ponto de reunião); ataque corpo-a-corpo e à distância, armaduras, bónus entre categorias,
 > aquisição de alvos, perseguição, recuo, morte e destruição de edifícios; cor de equipa, barras de vida e projéteis visíveis. Ainda sem IA.
+> **F1★e (civilizações e tecnologia) em revisão**: Bizantinos, Vikings, Mongóis e Chineses em dados (bónus, edifício e unidade exclusivos,
+> tecnologias exclusivas, lacunas, arquitetura própria); eras Fundação → Expansão → Império → Hegemonia; investigação com custos, tempos e
+> pré-requisitos; melhorias de linha; árvore tecnológica; regressão de balanceamento por fotografia dourada.
 
 ## Começar
 1. Instalar **Godot 4.7.2-stable** (e os *export templates* 4.7.2 para gerar builds).
@@ -21,9 +24,11 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
    (Construir → escolher edifício → clicar no mapa; Recolher → clicar numa fonte) ou o clique direito contextual. F5–F7 mostram caminhos/reservas/regiões.
    Combate: no painel "Mundo (debug)", "Exército próprio"/"Exército inimigo" criam exércitos mistos de teste; clique direito num inimigo ataca,
    R recua; selecione um Quartel concluído para treinar unidades e use o clique direito para o ponto de reunião.
+   Civilizações: escolha a sua e a do adversário no menu (ou `-- --civ=mongol --enemy-civ=chinese`); "Árvore tecnológica" (canto superior
+   direito) mostra bónus, exclusivos, lacunas e tecnologias; selecione o Paço da Vila ou outro edifício para investigar (o tooltip explica o que falta).
 3. Testes e verificação da consola (Linux/macOS/Git Bash):
    ```bash
-   tests/tools/check_console.sh                 # import + lint + 346 testes + smoke
+   tests/tools/check_console.sh                 # import + lint + 394 testes + smoke
    tools/export.sh windows                      # builds/windows/EmpiresOfTheOldWorld.exe
    ```
    Num terminal Windows: `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`.
