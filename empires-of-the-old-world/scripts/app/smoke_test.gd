@@ -46,6 +46,7 @@ func _run() -> void:
 	_expect(GameManager.get_session() != null, "session created")
 	await _frames(10)
 	_expect(GameManager.get_session().elapsed_seconds > 0.0, "game time advances while playing")
+	await _check_world(GameManager.get_session())
 
 	await _send_action(&"pause_menu")
 	_expect_state(GameStateMachine.State.PAUSED, "Esc pauses the match")
@@ -87,6 +88,25 @@ func _run() -> void:
 	_expect(_root.get_main_menu().continue_button.disabled, "continue disabled after the match ended")
 
 	_finish()
+
+
+## World engine (F1): map built, camera active, picking, debug toggle, regeneration.
+func _check_world(session: GameSession) -> void:
+	var view: WorldView = session.get_world_view()
+	var map_size: Vector2i = session.world_map.get_size()
+	_expect(view.get_terrain_layer().get_used_cells().size() == map_size.x * map_size.y, "terrain layer covers the map")
+	_expect(view.get_camera().is_current(), "world camera is current")
+	var cell: Vector2i = map_size / 2
+	view.get_camera().center_on(IsoMath.cell_to_iso(cell))
+	await _frames(1)
+	session.get_cell_picker().select_at(view.world_to_screen(IsoMath.cell_to_iso(cell)))
+	_expect(session.get_cell_picker().get_selected_cell() == cell, "click selects the cell under the cursor")
+	await _send_action(&"debug_toggle_grid")
+	_expect(view.get_debug_overlay().is_flag_enabled(WorldDebugOverlay.Flag.GRID), "F1 toggles the grid")
+	_expect(session.get_hud().world_debug_panel.is_flag_checked(WorldDebugOverlay.Flag.GRID), "debug panel mirrors F1")
+	await _send_action(&"debug_toggle_grid")
+	await _press(session.get_hud().world_debug_panel.generate_button)
+	_expect(session.world_map.get_size() == map_size, "regenerate keeps the requested size")
 
 
 func _finish() -> void:

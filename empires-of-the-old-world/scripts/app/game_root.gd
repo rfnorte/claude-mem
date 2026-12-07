@@ -6,7 +6,8 @@ extends Node
 ## GameManager, wires UI screens to the GameManager/Settings API and enters the
 ## main menu. Afterwards it only reacts to EventBus notifications to show the
 ## screen that matches the current game state.
-## `-- --smoke-test` attaches SmokeTest, which drives the whole flow and quits.
+## `-- --smoke-test` attaches SmokeTest, which drives the whole flow and quits;
+## `-- --capture=<dir>` attaches WorldCapture (screenshots for visual QA).
 
 const LOG_CATEGORY: StringName = &"boot"
 const SMOKE_TEST_ARG: String = "--smoke-test"
@@ -35,8 +36,11 @@ func _ready() -> void:
 	_show_screen_for(GameManager.get_state())
 	if not GameManager.boot_completed():
 		Log.error(LOG_CATEGORY, "boot could not enter the main menu (state %s)" % GameManager.get_state_name())
-	if OS.get_cmdline_user_args().has(SMOKE_TEST_ARG):
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.has(SMOKE_TEST_ARG):
 		add_child(SmokeTest.new(self))
+	elif not WorldCapture.requested_dir(args).is_empty():
+		add_child(WorldCapture.new(WorldCapture.requested_dir(args)))
 
 
 func _exit_tree() -> void:

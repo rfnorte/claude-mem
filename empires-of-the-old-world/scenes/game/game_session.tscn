@@ -3,10 +3,19 @@
 [ext_resource type="Script" path="res://scripts/app/game_session.gd" id="1_script"]
 [ext_resource type="Script" path="res://ui/scripts/ui_root.gd" id="2_ui_root"]
 [ext_resource type="PackedScene" path="res://ui/scenes/placeholder_match_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/game/world_view.tscn" id="4_world_view"]
+[ext_resource type="Script" path="res://scripts/selection/cell_picker.gd" id="5_picker"]
 
 [node name="GameSession" type="Node2D"]
 process_mode = 1
 script = ExtResource("1_script")
+
+[node name="WorldView" parent="." instance=ExtResource("4_world_view")]
+unique_name_in_owner = true
+
+[node name="CellPicker" type="Node" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_picker")
 
 [node name="HudLayer" type="CanvasLayer" parent="."]
 layer = 5

@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/scripts/placeholder_match_hud.gd" id="1_script"]
+[ext_resource type="PackedScene" path="res://ui/scenes/world_debug_panel.tscn" id="2_debug_panel"]
+[ext_resource type="PackedScene" path="res://ui/scenes/cell_info_panel.tscn" id="3_cell_info"]
 
 [node name="PlaceholderMatchHud" type="Control"]
 layout_mode = 3
@@ -26,7 +28,10 @@ theme_override_constants/separation = 24
 [node name="TitleLabel" type="Label" parent="TopBar/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
+size_flags_stretch_ratio = 2.0
 text = "MATCH_PLACEHOLDER_TITLE"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="ElapsedLabel" type="Label" parent="TopBar/Row"]
 unique_name_in_owner = true
@@ -37,7 +42,12 @@ text = "00:00"
 [node name="HintLabel" type="Label" parent="TopBar/Row"]
 modulate = Color(1, 1, 1, 0.6)
 layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 3.0
 text = "MATCH_PAUSE_HINT"
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="DebugPanel" type="PanelContainer" parent="."]
 layout_mode = 1
@@ -65,3 +75,26 @@ custom_minimum_size = Vector2(300, 40)
 layout_mode = 2
 text = "DEBUG_FORCE_DEFEAT"
 
+
+[node name="WorldDebugPanel" parent="." instance=ExtResource("2_debug_panel")]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 16.0
+offset_top = 56.0
+offset_right = 316.0
+offset_bottom = 96.0
+
+[node name="CellInfoPanel" parent="." instance=ExtResource("3_cell_info")]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -316.0
+offset_top = -120.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0

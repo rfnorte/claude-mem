@@ -12,6 +12,8 @@ var _quit_codes: Array[int] = []
 var _original_settings: SettingsData
 var _original_settings_path: String
 var _original_console: bool
+var _original_request: MapRequest
+var _original_randomize: bool
 
 
 func before_all() -> void:
@@ -20,6 +22,10 @@ func before_all() -> void:
 	_original_console = Log.console_enabled
 	Settings.set_storage_path(TEST_SETTINGS_PATH)
 	Log.console_enabled = false  # rejected transitions are logged as warnings on purpose
+	_original_request = GameManager.map_request
+	_original_randomize = GameManager.randomize_map_seed
+	GameManager.map_request = MapRequest.new(MapRequest.Template.TEST_PATTERN, Vector2i(48, 48), 5)
+	GameManager.randomize_map_seed = false
 
 
 func after_all() -> void:
@@ -27,6 +33,8 @@ func after_all() -> void:
 	Settings.data = _original_settings
 	Settings.apply_all()
 	Log.console_enabled = _original_console
+	GameManager.map_request = _original_request
+	GameManager.randomize_map_seed = _original_randomize
 	DirAccess.remove_absolute(TEST_SETTINGS_PATH)
 
 
@@ -172,3 +180,59 @@ func test_ui_scale_reaches_every_ui_root() -> void:
 	_root.get_main_menu().new_game_button.pressed.emit()
 	var roots: Array[Node] = get_tree().get_nodes_in_group(UIRoot.GROUP)
 	assert_gt(roots.size(), 3, "screens + overlays + match HUD")
+
+
+func test_new_match_builds_the_world() -> void:
+	_root.get_main_menu().new_game_button.pressed.emit()
+	var session: GameSession = GameManager.get_session()
+	assert_not_null(session.world_map)
+	assert_eq(session.world_map.get_size(), Vector2i(48, 48))
+	assert_eq(session.map_request.describe(), GameManager.map_request.describe())
+	assert_eq(session.get_world_view().get_world_map(), session.world_map)
+	assert_true(session.get_world_view().get_camera().is_current(), "world camera active")
+	assert_string_contains(session.get_hud().world_debug_panel.build_request().describe(), "test_pattern 48x48")
+
+
+func test_picking_updates_highlight_and_cell_info() -> void:
+	_root.get_main_menu().new_game_button.pressed.emit()
+	await wait_process_frames(2)
+	var session: GameSession = GameManager.get_session()
+	var view: WorldView = session.get_world_view()
+	var picker: CellPicker = session.get_cell_picker()
+	var target: Vector2i = Vector2i(17, 14)  # inside the 3x3 outcrop of the test pattern
+	view.get_camera().center_on(IsoMath.cell_to_iso(target))
+	await wait_process_frames(1)
+	watch_signals(picker)
+	picker.select_at(view.world_to_screen(IsoMath.cell_to_iso(target)))
+	assert_eq(picker.get_selected_cell(), target)
+	assert_signal_emitted_with_parameters(picker, "selected_cell_changed", [target])
+	var info: String = session.get_hud().cell_info_panel.get_details_text()
+	assert_string_contains(info, "17, 14")
+	assert_string_contains(info, tr("OBSTACLE_OUTCROP"))
+	picker.select_at(Vector2(-100000, -100000))
+	assert_eq(picker.get_selected_cell(), CellPicker.NO_CELL, "clicking outside the map clears the selection")
+
+
+func test_debug_panel_drives_overlay_and_regeneration() -> void:
+	_root.get_main_menu().new_game_button.pressed.emit()
+	var session: GameSession = GameManager.get_session()
+	var panel: WorldDebugPanel = session.get_hud().world_debug_panel
+	var overlay: WorldDebugOverlay = session.get_world_view().get_debug_overlay()
+	panel.flag_toggled.emit(WorldDebugOverlay.Flag.OCCUPANCY, true)
+	assert_true(overlay.is_flag_enabled(WorldDebugOverlay.Flag.OCCUPANCY))
+	overlay.set_flag(WorldDebugOverlay.Flag.GRID, true)
+	assert_true(panel.is_flag_checked(WorldDebugOverlay.Flag.GRID), "panel mirrors F1")
+	panel.regenerate_requested.emit(MapRequest.new(MapRequest.Template.FLAT, Vector2i(96, 64), 3))
+	assert_eq(session.world_map.get_size(), Vector2i(96, 64))
+	assert_eq(session.get_world_view().get_terrain_layer().get_used_cells().size(), 96 * 64)
+	assert_eq(session.get_world_view().get_entity_layer().get_child_count(), 0)
+	assert_eq(panel.build_request().size, Vector2i(96, 64), "non-preset size shown in the panel")
+
+
+func test_restart_replays_the_same_map() -> void:
+	_root.get_main_menu().new_game_button.pressed.emit()
+	var map_hash: String = GameManager.get_session().world_map.state_hash()
+	GameManager.end_match(MatchOutcome.Value.VICTORY)
+	GameManager.restart_match()
+	assert_eq(GameManager.get_session().world_map.state_hash(), map_hash)
+	get_tree().paused = false

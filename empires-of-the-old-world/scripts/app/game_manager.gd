@@ -16,6 +16,11 @@ const PAUSING_STATES: Array[GameStateMachine.State] = [
 ## Called with the exit code when the application must terminate.
 ## Replaced by automated tests so that quitting does not stop the test runner.
 var quit_handler: Callable = _default_quit
+## Map of the next new match. Command-line overrides (--map-template,
+## --map-size, --map-seed) are applied at start-up; without --map-seed every
+## new match rolls a new seed, while a restart replays the same map.
+var map_request: MapRequest = MapRequest.new()
+var randomize_map_seed: bool = true
 
 var _machine: GameStateMachine = GameStateMachine.new()
 var _session_container: Node = null
@@ -29,6 +34,7 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	_machine.state_changed.connect(_on_state_changed)
 	_machine.transition_rejected.connect(_on_transition_rejected)
+	_configure_map_request(OS.get_cmdline_user_args())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -85,21 +91,9 @@ func boot_completed() -> bool:
 
 
 func start_new_match() -> bool:
-	if _session_container == null:
-		Log.error(LOG_CATEGORY, "cannot start a match: no session container registered")
-		return false
-	if not _machine.can_transition_to(GameStateMachine.State.LOADING):
-		_machine.transition_to(GameStateMachine.State.LOADING)  # reports the rejection
-		return false
-	_discard_session()
-	_machine.transition_to(GameStateMachine.State.LOADING)
-	_session = SESSION_SCENE.instantiate() as GameSession
-	_session.outcome_requested.connect(end_match)
-	_session_container.add_child(_session)
-	_last_outcome = MatchOutcome.Value.NONE
-	_machine.transition_to(GameStateMachine.State.IN_MATCH)
-	EventBus.match_started.emit(true)
-	return true
+	if randomize_map_seed:
+		map_request.rng_seed = randi_range(0, MapRequest.MAX_SEED)
+	return _start_match(map_request)
 
 
 func continue_match() -> bool:
@@ -146,7 +140,7 @@ func restart_match() -> bool:
 	if not _machine.is_in(GameStateMachine.State.GAME_OVER):
 		Log.warning(LOG_CATEGORY, "restart is only available after a match ends")
 		return false
-	return start_new_match()
+	return _start_match(_session.map_request if _session != null else map_request)
 
 
 ## From PAUSED the match is suspended (can be continued); from GAME_OVER it is discarded.
@@ -183,6 +177,33 @@ func reset_to_boot() -> void:
 
 
 # --- Internals ---------------------------------------------------------------------
+
+func _start_match(request: MapRequest) -> bool:
+	if _session_container == null:
+		Log.error(LOG_CATEGORY, "cannot start a match: no session container registered")
+		return false
+	if not _machine.can_transition_to(GameStateMachine.State.LOADING):
+		_machine.transition_to(GameStateMachine.State.LOADING)  # reports the rejection
+		return false
+	_discard_session()
+	_machine.transition_to(GameStateMachine.State.LOADING)
+	_session = SESSION_SCENE.instantiate() as GameSession
+	_session.configure(request)
+	_session.outcome_requested.connect(end_match)
+	_session_container.add_child(_session)
+	_last_outcome = MatchOutcome.Value.NONE
+	_machine.transition_to(GameStateMachine.State.IN_MATCH)
+	EventBus.match_started.emit(true)
+	return true
+
+
+func _configure_map_request(args: PackedStringArray) -> void:
+	for issue: String in map_request.apply_args(args):
+		Log.warning(LOG_CATEGORY, issue)
+	for arg: String in args:
+		if arg.begins_with("--map-seed=") and arg.get_slice("=", 1).is_valid_int():
+			randomize_map_seed = false
+
 
 func _suspend_session() -> void:
 	if _session == null:

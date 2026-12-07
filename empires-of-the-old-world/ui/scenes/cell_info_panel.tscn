@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/scripts/cell_info_panel.gd" id="1_script"]
+
+[node name="CellInfoPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(300, 0)
+script = ExtResource("1_script")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Rows"]
+layout_mode = 2
+text = "CELL_INFO_TITLE"
+
+[node name="DetailsLabel" type="Label" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+text = "—"
+
+[node name="HoverLabel" type="Label" parent="Rows"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 2
+auto_translate_mode = 2
+text = "—"

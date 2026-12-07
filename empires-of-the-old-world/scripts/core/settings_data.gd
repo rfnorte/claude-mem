@@ -181,6 +181,16 @@ func get_locale() -> String:
 	return locale
 
 
+func get_edge_scroll_enabled() -> bool:
+	var enabled: bool = get_value("gameplay", "edge_scroll_enabled")
+	return enabled
+
+
+func get_camera_pan_speed() -> float:
+	var speed: float = get_value("gameplay", "camera_pan_speed")
+	return speed
+
+
 func get_show_diagnostics() -> bool:
 	var enabled: bool = get_value("debug", "show_diagnostics")
 	return enabled

@@ -1,0 +1,115 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/scripts/world_debug_panel.gd" id="1_script"]
+
+[node name="WorldDebugPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(300, 0)
+script = ExtResource("1_script")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="Rows"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Rows/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "DEBUG_WORLD_TITLE"
+
+[node name="CollapseButton" type="Button" parent="Rows/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(28, 0)
+layout_mode = 2
+focus_mode = 0
+auto_translate_mode = 2
+toggle_mode = true
+text = "−"
+
+[node name="Body" type="VBoxContainer" parent="Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="GridCheck" type="CheckBox" parent="Rows/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_GRID"
+
+[node name="CoordsCheck" type="CheckBox" parent="Rows/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_COORDS"
+
+[node name="OccupancyCheck" type="CheckBox" parent="Rows/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_OCCUPANCY"
+
+[node name="ObstaclesCheck" type="CheckBox" parent="Rows/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_OBSTACLES"
+
+[node name="Separator" type="HSeparator" parent="Rows/Body"]
+layout_mode = 2
+
+[node name="Grid" type="GridContainer" parent="Rows/Body"]
+layout_mode = 2
+columns = 2
+
+[node name="TemplateLabel" type="Label" parent="Rows/Body/Grid"]
+layout_mode = 2
+text = "DEBUG_TEMPLATE"
+
+[node name="TemplateOption" type="OptionButton" parent="Rows/Body/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+
+[node name="SizeLabel" type="Label" parent="Rows/Body/Grid"]
+layout_mode = 2
+text = "DEBUG_SIZE"
+
+[node name="SizeOption" type="OptionButton" parent="Rows/Body/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+auto_translate_mode = 2
+
+[node name="SeedLabel" type="Label" parent="Rows/Body/Grid"]
+layout_mode = 2
+text = "DEBUG_SEED"
+
+[node name="SeedRow" type="HBoxContainer" parent="Rows/Body/Grid"]
+layout_mode = 2
+
+[node name="SeedSpin" type="SpinBox" parent="Rows/Body/Grid/SeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+rounded = true
+
+[node name="RandomSeedButton" type="Button" parent="Rows/Body/Grid/SeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_RANDOM_SEED"
+
+[node name="GenerateButton" type="Button" parent="Rows/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+text = "DEBUG_GENERATE"
+
+[node name="StatsLabel" type="Label" parent="Rows/Body"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.7)
+layout_mode = 2
+auto_translate_mode = 2
+text = "—"

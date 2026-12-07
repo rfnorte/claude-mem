@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/presentation/world_view.gd" id="1_view"]
+[ext_resource type="TileSet" path="res://assets/tilesets/terrain_tileset.tres" id="2_tileset"]
+[ext_resource type="Script" path="res://scripts/presentation/world_debug_overlay.gd" id="3_overlay"]
+[ext_resource type="Script" path="res://scripts/presentation/cell_highlight.gd" id="4_highlight"]
+[ext_resource type="Script" path="res://scripts/presentation/world_camera.gd" id="5_camera"]
+
+[node name="WorldView" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_view")
+
+[node name="TerrainLayer" type="TileMapLayer" parent="."]
+unique_name_in_owner = true
+position = Vector2(-32, 0)
+tile_set = ExtResource("2_tileset")
+
+[node name="Entities" type="Node2D" parent="."]
+unique_name_in_owner = true
+y_sort_enabled = true
+
+[node name="DebugOverlay" type="Node2D" parent="."]
+unique_name_in_owner = true
+z_index = 10
+script = ExtResource("3_overlay")
+
+[node name="CellHighlight" type="Node2D" parent="."]
+unique_name_in_owner = true
+z_index = 11
+script = ExtResource("4_highlight")
+
+[node name="WorldCamera" type="Camera2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("5_camera")

@@ -7,6 +7,13 @@ const REQUIRED_DIRS: PackedStringArray = [
 	"res://scenes/boot", "res://scenes/game", "res://ui/scenes", "res://ui/scripts", "res://ui/themes",
 	"res://data", "res://assets", "res://audio", "res://localization", "res://tests/unit",
 	"res://tests/integration", "res://tests/tools",
+	"res://scripts/defs", "res://scripts/world", "res://scripts/selection", "res://data/terrain",
+	"res://data/obstacles", "res://assets/tilesets", "res://assets/placeholders",
+]
+const WORLD_ACTIONS: PackedStringArray = [
+	"camera_pan_left", "camera_pan_right", "camera_pan_up", "camera_pan_down",
+	"camera_zoom_in", "camera_zoom_out",
+	"debug_toggle_grid", "debug_toggle_coords", "debug_toggle_occupancy", "debug_toggle_obstacles",
 ]
 
 
@@ -53,6 +60,9 @@ func test_strict_typing_warnings_are_errors() -> void:
 func test_input_actions() -> void:
 	assert_true(InputMap.has_action(&"pause_menu"))
 	assert_true(InputMap.has_action(&"toggle_diagnostics"))
+	for action: String in WORLD_ACTIONS:
+		assert_true(InputMap.has_action(action), action)
+		assert_gt(InputMap.action_get_events(action).size(), 0, "%s has a binding" % action)
 
 
 func test_translations_loaded_for_supported_locales() -> void:
@@ -86,6 +96,7 @@ func test_windows_export_preset() -> void:
 	var exclude: String = presets.get_value(windows_section, "exclude_filter", "")
 	assert_string_contains(exclude, "tests/*")
 	assert_string_contains(exclude, "addons/gut/*")
+	assert_string_contains(exclude, "tools/*")
 	var architecture: String = presets.get_value(windows_section + ".options", "binary_format/architecture", "")
 	assert_eq(architecture, "x86_64")
 	var embed_pck: bool = presets.get_value(windows_section + ".options", "binary_format/embed_pck", false)
