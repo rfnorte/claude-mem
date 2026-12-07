@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.villager"
+name_key = "UNIT_VILLAGER"
+tags = Array[StringName]([&"villager", &"civilian"])
+max_hp = 25
+speed = 1.8
+movement_class = &"foot"
+visual_id = &"villager"

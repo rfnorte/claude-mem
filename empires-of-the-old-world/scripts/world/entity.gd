@@ -1,0 +1,68 @@
+class_name Entity
+extends RefCounted
+## A unit of the match (buildings and resources will follow). Pure state:
+## behaviour lives in systems (units, navigation). Referenced by `id` only.
+
+## Behaviour state shown to the player and used by animations.
+enum State { IDLE, MOVING, WAITING }
+
+const STATE_NAMES: PackedStringArray = ["idle", "moving", "waiting"]
+
+var id: int
+var def: UnitDef
+var owner: int
+## Logical position (cell units, cell centre = cell + 0.5).
+var position: Vector2
+## Position at the start of the current tick (view interpolation).
+var previous_position: Vector2
+var state: State = State.IDLE
+var locomotion: Locomotion = Locomotion.new()
+
+
+func _init(entity_id: int, unit_def: UnitDef, owner_id: int, cell: Vector2i) -> void:
+	id = entity_id
+	def = unit_def
+	owner = owner_id
+	position = cell_centre(cell)
+	previous_position = position
+
+
+func get_cell() -> Vector2i:
+	return Vector2i(position.floor())
+
+
+static func cell_centre(cell: Vector2i) -> Vector2:
+	return Vector2(cell) + Vector2(0.5, 0.5)
+
+
+func to_dict() -> Dictionary:
+	return {
+		"id": id, "def": String(def.id), "owner": owner,
+		"position": [position.x, position.y], "previous_position": [previous_position.x, previous_position.y],
+		"state": state, "locomotion": locomotion.to_dict(),
+	}
+
+
+## Returns null when the data is invalid or the def is unknown.
+static func from_dict(data: Dictionary, unit_defs: DefCatalog) -> Entity:
+	var entity_id: int = data.get("id", 0)
+	var unit_def: UnitDef = unit_defs.get_by_id(StringName(str(data.get("def", "")))) as UnitDef
+	var position_list: Array = data.get("position", [])
+	if entity_id <= 0 or unit_def == null or position_list.size() != 2:
+		return null
+	var owner_id: int = data.get("owner", 0)
+	var entity: Entity = Entity.new(entity_id, unit_def, owner_id, Vector2i.ZERO)
+	entity.position = _vector(position_list)
+	entity.previous_position = _vector(data.get("previous_position", position_list))
+	var state_value: int = data.get("state", 0)
+	entity.state = clampi(state_value, 0, State.size() - 1) as State
+	var loco_data: Dictionary = data.get("locomotion", {})
+	entity.locomotion = Locomotion.from_dict(loco_data)
+	return entity
+
+
+static func _vector(value: Variant) -> Vector2:
+	var pair: Array = value
+	var x: float = pair[0]
+	var y: float = pair[1]
+	return Vector2(x, y)
