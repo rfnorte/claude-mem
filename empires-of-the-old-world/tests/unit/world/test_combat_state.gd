@@ -37,8 +37,16 @@ func test_entity_hit_points_round_trip_and_bounds() -> void:
 	assert_eq(restored.to_dict(), knight.to_dict())
 	data["hp"] = 0
 	assert_null(Entity.from_dict(data, _sim.world.unit_defs), "a dead unit is never saved")
+	# F6: the bound is the owner's effective max_hp (civilization and techs),
+	# so the World codec checks it, not the Entity (test_world_v4).
 	data["hp"] = 121
-	assert_null(Entity.from_dict(data, _sim.world.unit_defs), "above max_hp")
+	var world_data: Dictionary = EconomyFixture.json(_sim.world.to_dict())
+	var units: Array = world_data["entities"]
+	for unit_data: Dictionary in units:
+		var unit_id: int = unit_data["id"]
+		if unit_id == knight.id:
+			unit_data["hp"] = 121
+	assert_null(_decode(world_data), "above the owner's effective max_hp")
 
 
 func test_building_damage_queue_and_rally_round_trip() -> void:
@@ -51,8 +59,16 @@ func test_building_damage_queue_and_rally_round_trip() -> void:
 	var data: Dictionary = EconomyFixture.json(barracks.to_dict())
 	var restored: Building = Building.from_dict(data, _sim.world.map.obstacle_defs)
 	assert_eq(restored.to_dict(), barracks.to_dict())
-	data["queue"] = ["unit.knight"]
-	assert_null(Building.from_dict(data, _sim.world.map.obstacle_defs), "barracks do not train knights")
+	# F6: what a building may hold depends on the owner's civilization, so the
+	# World codec validates the queue (test_world_v4).
+	var world_data: Dictionary = EconomyFixture.json(_sim.world.to_dict())
+	var buildings: Array = world_data["buildings"]
+	for building_data: Dictionary in buildings:
+		var building_id: int = building_data["id"]
+		if building_id == barracks.id:
+			building_data["queue"] = ["unit.knight"]
+			building_data["paid"] = [{}]
+	assert_null(_decode(world_data), "barracks do not train knights")
 
 
 func test_damage_stays_when_construction_raises_hit_points() -> void:
@@ -65,13 +81,13 @@ func test_damage_stays_when_construction_raises_hit_points() -> void:
 	assert_eq(house.hp(), house.def.max_hp - 100)
 
 
-func test_projectiles_round_trip_in_a_v3_world() -> void:
+func test_projectiles_round_trip_in_the_current_world() -> void:
 	var archer: Entity = CombatFixture.unit(_sim, CombatFixture.ARCHER, 1, Vector2i(5, 5))
 	var target: Entity = CombatFixture.unit(_sim, CombatFixture.SPEARMAN, 2, Vector2i(8, 5))
 	_sim.combat_system.resolver.release(_sim.world, archer, target, null)
 	var data: Dictionary = EconomyFixture.json(_sim.world.to_dict())
 	var version: int = data["version"]
-	assert_eq(version, 3)
+	assert_eq(version, World.SAVE_VERSION)
 	var world: World = _sim.world
 	var restored: World = World.from_dict(data, world.map.terrains, world.map.obstacle_defs, world.unit_defs)
 	assert_eq(restored.projectiles.size(), 1)
@@ -112,3 +128,8 @@ func test_real_v2_save_from_the_previous_phase_loads() -> void:
 	var saved_again: Dictionary = EconomyFixture.json(sim.world.to_dict())
 	var new_version: int = saved_again["version"]
 	assert_eq(new_version, World.SAVE_VERSION)
+
+
+func _decode(data: Dictionary) -> World:
+	var world: World = _sim.world
+	return World.from_dict(data, world.map.terrains, world.map.obstacle_defs, world.unit_defs)

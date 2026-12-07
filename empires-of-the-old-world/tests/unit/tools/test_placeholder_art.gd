@@ -118,3 +118,26 @@ func _load_png(path: String) -> Image:
 	var image: Image = Image.load_from_file(ProjectSettings.globalize_path(path))
 	image.convert(Image.FORMAT_RGBA8)
 	return image
+
+
+## F6: one building atlas per civilization architecture, committed and up to
+## date; shared buildings change with the architecture, a civilization's own
+## building looks the same in every atlas (always in its own style).
+func test_architecture_atlases_match_committed_pngs() -> void:
+	var civs: DefCatalog = World.load_civ_defs()
+	var generic: Image = _load_png(BuildingVisuals.ATLAS_PATH)
+	var house: Rect2i = BuildingVisuals.frame(&"building.house", 3)
+	var hippodrome: Rect2i = BuildingVisuals.frame(&"building.hippodrome", 3)
+	var architectures: Array[StringName] = []
+	for civ_id: StringName in civs.ids():
+		var architecture: StringName = (civs.get_by_id(civ_id) as CivilizationDef).architecture
+		assert_false(architectures.has(architecture), "%s has its own architecture" % civ_id)
+		architectures.append(architecture)
+		var committed: Image = _load_png(BuildingVisuals.atlas_path(architecture))
+		assert_eq(committed.get_size(), BuildingVisuals.ATLAS_SIZE)
+		assert_true(BuildingPlaceholderArt.build_atlas(architecture).get_data() == committed.get_data(),
+			"%s is up to date" % BuildingVisuals.atlas_path(architecture))
+		assert_false(committed.get_region(house).get_data() == generic.get_region(house).get_data(), "%s houses differ" % civ_id)
+		assert_true(committed.get_region(hippodrome).get_data() == generic.get_region(hippodrome).get_data(),
+			"the hippodrome is always Byzantine")
+	assert_eq(BuildingVisuals.atlas_path(&""), BuildingVisuals.ATLAS_PATH)

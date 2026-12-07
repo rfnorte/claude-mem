@@ -93,7 +93,12 @@ func test_command_panel_lists_buildings_with_affordability() -> void:
 	assert_true(panel.visible)
 	assert_eq(panel.get_button_texts().slice(0, 3), PackedStringArray([tr("COMMAND_BUILD"), tr("COMMAND_GATHER"), tr("COMMAND_STOP")]))
 	panel.toggle_build_list()
-	assert_eq(panel.get_button_texts().size(), 4 + CommandPanel.buildable_defs(_world()).size(), "Build, Gather, Stop, Retreat + list")
+	# F6: the list follows the player's tree (its civilization's building, not the others').
+	assert_eq(panel.get_button_texts().size(), 4 + CommandPanel.buildable_defs(_world(), 1).size(), "Build, Gather, Stop, Retreat + list")
+	assert_not_null(panel.get_build_button(&"building.hippodrome"), "the default civilization is Byzantine")
+	assert_null(panel.get_build_button(&"building.longhall"), "another civilization's building")
+	assert_true(panel.get_build_button(&"building.archery_range").disabled, "an Expansion building")
+	assert_eq(panel.get_build_button(&"building.archery_range").tooltip_text, tr("REQUIRES_AGE") % tr("AGE_EXPANSION"))
 	assert_false(panel.get_build_button(&"building.house").disabled)
 	assert_true(panel.get_build_button(&"building.town_center").disabled, "275 wood + 100 stone is too much")
 

@@ -19,10 +19,14 @@ const HOUSE: StringName = &"building.house"
 const TOWN_CENTER: StringName = &"building.town_center"
 
 
-static func simulation(size: Vector2i = Vector2i(48, 48)) -> MatchSimulation:
+## Both players start in the last age (F6): the F5 battles are sandboxes of
+## the whole roster; the age rules have their own tests (test_research).
+static func simulation(size: Vector2i = Vector2i(48, 48), age: int = PlayerState.LAST_AGE) -> MatchSimulation:
 	var sim: MatchSimulation = MatchSimulation.create(WorldMap.create_default(size), World.load_unit_defs())
 	sim.add_player(PLAYER)
 	sim.add_player(ENEMY)
+	sim.world.get_player(PLAYER).age = age
+	sim.world.get_player(ENEMY).age = age
 	return sim
 
 

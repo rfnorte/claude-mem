@@ -75,13 +75,22 @@ func test_every_military_unit_has_combat_data() -> void:
 
 
 func test_every_trained_unit_exists_once() -> void:
+	# F6: the common buildings train each unit once; a civilization's own
+	# building (hippodrome, longhall, ordu) may add a second place to train a
+	# common unit, but never a unit that no common building trains.
 	var trained: Dictionary[StringName, StringName] = {}
+	var from_civ_buildings: Array[StringName] = []
 	for def_id: StringName in _objects.ids():
 		var building: BuildingDef = _building(def_id)
 		if building == null:
 			continue
 		for unit_id: StringName in building.trains:
 			assert_not_null(_defs.get_by_id(unit_id), "%s trains a known unit %s" % [building.id, unit_id])
-			assert_false(trained.has(unit_id), "%s trained in one building only" % unit_id)
+			if building.civ != &"":
+				from_civ_buildings.append(unit_id)
+				continue
+			assert_false(trained.has(unit_id), "%s trained in one common building only" % unit_id)
 			trained[unit_id] = building.id
-	assert_eq(trained.size(), 9, "villager + 8 military units")
+	for unit_id: StringName in from_civ_buildings:
+		assert_true(trained.has(unit_id), "%s is also trained in a common building" % unit_id)
+	assert_eq(trained.size(), 13, "villager + 8 military units + 4 unique units")
