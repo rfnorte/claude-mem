@@ -17,6 +17,7 @@ static func encode(world: World) -> Dictionary:
 	data.merge(economy_dict(world))
 	data["projectiles"] = world.projectiles.to_dict()
 	data["match_stats"] = world.match_stats.to_dict()
+	data["tags"] = world.tags.to_dict()
 	return data
 
 
@@ -43,6 +44,11 @@ static func decode(data: Dictionary, terrains: DefCatalog, obstacles: DefCatalog
 	if restored_stats == null:
 		return null
 	world.match_stats = restored_stats
+	var tag_data: Dictionary = data.get("tags", {})  # v5 and older: no tags
+	var restored_tags: EntityTags = EntityTags.from_dict(tag_data)
+	if restored_tags == null:
+		return null
+	world.tags = restored_tags
 	var next_id: int = data.get("next_entity_id", 1)
 	world.finish_restore(next_id)
 	return world

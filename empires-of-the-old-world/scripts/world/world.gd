@@ -11,9 +11,9 @@ signal entity_removed(entity: Entity)
 ## A building was placed, changed stage or completed (views refresh it).
 signal building_changed(building: Building)
 
-## Save versions: v2 (F4) players, buildings, resources, work orders; v3 (F5) combat, queues,
-## projectiles; v4 (F6) civilizations, ages, techs; v5 (F8) match statistics. Older ones load with defaults.
-const SAVE_VERSION: int = 5
+## Save versions: v2 (F4) players, buildings, resources, work orders; v3 (F5) combat, queues, projectiles;
+## v4 (F6) civilizations, ages, techs; v5 (F8) match statistics; v6 (F9) mission tags. Older ones load with defaults.
+const SAVE_VERSION: int = 6
 const UNIT_DIR: String = "res://data/units"
 const TECH_DIRS: PackedStringArray = ["res://data/ages", "res://data/technologies"]
 const CIV_DIR: String = "res://data/civilizations"
@@ -35,6 +35,7 @@ var systems: Array[SimSystem] = []
 ## Counters for diagnostics (not part of the saved state).
 var stats: Dictionary[StringName, float] = {}
 var match_stats: MatchStats = MatchStats.new()  # F8: end-screen statistics (saved, v5)
+var tags: EntityTags = EntityTags.new()  # F9: mission tags of units and buildings (saved, v6)
 
 var _entities: Dictionary[int, Entity] = {}
 ## Same entities as _entities, ascending id (ids only grow, so append keeps the order).

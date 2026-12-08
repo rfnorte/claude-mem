@@ -19,11 +19,14 @@ var construction_orders: ConstructionOrderHandler
 var combat_orders: CombatOrderHandler
 var production_orders: ProductionOrderHandler = ProductionOrderHandler.new()
 var research_orders: ResearchOrderHandler = ResearchOrderHandler.new()
+var scenario_orders: ScenarioOrderHandler
 var combat_system: CombatSystem
 var victory: VictorySystem = VictorySystem.new()
 ## Computer opponents (F7): each acts before the world ticks, only through
 ## Commands submitted to this simulation's queue.
 var ais: Array[AIPlayer] = []
+## Campaign mission running on this match (F9; null in free battles): tick step 11.
+var mission: MissionRunner = null
 var paused: bool = false
 
 ## Wall-clock cost of the last ticks in microseconds (diagnostics only).
@@ -43,6 +46,8 @@ func _init(match_world: World) -> void:
 	combat_orders.register(processor)
 	production_orders.register(processor)
 	research_orders.register(processor)
+	scenario_orders = ScenarioOrderHandler.new(navigator)
+	scenario_orders.register(processor)
 	command_system = CommandSystem.new(commands, processor)
 	combat_system = CombatSystem.new(navigator)
 	world.systems = [
@@ -83,6 +88,13 @@ func add_ai(player_id: int, difficulty: StringName, rng_seed: int = 1) -> AIPlay
 	return ai
 
 
+## Runs `runner` as the last system of every tick (CAMPAIGN.md §3).
+func set_mission(runner: MissionRunner) -> void:
+	assert(mission == null, "a match runs one mission")
+	mission = runner
+	world.systems.append(runner)
+
+
 func get_ai(player_id: int) -> AIPlayer:
 	for ai: AIPlayer in ais:
 		if ai.player_id == player_id:
@@ -97,12 +109,16 @@ func to_dict() -> Dictionary:
 	var ai_list: Array = []
 	for ai: AIPlayer in ais:
 		ai_list.append(ai.to_dict())
-	return {"world": world.to_dict(), "path_queue": navigator.requests.ids(), "commands": commands.to_list(),
+	var data: Dictionary = {"world": world.to_dict(), "path_queue": navigator.requests.ids(), "commands": commands.to_list(),
 		"ai": ai_list}
+	if mission != null:
+		data["mission"] = mission.to_dict()
+	return data
 
 
-## Null when the data is invalid.
-static func from_dict(data: Dictionary, terrains: DefCatalog, obstacles: DefCatalog, unit_defs: DefCatalog) -> MatchSimulation:
+## Null when the data is invalid, or holds a mission other than `mission_def`.
+static func from_dict(data: Dictionary, terrains: DefCatalog, obstacles: DefCatalog, unit_defs: DefCatalog,
+		mission_def: MissionDef = null) -> MatchSimulation:
 	var world_data: Dictionary = data.get("world", {})
 	var restored: World = World.from_dict(world_data, terrains, obstacles, unit_defs)
 	if restored == null:
@@ -127,6 +143,12 @@ static func from_dict(data: Dictionary, terrains: DefCatalog, obstacles: DefCata
 		if ai == null:
 			return null
 		sim.ais.append(ai)
+	if data.has("mission"):
+		var mission_data: Dictionary = data["mission"]
+		var runner: MissionRunner = MissionRunner.from_dict(mission_data, mission_def, sim.submit)
+		if runner == null:
+			return null
+		sim.set_mission(runner)
 	return sim
 
 

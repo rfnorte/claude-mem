@@ -39,4 +39,10 @@ static func create(type: StringName) -> Command:
 			return SetRallyPointCommand.new()
 		ResearchCommand.TYPE:
 			return ResearchCommand.new()
+		SpawnUnitsCommand.TYPE:
+			return SpawnUnitsCommand.new()
+		GrantResourcesCommand.TYPE:
+			return GrantResourcesCommand.new()
+		TransferUnitsCommand.TYPE:
+			return TransferUnitsCommand.new()
 	return null

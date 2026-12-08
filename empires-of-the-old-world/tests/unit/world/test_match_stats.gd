@@ -115,7 +115,7 @@ func test_world_round_trip_keeps_the_stats() -> void:
 	var world: World = sim.world
 	var data: Dictionary = EconomyFixture.json(world.to_dict())
 	var version: int = data["version"]
-	assert_eq(version, 5)
+	assert_eq(version, World.SAVE_VERSION)
 	var restored: World = World.from_dict(data, world.map.terrains, world.map.obstacle_defs, world.unit_defs)
 	assert_not_null(restored)
 	assert_eq(restored.match_stats.to_dict(), world.match_stats.to_dict())
