@@ -98,10 +98,10 @@ func process_casualties(world: World) -> void:
 		var building: Building = world.get_building(building_id)
 		if building == null:
 			continue
-		world.push_event(&"building_destroyed", {"building": building.id, "def": String(building.def.id),
-			"owner": building.owner, "origin": [building.origin.x, building.origin.y]})
-		world.add_stat(&"buildings_destroyed")
 		var destroyer: int = _ruined_by.get(building.id, 0)
+		world.push_event(&"building_destroyed", {"building": building.id, "def": String(building.def.id),
+			"owner": building.owner, "origin": [building.origin.x, building.origin.y], "destroyer": destroyer})
+		world.add_stat(&"buildings_destroyed")
 		_plunder(world, building, destroyer)
 		world.remove_building(building.id)  # its production queue is lost with it
 	_dead_units.clear()
@@ -142,9 +142,10 @@ func _land(world: World, index: SpatialIndex, projectile: Projectile) -> void:
 func _kill(world: World, entity: Entity) -> void:
 	var cell: Vector2i = entity.get_cell()
 	world.remove_entity(entity.id)
+	var killer: Entity = world.get_entity(entity.combat.last_attacker)
 	world.push_event(&"unit_died", {"unit": entity.id, "def": String(entity.def.id), "owner": entity.owner,
 		"cell": [cell.x, cell.y], "position": [entity.position.x, entity.position.y],
-		"killer": entity.combat.last_attacker})
+		"killer": entity.combat.last_attacker, "killer_owner": killer.owner if killer != null else 0})
 	world.add_stat(&"units_killed")
 	if not entity.def.harvest_obstacle.is_empty():
 		world.map.place_obstacle(entity.def.harvest_obstacle, cell)

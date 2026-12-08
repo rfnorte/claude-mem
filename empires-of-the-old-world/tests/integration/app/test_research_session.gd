@@ -67,11 +67,11 @@ func _select(building: Building) -> CommandPanel:
 
 func test_main_menu_choice_reaches_the_match() -> void:
 	var menu: MainMenu = _root.get_main_menu()
-	assert_eq(menu.player_civ_option.get_item_text(menu.player_civ_option.selected), "CIV_BYZANTINE", "default")
-	menu.player_civ_option.select(3)
-	menu.player_civ_option.item_selected.emit(3)
+	assert_eq(menu.setup.get_player_civ(), &"civ.byzantine", "default")
+	var third: StringName = World.load_civ_defs().ids()[2]
+	menu.setup.card_for(third).pressed.emit()
 	var chosen: StringName = GameManager.map_request.player_civ
-	assert_eq(chosen, World.load_civ_defs().ids()[2], "the menu writes the request")
+	assert_eq(chosen, third, "the civilization card writes the request")
 	await _start()
 	assert_eq(_world().get_player(PLAYER).civ, chosen)
 	assert_eq(_session().spawn_army(Vector2i(30, 30), 1, GameSession.ENEMY).size(), 1)

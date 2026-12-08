@@ -7,8 +7,8 @@ extends RefCounted
 ## Deterministic: same source, same bytes.
 
 const SOURCE_PATH: String = "res://tools/ui_art/icons.txt"
-const CELL: int = 16
-const COLUMNS: int = 16
+const CELL: int = UISkin.ICON_CELL
+const COLUMNS: int = UISkin.ICON_COLUMNS
 ## Palette letters (the master palette's UI ramps, ART_GUIDELINES §4).
 const PALETTE: Dictionary[String, Color] = {
 	"k": Color("1b120c"), "K": Color("3b2a1e"), "w": Color("f4ecd8"), "c": Color("e3cf9e"), "C": Color("b89a62"),

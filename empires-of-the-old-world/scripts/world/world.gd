@@ -11,12 +11,9 @@ signal entity_removed(entity: Entity)
 ## A building was placed, changed stage or completed (views refresh it).
 signal building_changed(building: Building)
 
-## v2 (F4): players, buildings, resources left and unit work orders.
-## v3 (F5): unit hit points and combat orders, building damage and production
-## queues, projectiles in flight.
-## v4 (F6): each player's civilization, age and researched technologies; queues
-## may hold technologies. Older versions still load (missing parts get defaults).
-const SAVE_VERSION: int = 4
+## Save versions: v2 (F4) players, buildings, resources, work orders; v3 (F5) combat, queues,
+## projectiles; v4 (F6) civilizations, ages, techs; v5 (F8) match statistics. Older ones load with defaults.
+const SAVE_VERSION: int = 5
 const UNIT_DIR: String = "res://data/units"
 const TECH_DIRS: PackedStringArray = ["res://data/ages", "res://data/technologies"]
 const CIV_DIR: String = "res://data/civilizations"
@@ -37,6 +34,7 @@ var tick_count: int = 0
 var systems: Array[SimSystem] = []
 ## Counters for diagnostics (not part of the saved state).
 var stats: Dictionary[StringName, float] = {}
+var match_stats: MatchStats = MatchStats.new()  # F8: end-screen statistics (saved, v5)
 
 var _entities: Dictionary[int, Entity] = {}
 ## Same entities as _entities, ascending id (ids only grow, so append keeps the order).
@@ -91,6 +89,7 @@ func tick() -> void:
 		entity.previous_position = entity.position
 	for system: SimSystem in systems:
 		system.tick(self)
+	match_stats.after_tick(self)
 
 
 # --- Entities --------------------------------------------------------------------------
@@ -304,6 +303,7 @@ func push_event(type: StringName, data: Dictionary = {}) -> void:
 	event["type"] = type
 	event["tick"] = tick_count
 	_events.append(event)
+	match_stats.record(event)
 
 
 func drain_events() -> Array[Dictionary]:

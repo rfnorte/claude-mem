@@ -187,6 +187,7 @@ func _deposit(world: World, entity: Entity) -> void:
 		world.add_stat(&"deposits_refused")
 		return
 	world.add_stat(StringName("deposited_" + String(work.carry_type)), work.carry_amount)
+	world.match_stats.add(entity.owner, "gathered_" + String(work.carry_type), work.carry_amount)
 	work.carry_amount = 0
 	work.carry_type = &""
 	work.attempts = 0

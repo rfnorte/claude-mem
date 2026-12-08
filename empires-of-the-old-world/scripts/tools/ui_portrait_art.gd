@@ -8,8 +8,8 @@ extends RefCounted
 ## team blue is kept so TeamColours' material repaints portraits like sprites.
 ## Index keys: "unit.<visual_id>" and "<building_id>@<architecture>" ("" = generic).
 
-const CELL: int = 32
-const COLUMNS: int = 16
+const CELL: int = UISkin.PORTRAIT_CELL
+const COLUMNS: int = UISkin.PORTRAIT_COLUMNS
 const PADDING: int = 1
 const OUTLINE: Color = Color("140d08")
 ## Upright units are shown as a bust: this window from the top of the sprite, ×2.
@@ -18,11 +18,11 @@ const ARCHITECTURES: Array[StringName] = [&"", &"byzantine", &"viking", &"mongol
 
 
 static func unit_key(visual_id: StringName) -> String:
-	return "unit." + String(visual_id)
+	return UISkin.unit_portrait_key(visual_id)
 
 
 static func building_key(building_id: StringName, architecture: StringName) -> String:
-	return String(building_id) + "@" + String(architecture)
+	return UISkin.building_portrait_key(building_id, architecture)
 
 
 ## Atlas image and {key: cell}. Sources are read from the project's PNGs.

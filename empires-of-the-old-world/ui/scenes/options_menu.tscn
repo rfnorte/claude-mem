@@ -33,25 +33,25 @@ layout_mode = 2
 
 [node name="Margin" type="MarginContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
 
 [node name="Items" type="VBoxContainer" parent="Center/Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="TitleLabel" type="Label" parent="Center/Panel/Margin/Items"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
+theme_type_variation = &"TitleLabel"
 text = "OPTIONS_TITLE"
 horizontal_alignment = 1
 
 [node name="Grid" type="GridContainer" parent="Center/Panel/Margin/Items"]
 layout_mode = 2
-theme_override_constants/h_separation = 24
-theme_override_constants/v_separation = 10
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 6
 columns = 2
 
 [node name="WindowModeOptionLabel" type="Label" parent="Center/Panel/Margin/Items/Grid"]
@@ -60,7 +60,7 @@ text = "OPTIONS_WINDOW_MODE"
 
 [node name="WindowModeOption" type="OptionButton" parent="Center/Panel/Margin/Items/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 
 [node name="ResolutionOptionLabel" type="Label" parent="Center/Panel/Margin/Items/Grid"]
@@ -69,7 +69,7 @@ text = "OPTIONS_RESOLUTION"
 
 [node name="ResolutionOption" type="OptionButton" parent="Center/Panel/Margin/Items/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 
 [node name="VsyncCheckLabel" type="Label" parent="Center/Panel/Margin/Items/Grid"]
@@ -78,7 +78,7 @@ text = "OPTIONS_VSYNC"
 
 [node name="VsyncCheck" type="CheckBox" parent="Center/Panel/Margin/Items/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 
 [node name="UiScaleOptionLabel" type="Label" parent="Center/Panel/Margin/Items/Grid"]
@@ -87,7 +87,7 @@ text = "OPTIONS_UI_SCALE"
 
 [node name="UiScaleOption" type="OptionButton" parent="Center/Panel/Margin/Items/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 
 [node name="MasterSliderLabel" type="Label" parent="Center/Panel/Margin/Items/Grid"]
@@ -96,7 +96,7 @@ text = "OPTIONS_MASTER_VOLUME"
 
 [node name="MasterSlider" type="HSlider" parent="Center/Panel/Margin/Items/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 max_value = 1.0
 step = 0.05
@@ -108,7 +108,7 @@ text = "OPTIONS_MUSIC_VOLUME"
 
 [node name="MusicSlider" type="HSlider" parent="Center/Panel/Margin/Items/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 max_value = 1.0
 step = 0.05
@@ -120,7 +120,7 @@ text = "OPTIONS_SFX_VOLUME"
 
 [node name="SfxSlider" type="HSlider" parent="Center/Panel/Margin/Items/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 max_value = 1.0
 step = 0.05
@@ -132,7 +132,7 @@ text = "OPTIONS_LANGUAGE"
 
 [node name="LanguageOption" type="OptionButton" parent="Center/Panel/Margin/Items/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 
 [node name="DiagnosticsCheckLabel" type="Label" parent="Center/Panel/Margin/Items/Grid"]
@@ -141,29 +141,29 @@ text = "OPTIONS_SHOW_DIAGNOSTICS"
 
 [node name="DiagnosticsCheck" type="CheckBox" parent="Center/Panel/Margin/Items/Grid"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 
 [node name="Buttons" type="HBoxContainer" parent="Center/Panel/Margin/Items"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="ApplyButton" type="Button" parent="Center/Panel/Margin/Items/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 40)
+custom_minimum_size = Vector2(110, 26)
 layout_mode = 2
 text = "OPTIONS_APPLY"
 
 [node name="ResetButton" type="Button" parent="Center/Panel/Margin/Items/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 40)
+custom_minimum_size = Vector2(110, 26)
 layout_mode = 2
 text = "OPTIONS_RESET"
 
 [node name="BackButton" type="Button" parent="Center/Panel/Margin/Items/Buttons"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 40)
+custom_minimum_size = Vector2(110, 26)
 layout_mode = 2
 text = "OPTIONS_BACK"
 

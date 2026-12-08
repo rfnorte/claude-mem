@@ -39,6 +39,8 @@ func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.has(SMOKE_TEST_ARG):
 		add_child(SmokeTest.new(self))
+	elif not WorldCapture.requested_dir(args).is_empty() and UICapture.requested(args):
+		add_child(UICapture.new(WorldCapture.requested_dir(args), self))
 	elif not WorldCapture.requested_dir(args).is_empty():
 		add_child(WorldCapture.new(WorldCapture.requested_dir(args)))
 
@@ -87,6 +89,9 @@ func _wire_screens() -> void:
 		GameManager.map_request.enemy_civ = enemy_civ)
 	_main_menu.set_ai(GameManager.map_request.ai_difficulty)
 	_main_menu.ai_changed.connect(func(level: StringName) -> void: GameManager.map_request.ai_difficulty = level)
+	var request: MapRequest = GameManager.map_request
+	_main_menu.set_map(request.template, request.size.x, -1 if GameManager.randomize_map_seed else request.rng_seed)
+	_main_menu.map_changed.connect(_on_map_changed)
 	_main_menu.continue_requested.connect(GameManager.continue_match)
 	_main_menu.options_requested.connect(_open_options)
 	_main_menu.quit_requested.connect(GameManager.request_quit)
@@ -98,6 +103,16 @@ func _wire_screens() -> void:
 	_game_over_screen.main_menu_requested.connect(GameManager.return_to_main_menu)
 	_options_menu.applied.connect(_on_options_applied)
 	_options_menu.closed.connect(_on_options_closed)
+
+
+## Map chosen in the battle set-up; a negative seed rolls a new one per battle.
+func _on_map_changed(template: int, map_size: int, map_seed: int) -> void:
+	var request: MapRequest = GameManager.map_request
+	request.template = template as MapRequest.Template
+	request.size = Vector2i(map_size, map_size)
+	GameManager.randomize_map_seed = map_seed < 0
+	if map_seed >= 0:
+		request.rng_seed = mini(map_seed, MapRequest.MAX_SEED)
 
 
 func _open_options() -> void:
@@ -128,8 +143,12 @@ func _show_screen_for(state: GameStateMachine.State) -> void:
 	_game_over_screen.visible = state == GameStateMachine.State.GAME_OVER
 	if state == GameStateMachine.State.MAIN_MENU:
 		_main_menu.set_continue_available(GameManager.can_continue())
+		_main_menu.show_home()
 	elif state == GameStateMachine.State.GAME_OVER:
 		_game_over_screen.show_outcome(GameManager.get_last_outcome())
+		var session: GameSession = GameManager.get_session()
+		if session != null and session.simulation != null:
+			_game_over_screen.show_report(session.simulation.world, GameSession.PLAYER)
 	_focus_current_screen()
 
 

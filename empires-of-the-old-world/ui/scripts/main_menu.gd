@@ -1,86 +1,124 @@
 class_name MainMenu
 extends Control
-## Temporary main menu (F0.1): New game, Continue, Options, Quit; (F6) the
-## civilizations of the player and of the opponent and (F7) the AI opponent's
-## difficulty (or none: the sandbox) for the next new game.
-## Emits intent signals only; the application shell decides what happens.
+## Main menu (F8, GDD §13): the illustrated backdrop and the logo, the main
+## choices (free battle, continue, options, quit) and the battle set-up page
+## (BattleSetup: civilizations, opponent, map). Emits intent signals only; the
+## application shell decides what happens.
 
 signal new_game_requested
 signal civilizations_changed(player_civ: StringName, enemy_civ: StringName)
 signal ai_changed(level: StringName)
+signal map_changed(template: int, size: int, map_seed: int)
 signal continue_requested
 signal options_requested
 signal quit_requested
 
-@onready var new_game_button: Button = %NewGameButton
-@onready var continue_button: Button = %ContinueButton
-@onready var options_button: Button = %OptionsButton
-@onready var quit_button: Button = %QuitButton
-@onready var _version_label: Label = %VersionLabel
+const BUTTON_SIZE: Vector2 = Vector2(200, 26)
+const LOGO_SCALE: int = 2
 
-## Civilization ids in the order of the option lists (first: no civilization).
-var _civ_ids: Array[StringName] = [&""]
-var player_civ_option: OptionButton = null
-var enemy_civ_option: OptionButton = null
-## AI levels in the order of the option list (MapRequest ids; "none" first).
-var _ai_levels: Array[StringName] = [MapRequest.AI_NONE]
-var ai_option: OptionButton = null
+var battle_button: Button = Button.new()
+var continue_button: Button = Button.new()
+var options_button: Button = Button.new()
+var quit_button: Button = Button.new()
+var setup: BattleSetup = BattleSetup.new()
+## Starts the battle (on the set-up page).
+var new_game_button: Button = setup.start_button
+
+var _home: VBoxContainer = VBoxContainer.new()
+var _setup_page: CenterContainer = CenterContainer.new()
+var _version_label: Label = Label.new()
 
 
 func _ready() -> void:
-	new_game_button.pressed.connect(new_game_requested.emit)
-	continue_button.pressed.connect(continue_requested.emit)
-	options_button.pressed.connect(options_requested.emit)
-	quit_button.pressed.connect(quit_requested.emit)
+	var backdrop: PixelPicture = PixelPicture.new()
+	backdrop.cover = true
+	backdrop.texture = load(UISkin.BACKDROP_PATH) as Texture2D
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(backdrop)
+	_build_home()
+	_build_setup()
+	_version_label.theme_type_variation = UIThemeBuilder.DIM_LABEL
+	_version_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_version_label.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
+	_version_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 6)
+	_version_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_version_label.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_version_label)
 	set_continue_available(false)
-	_add_civ_options()
+	show_home()
 
 
-## Selects the AI level shown (MapRequest id; unknown -> none).
-func set_ai(level: StringName) -> void:
-	ai_option.select(maxi(_ai_levels.find(level), 0))
+func _build_home() -> void:
+	_home.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_home.alignment = BoxContainer.ALIGNMENT_CENTER
+	_home.add_theme_constant_override(&"separation", 14)
+	add_child(_home)
+	var logo: PixelPicture = PixelPicture.new()
+	logo.texture = load(UISkin.LOGO_PATH) as Texture2D
+	logo.factor = LOGO_SCALE
+	logo.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_home.add_child(logo)
+	var panel: PanelContainer = PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var buttons: VBoxContainer = VBoxContainer.new()
+	buttons.add_theme_constant_override(&"separation", 6)
+	panel.add_child(buttons)
+	var entries: Array[Array] = [
+		[battle_button, "MENU_NEW_GAME", &"sword", show_setup], [continue_button, "MENU_CONTINUE", &"time", continue_requested.emit],
+		[options_button, "MENU_OPTIONS", &"menu", options_requested.emit], [quit_button, "MENU_QUIT", &"cancel", quit_requested.emit],
+	]
+	for entry: Array in entries:
+		var button: Button = entry[0]
+		var key: String = entry[1]
+		var icon_id: StringName = entry[2]
+		var action: Callable = entry[3]
+		button.text = key
+		button.icon = UIAtlas.icon(icon_id)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.custom_minimum_size = BUTTON_SIZE
+		button.pressed.connect(action)
+		buttons.add_child(button)
+	_home.add_child(panel)
 
 
-## Selects the civilizations shown (ids of data/civilizations; unknown -> none).
+func _build_setup() -> void:
+	_setup_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_setup_page)
+	setup.custom_minimum_size = Vector2(880, 470)
+	_setup_page.add_child(setup)
+	setup.start_requested.connect(new_game_requested.emit)
+	setup.back_requested.connect(show_home)
+	setup.civilizations_changed.connect(civilizations_changed.emit)
+	setup.ai_changed.connect(ai_changed.emit)
+	setup.map_changed.connect(map_changed.emit)
+
+
+func show_home() -> void:
+	_home.visible = true
+	_setup_page.visible = false
+	focus_default_button()
+
+
+func show_setup() -> void:
+	_home.visible = false
+	_setup_page.visible = true
+	setup.focus_default()
+
+
+func is_setup_visible() -> bool:
+	return _setup_page.visible
+
+
 func set_civilizations(player_civ: StringName, enemy_civ: StringName) -> void:
-	player_civ_option.select(maxi(_civ_ids.find(player_civ), 0))
-	enemy_civ_option.select(maxi(_civ_ids.find(enemy_civ), 0))
+	setup.set_civilizations(player_civ, enemy_civ)
 
 
-func _add_civ_options() -> void:
-	var civs: DefCatalog = World.load_civ_defs()
-	var civ_keys: PackedStringArray = ["CIV_NONE"]
-	for civ_id: StringName in civs.ids():
-		_civ_ids.append(civ_id)
-		civ_keys.append((civs.get_by_id(civ_id) as CivilizationDef).name_key)
-	var emit_civs: Callable = func(_index: int) -> void:
-		civilizations_changed.emit(_civ_ids[player_civ_option.selected], _civ_ids[enemy_civ_option.selected])
-	player_civ_option = _option_row("MENU_CIV_PLAYER", civ_keys, emit_civs)
-	enemy_civ_option = _option_row("MENU_CIV_ENEMY", civ_keys, emit_civs)
-	var ai_keys: PackedStringArray = ["AI_NONE"]
-	for level: String in MapRequest.AI_LEVELS:
-		_ai_levels.append(StringName(level))
-		ai_keys.append("AI_" + level.to_upper())
-	ai_option = _option_row("MENU_AI", ai_keys, func(index: int) -> void: ai_changed.emit(_ai_levels[index]))
+func set_ai(level: StringName) -> void:
+	setup.set_ai(level)
 
 
-## A labelled option list placed above the New game button.
-func _option_row(label_key: String, item_keys: PackedStringArray, on_selected: Callable) -> OptionButton:
-	var items: Node = new_game_button.get_parent()
-	var row: HBoxContainer = HBoxContainer.new()
-	var label: Label = Label.new()
-	label.text = label_key
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(label)
-	var option: OptionButton = OptionButton.new()
-	for key: String in item_keys:
-		option.add_item(key)
-	option.item_selected.connect(on_selected)
-	row.add_child(option)
-	items.add_child(row)
-	items.move_child(row, new_game_button.get_index())
-	return option
+func set_map(template: int, map_size: int, map_seed: int) -> void:
+	setup.set_map(template, map_size, map_seed)
 
 
 func set_continue_available(available: bool) -> void:
@@ -89,7 +127,9 @@ func set_continue_available(available: bool) -> void:
 
 
 func focus_default_button() -> void:
-	if not continue_button.disabled:
+	if is_setup_visible():
+		setup.focus_default()
+	elif not continue_button.disabled:
 		continue_button.grab_focus()
 	else:
-		new_game_button.grab_focus()
+		battle_button.grab_focus()

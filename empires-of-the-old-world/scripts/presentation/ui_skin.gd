@@ -14,6 +14,11 @@ const BACKDROP_PATH: String = "res://assets/ui/backdrop.png"
 const LOGO_PATH: String = "res://assets/ui/logo.png"
 const FONT_PATH: String = "res://assets/ui/fonts/old_world_pixel.fnt"
 const FRAMES_SIZE: Vector2i = Vector2i(256, 256)
+## Grids of the icon and portrait atlases (cells of N×N, row-major, in index order).
+const ICON_CELL: int = 16
+const ICON_COLUMNS: int = 16
+const PORTRAIT_CELL: int = 32
+const PORTRAIT_COLUMNS: int = 16
 
 ## Piece -> [region, margin (all four sides)].
 const PIECES: Dictionary[StringName, Array] = {
@@ -79,6 +84,15 @@ static func region(piece: StringName) -> Rect2i:
 
 static func margin(piece: StringName) -> int:
 	return PIECES[piece][1]
+
+
+## Portrait index keys: "unit.<visual_id>" and "<building_id>@<architecture>" ("" = generic).
+static func unit_portrait_key(visual_id: StringName) -> String:
+	return "unit." + String(visual_id)
+
+
+static func building_portrait_key(building_id: StringName, architecture: StringName) -> String:
+	return String(building_id) + "@" + String(architecture)
 
 
 ## The panel piece of a civilization's architecture (neutral when unknown).
