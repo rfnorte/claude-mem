@@ -13,6 +13,7 @@ value = 1.0
 [resource]
 script = ExtResource("1_def")
 id = &"tech.composite_bows"
+icon = &"arrow"
 name_key = "TECH_COMPOSITE_BOWS"
 description_key = "TECH_COMPOSITE_BOWS_DESC"
 tags = Array[StringName]([&"military", &"unique"])

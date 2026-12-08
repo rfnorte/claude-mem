@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_def")
 id = &"age.hegemony"
+icon = &"age"
 name_key = "AGE_HEGEMONY"
 description_key = "AGE_HEGEMONY_DESC"
 tags = Array[StringName]([&"age"])

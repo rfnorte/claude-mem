@@ -160,3 +160,25 @@ func test_retreat_button_sends_the_selection_home() -> void:
 	_advance(1)
 	for unit: Entity in own:
 		assert_true(unit.combat.retreating, "falling back")
+
+
+## F8 command grid: Move and Attack wait for a left click on the map.
+func test_move_and_attack_orders_from_the_grid() -> void:
+	var own: Array[Entity] = _session().spawn_army(_free_cell_east_of_town(10), 2, PLAYER)
+	var enemy: Array[Entity] = _session().spawn_army(_free_cell_east_of_town(16), 1, CombatFixture.ENEMY)
+	var controller: SelectionController = _select(own)
+	var panel: CommandPanel = _session().get_hud().command_panel
+	panel.get_slot(CommandPanel.SLOT_MOVE).pressed.emit()
+	assert_eq(controller.get_mode(), SelectionController.Mode.MOVE_TARGET)
+	var target: Vector2i = _free_cell_east_of_town(12)
+	assert_true(controller.target_at(_screen(target)))
+	assert_eq(controller.get_mode(), SelectionController.Mode.NORMAL, "one click, one order")
+	_advance(1)
+	assert_eq(own[0].locomotion.destination, target, "moving there")
+	panel.get_slot(CommandPanel.SLOT_ATTACK).pressed.emit()
+	assert_eq(controller.get_mode(), SelectionController.Mode.ATTACK_TARGET)
+	assert_false(controller.target_at(_screen(_free_cell_east_of_town(4))), "empty ground is no attack target")
+	assert_eq(_session().get_hud().get_message(), tr("REJECT_invalid_target"))
+	assert_true(controller.target_at(_screen(enemy[0].get_cell())))
+	_advance(1)
+	assert_eq(own[0].combat.target_unit, enemy[0].id, "attacking the enemy")

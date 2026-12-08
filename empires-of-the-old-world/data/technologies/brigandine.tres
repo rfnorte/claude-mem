@@ -22,6 +22,7 @@ value = 1.0
 [resource]
 script = ExtResource("1_def")
 id = &"tech.brigandine"
+icon = &"shield_pierce"
 name_key = "TECH_BRIGANDINE"
 description_key = "TECH_BRIGANDINE_DESC"
 tags = Array[StringName]([&"military", &"smithing"])

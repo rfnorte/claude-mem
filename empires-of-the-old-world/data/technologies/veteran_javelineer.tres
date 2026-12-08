@@ -12,6 +12,7 @@ to_id = &"unit.veteran_javelineer"
 [resource]
 script = ExtResource("1_def")
 id = &"tech.veteran_javelineer"
+icon = &"chevron"
 name_key = "TECH_VETERAN_JAVELINEER"
 description_key = "TECH_VETERAN_JAVELINEER_DESC"
 tags = Array[StringName]([&"military", &"upgrade"])

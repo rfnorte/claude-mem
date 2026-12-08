@@ -13,10 +13,6 @@ const LOG_CATEGORY: StringName = &"world"
 const PLAYER: int = 1
 const VILLAGER: StringName = &"unit.villager"
 const STATS_INTERVAL: float = 0.25
-## Events shown to the player as messages (translation key REJECT_<reason> or EVENT_<type>).
-const MESSAGE_EVENTS: Array[StringName] = [&"building_completed", &"building_destroyed", &"production_blocked"]
-## Events whose message names what happened (EVENT_<type> with one %s).
-const NAMED_EVENTS: Array[StringName] = [&"tech_researched", &"age_reached", &"plundered"]
 const ENEMY: int = 2
 ## Debug armies: one unit of each in turn.
 const ARMY: Array[StringName] = [&"unit.militia", &"unit.spearman", &"unit.archer", &"unit.skirmisher",
@@ -24,6 +20,8 @@ const ARMY: Array[StringName] = [&"unit.militia", &"unit.spearman", &"unit.arche
 ## Debug army of the enemy: this many cells east of the view centre.
 const ENEMY_OFFSET: Vector2i = Vector2i(12, 0)
 const DEBUG_RESOURCES: int = 1000
+## Events after which the minimap's terrain picture is rebuilt (map objects changed).
+const MAP_EVENTS: Array[StringName] = [&"resource_depleted", &"animal_harvested"]
 
 var elapsed_seconds: float = 0.0
 var world_map: WorldMap = null
@@ -37,8 +35,9 @@ var setup: MatchSetup = null
 
 var _unit_defs: DefCatalog = World.load_unit_defs()
 var _stats_timer: float = 0.0
+var _hud_events: HudEvents = HudEvents.new(PLAYER)
 
-@onready var _hud: PlaceholderMatchHud = %PlaceholderMatchHud
+@onready var _hud: MatchHud = %MatchHud
 @onready var _world_view: WorldView = %WorldView
 @onready var _picker: CellPicker = %CellPicker
 @onready var _selection: SelectionController = %SelectionController
@@ -52,6 +51,11 @@ func configure(request: MapRequest) -> void:
 func _ready() -> void:
 	_hud.victory_requested.connect(outcome_requested.emit.bind(MatchOutcome.Value.VICTORY))
 	_hud.defeat_requested.connect(outcome_requested.emit.bind(MatchOutcome.Value.DEFEAT))
+	_hud.pause_requested.connect(func() -> void: GameManager.pause_match())
+	_hud.idle_villager_requested.connect(select_next_idle_villager)
+	_hud.minimap.jump_requested.connect(func(at: Vector2) -> void: _world_view.get_camera().center_on(at))
+	_hud.selection_panel.unit_focus_requested.connect(func(unit_id: int) -> void:
+		_selection.model.set_ids(PackedInt32Array([unit_id])))
 	var overlay: WorldDebugOverlay = _world_view.get_debug_overlay()
 	var debug_panel: WorldDebugPanel = _hud.world_debug_panel
 	debug_panel.flag_toggled.connect(overlay.set_flag)
@@ -66,6 +70,8 @@ func _ready() -> void:
 	commands.gather_requested.connect(func() -> void: _selection.begin_gather_targeting())
 	commands.stop_requested.connect(_selection.stop_selected)
 	commands.retreat_requested.connect(_selection.retreat_selected)
+	commands.move_requested.connect(func() -> void: _selection.begin_order_targeting(false))
+	commands.attack_requested.connect(func() -> void: _selection.begin_order_targeting(true))
 	commands.train_requested.connect(func(building_id: int, unit_id: StringName) -> void:
 		simulation.submit(TrainUnitCommand.new(PLAYER, building_id, unit_id)))
 	commands.cancel_train_requested.connect(func(building_id: int, slot: int) -> void:
@@ -173,7 +179,7 @@ func get_selection() -> SelectionController:
 	return _selection
 
 
-func get_hud() -> PlaceholderMatchHud:
+func get_hud() -> MatchHud:
 	return _hud
 
 
@@ -207,38 +213,23 @@ func _start_simulation() -> void:
 	_hud.resource_bar.set_player(world.get_player(PLAYER), world)
 	_hud.tech_tree_panel.set_world(world, PLAYER)
 	_hud.cell_info_panel.set_world(world)
+	_hud.minimap.set_world(world, _world_view.get_camera())
+	_hud_events = HudEvents.new(PLAYER)
 	_world_view.get_camera().center_on(focus)
 
 
 func flush_events() -> void:
 	for event: Dictionary in simulation.world.drain_events():
 		var type: StringName = event["type"]
-		var player: int = _event_player(event)
 		_world_view.handle_event(event)
-		if type == &"command_rejected" and player == PLAYER:
-			_hud.show_message(tr("REJECT_" + str(event.get("reason", ""))))
-		elif NAMED_EVENTS.has(type) and player == PLAYER:
-			_hud.show_message(tr("EVENT_" + String(type).to_upper()) % _event_subject(event))
-		elif MESSAGE_EVENTS.has(type) and player == PLAYER:
-			var reason: String = str(event.get("reason", ""))
-			_hud.show_message(tr("EVENT_" + String(type).to_upper() + ("_" + reason.to_upper() if not reason.is_empty() else "")))
+		_hud_events.present(_hud, simulation.world, event)
+		if MAP_EVENTS.has(type):
+			_hud.minimap.mark_dirty()
 		if type == &"match_ended" and not simulation.ais.is_empty():  # conquest decides only a match against the AI
 			var winner: int = event.get("winner", 0)
 			outcome_requested.emit(MatchOutcome.Value.VICTORY if winner == PLAYER else MatchOutcome.Value.DEFEAT)
 		if type == &"unit_stuck" or type == &"command_rejected":
 			Log.debug(LOG_CATEGORY, "simulation event %s" % event)
-
-
-func _event_subject(event: Dictionary) -> String:
-	var world: World = simulation.world
-	if event["type"] == &"age_reached":
-		var age: int = event["age"]
-		return TechTexts.age_name(age)
-	if event["type"] == &"plundered":
-		var loot_data: Dictionary = event["loot"]
-		var loot: Dictionary[StringName, int] = ResourceStock.amounts_from_dict(loot_data)
-		return CommandPanel.cost_text(loot)
-	return TechTexts.item_name(world, PLAYER, StringName(str(event.get("tech", ""))))
 
 
 ## Gives `player_id` its civilization (the opponent's is applied when it first appears).
@@ -249,18 +240,28 @@ func _set_civilization(player_id: int, civ_id: StringName) -> void:
 	Log.info(LOG_CATEGORY, "player %d plays %s" % [player_id, civ_id if not civ_id.is_empty() else &"no civilization"])
 
 
-## Player concerned by an event: its "player", else its "owner", else the
-## owner of its building (production events), else the local player.
-func _event_player(event: Dictionary) -> int:
-	if event.has("player"):
-		var player: int = event["player"]
-		return player
-	if event.has("owner"):
-		var owner_id: int = event["owner"]
-		return owner_id
-	var building_id: int = event.get("building", 0)
-	var building: Building = simulation.world.get_building(building_id)
-	return building.owner if building != null else PLAYER
+## Idle villagers of the player, in id order.
+func idle_villagers() -> PackedInt32Array:
+	var ids: PackedInt32Array = PackedInt32Array()
+	for entity: Entity in simulation.world.get_entities():
+		if entity.owner == PLAYER and entity.def.can_build and entity.state == Entity.State.IDLE and entity.work.task == Work.Task.NONE:
+			ids.append(entity.id)
+	return ids
+
+
+## Selects the next idle villager (after the selected one) and centres the camera on it.
+func select_next_idle_villager() -> void:
+	var idle: PackedInt32Array = idle_villagers()
+	if idle.is_empty():
+		return
+	var current: PackedInt32Array = _selection.model.get_ids()
+	var next: int = idle[0]
+	for unit_id: int in idle:
+		if current.size() == 1 and unit_id > current[0]:
+			next = unit_id
+			break
+	_selection.model.set_ids(PackedInt32Array([next]))
+	_world_view.get_camera().center_on(IsoMath.logic_to_iso(simulation.world.get_entity(next).position))
 
 
 func update_stats() -> void:
@@ -276,6 +277,8 @@ func update_stats() -> void:
 	_hud.selection_panel.refresh()
 	_hud.resource_bar.refresh()
 	_hud.command_panel.refresh()
+	_hud.minimap.refresh()
+	_hud.set_idle_villagers(idle_villagers().size())
 
 
 func _on_selection_changed() -> void:

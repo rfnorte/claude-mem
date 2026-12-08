@@ -213,7 +213,7 @@ func _capture_civilizations(session: GameSession, tag: String) -> void:
 		camera.set_zoom_level(zoom)
 		camera.center_on(IsoMath.logic_to_iso(CivCapture.centre_of(site)))
 		await _shot("%s_civ_architectures_z%d" % [tag, zoom])
-	var hud: PlaceholderMatchHud = session.get_hud()
+	var hud: MatchHud = session.get_hud()
 	hud.tech_tree_panel.toggle()
 	await _shot("%s_tech_tree_z2" % tag)
 	hud.tech_tree_panel.toggle()

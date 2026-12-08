@@ -14,6 +14,7 @@ value = 1.2
 [resource]
 script = ExtResource("1_def")
 id = &"tech.refined_powder"
+icon = &"bomb"
 name_key = "TECH_REFINED_POWDER"
 description_key = "TECH_REFINED_POWDER_DESC"
 tags = Array[StringName]([&"military", &"unique"])

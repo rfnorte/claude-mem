@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/app/game_session.gd" id="1_script"]
 [ext_resource type="Script" path="res://ui/scripts/ui_root.gd" id="2_ui_root"]
-[ext_resource type="PackedScene" path="res://ui/scenes/placeholder_match_hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://ui/scenes/match_hud.tscn" id="3_hud"]
 [ext_resource type="PackedScene" path="res://scenes/game/world_view.tscn" id="4_world_view"]
 [ext_resource type="Script" path="res://scripts/selection/cell_picker.gd" id="5_picker"]
 [ext_resource type="Script" path="res://scripts/selection/selection_controller.gd" id="6_selection"]
@@ -31,6 +31,6 @@ anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("2_ui_root")
 
-[node name="PlaceholderMatchHud" parent="HudLayer/UIRoot" instance=ExtResource("3_hud")]
+[node name="MatchHud" parent="HudLayer/UIRoot" instance=ExtResource("3_hud")]
 unique_name_in_owner = true
 layout_mode = 1

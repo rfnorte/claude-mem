@@ -15,6 +15,9 @@ extends ObstacleDef
 @export var dropoff_types: Array[StringName] = []
 ## Position in the build menu (ascending).
 @export var menu_order: int = 0
+## What the building is for, as an interface icon (assets/ui/icons.json, F8): a
+## badge on its command slot, where portraits of similar buildings look alike.
+@export var icon: StringName = &""
 ## False for buildings the player cannot place (scenario-only).
 @export var player_buildable: bool = true
 @export var armor_melee: int = 0

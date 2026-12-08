@@ -13,6 +13,7 @@ value = 1.0
 [resource]
 script = ExtResource("1_def")
 id = &"tech.piercing_tips"
+icon = &"arrow"
 name_key = "TECH_PIERCING_TIPS"
 description_key = "TECH_PIERCING_TIPS_DESC"
 tags = Array[StringName]([&"military", &"smithing"])

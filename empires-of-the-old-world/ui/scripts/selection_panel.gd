@@ -1,18 +1,98 @@
 class_name SelectionPanel
 extends PanelContainer
-## Shows the current selection: for units the count, and for a single unit its
-## type, id, state, task, load, cell, destination, speed and hit points, and
-## for fighters (F5) attack, armour, range, bonuses, rate and target; for a
-## building its owner, construction stage and progress, hit points, armour,
-## accepted resources, population, production queue and what is left to harvest. Reads the World; the
-## session refreshes it when the selection changes and a few times per second.
+## Shows the current selection (F8 layout): one unit or building as its
+## portrait, name, hit-point bar, stat chips (attack, armour, range, speed, load;
+## for buildings armour, population, resources accepted or left) and a status
+## line (state and task, or construction stage); a group as a grid of portraits
+## with their hit points (click one to select only it). The full details of
+## earlier phases (id, cell, destination, bonuses, target...) are the portrait's
+## tooltip and get_details_text(). Reads the World; the session refreshes it when
+## the selection changes and a few times per second.
+
+## Emitted when a portrait of a group is clicked.
+signal unit_focus_requested(unit_id: int)
+
+const GROUP_COLUMNS: int = 8
+const GROUP_SLOTS: int = 16
+const PORTRAIT_FACTOR: int = 2
+const LOW_HP: float = 0.35
 
 var _world: World = null
 var _ids: PackedInt32Array = PackedInt32Array()
 var _building_id: int = 0
+var _single: HBoxContainer = HBoxContainer.new()
+var _portrait_frame: PanelContainer = PanelContainer.new()
+var _portrait: PixelPicture = PixelPicture.new()
+var _name_label: Label = Label.new()
+var _hp_bar: ProgressBar = ProgressBar.new()
+var _hp_label: Label = Label.new()
+var _chips: HBoxContainer = HBoxContainer.new()
+var _status_label: Label = Label.new()
+var _progress_bar: ProgressBar = ProgressBar.new()
+var _group: VBoxContainer = VBoxContainer.new()
+var _group_title: Label = Label.new()
+var _group_grid: GridContainer = GridContainer.new()
+var _group_slots: Array[SlotButton] = []
 
-@onready var _title_label: Label = %TitleLabel
-@onready var _details_label: Label = %DetailsLabel
+
+func _init() -> void:
+	custom_minimum_size = Vector2(330, 0)
+	var stack: VBoxContainer = VBoxContainer.new()
+	add_child(stack)
+	stack.add_child(_single)
+	stack.add_child(_group)
+	_build_single()
+	_build_group()
+
+
+func _build_single() -> void:
+	_single.add_theme_constant_override(&"separation", 6)
+	_portrait_frame.theme_type_variation = UIThemeBuilder.INSET_PANEL
+	_portrait_frame.mouse_filter = Control.MOUSE_FILTER_STOP
+	_portrait.factor = PORTRAIT_FACTOR
+	_portrait_frame.add_child(_portrait)
+	_single.add_child(_portrait_frame)
+	var info: VBoxContainer = VBoxContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info.add_theme_constant_override(&"separation", 3)
+	_name_label.theme_type_variation = UIThemeBuilder.GOLD_LABEL
+	_name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	info.add_child(_name_label)
+	_hp_bar.show_percentage = false
+	_hp_bar.custom_minimum_size = Vector2(0, 12)
+	_hp_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hp_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_hp_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_hp_bar.add_child(_hp_label)
+	info.add_child(_hp_bar)
+	_progress_bar.theme_type_variation = UIThemeBuilder.BLUE_BAR
+	_progress_bar.show_percentage = false
+	_progress_bar.custom_minimum_size = Vector2(0, 6)
+	info.add_child(_progress_bar)
+	_chips.add_theme_constant_override(&"separation", 8)
+	info.add_child(_chips)
+	_status_label.theme_type_variation = UIThemeBuilder.DIM_LABEL
+	_status_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_status_label.clip_text = true
+	info.add_child(_status_label)
+	_single.add_child(info)
+
+
+func _build_group() -> void:
+	_group_title.theme_type_variation = UIThemeBuilder.GOLD_LABEL
+	_group_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_group.add_child(_group_title)
+	_group_grid.columns = GROUP_COLUMNS
+	_group_grid.add_theme_constant_override(&"h_separation", 2)
+	_group_grid.add_theme_constant_override(&"v_separation", 2)
+	_group.add_child(_group_grid)
+	for index: int in GROUP_SLOTS:
+		var slot: SlotButton = SlotButton.new()
+		slot.progress_colour = UISkin.INK_GREEN
+		slot.pressed.connect(_on_group_slot_pressed.bind(index))
+		_group_grid.add_child(slot)
+		_group_slots.append(slot)
 
 
 func set_world(world: World) -> void:
@@ -31,8 +111,119 @@ func refresh() -> void:
 	visible = _world != null and (not _ids.is_empty() or building != null)
 	if not visible:
 		return
-	_title_label.text = tr(building.def.name_key) if building != null and _ids.is_empty() else tr("SELECTION_COUNT") % _ids.size()
-	_details_label.text = get_details_text()
+	_group.visible = _ids.size() > 1
+	_single.visible = not _group.visible
+	if _group.visible:
+		_show_group()
+	elif _ids.is_empty():
+		_show_building(building)
+	else:
+		_show_unit(_world.get_entity(_ids[0]))
+	_portrait_frame.tooltip_text = get_details_text()
+
+
+## Title of the panel: the building's or unit's name, or the group size.
+func get_title() -> String:
+	if _group.visible:
+		return _group_title.text
+	return _name_label.text
+
+
+func _show_unit(entity: Entity) -> void:
+	if entity == null:
+		return
+	var def: UnitDef = entity.def
+	_portrait.texture = UIAtlas.unit_portrait(def.visual_id)
+	_portrait.material = TeamColours.material_for(entity.owner)
+	_name_label.text = tr(def.name_key)
+	_set_hp(entity.hp, def.max_hp)
+	_progress_bar.visible = false
+	_clear_chips()
+	if def.can_attack():
+		_add_chip(&"arrow" if def.is_ranged() else &"sword", str(maxi(def.attack_melee, def.attack_pierce)), "SELECTION_CHIP_ATTACK")
+	_add_chip(&"shield", "%d/%d" % [def.armor_melee, def.armor_pierce], "SELECTION_CHIP_ARMOR")
+	if def.is_ranged():
+		_add_chip(&"range", "%.0f" % def.attack_range, "SELECTION_CHIP_RANGE")
+	_add_chip(&"speed", "%.1f" % def.speed, "SELECTION_CHIP_SPEED")
+	if def.carry_capacity > 0:
+		var carried: StringName = entity.work.carry_type if entity.work.carry_amount > 0 else &"carry"
+		_add_chip(carried, "%d/%d" % [entity.work.carry_amount, def.carry_capacity], "SELECTION_CHIP_CARRY")
+	var state: String = tr("UNIT_STATE_" + Entity.STATE_NAMES[entity.state].to_upper())
+	var task: String = tr("WORK_TASK_" + Work.TASK_NAMES[entity.work.task].to_upper()) if entity.work.task != 0 else ""
+	_status_label.text = state if task.is_empty() else "%s · %s" % [state, task]
+
+
+func _show_building(building: Building) -> void:
+	if building == null:
+		return
+	var def: BuildingDef = building.def
+	_portrait.texture = UIAtlas.building_portrait(def.id, TechTexts.architecture_of(_world, building.owner))
+	_portrait.material = null
+	_name_label.text = tr(def.name_key)
+	_set_hp(building.hp(), def.max_hp)
+	_progress_bar.visible = not building.complete
+	_progress_bar.value = building.progress * 100.0
+	_clear_chips()
+	_add_chip(&"shield", "%d/%d" % [def.armor_melee, def.armor_pierce], "SELECTION_CHIP_ARMOR")
+	if def.population > 0:
+		_add_chip(&"population", "+%d" % def.population, "SELECTION_CHIP_POPULATION")
+	for resource_type: StringName in def.dropoff_types:
+		_add_chip(resource_type, "", "SELECTION_CHIP_DROPOFF")
+	if def.is_resource():
+		_add_chip(def.resource_type, str(_world.resource_left(building.id)), "SELECTION_CHIP_LEFT")
+	var stage_key: String = "BUILDING_STAGE_" + Building.STAGE_NAMES[building.stage()].to_upper()
+	_status_label.text = tr(stage_key) if not building.complete else (tr("SELECTION_QUEUE") % building.queue.size() \
+		if not building.queue.is_empty() else "")
+
+
+func _show_group() -> void:
+	_group_title.text = tr("SELECTION_COUNT") % _ids.size()
+	_group_title.tooltip_text = group_text(_world, _ids)
+	for index: int in GROUP_SLOTS:
+		var slot: SlotButton = _group_slots[index]
+		var entity: Entity = _world.get_entity(_ids[index]) if index < _ids.size() else null
+		slot.visible = entity != null
+		if entity == null:
+			continue
+		slot.set_picture(UIAtlas.unit_portrait(entity.def.visual_id), 1, TeamColours.material_for(entity.owner))
+		slot.progress = float(entity.hp) / maxi(entity.def.max_hp, 1)
+		slot.progress_colour = UISkin.INK_GREEN if slot.progress > LOW_HP else UISkin.INK_RED
+		slot.count = _ids.size() - GROUP_SLOTS + 1 if index == GROUP_SLOTS - 1 and _ids.size() > GROUP_SLOTS else 0
+		slot.describe("%s · %d/%d" % [tr(entity.def.name_key), entity.hp, entity.def.max_hp])
+
+
+func _set_hp(hp: int, max_hp: int) -> void:
+	_hp_bar.max_value = maxi(max_hp, 1)
+	_hp_bar.value = hp
+	_hp_bar.theme_type_variation = UIThemeBuilder.GREEN_BAR if float(hp) / maxi(max_hp, 1) > LOW_HP else UIThemeBuilder.RED_BAR
+	_hp_label.text = "%d/%d" % [hp, max_hp]
+
+
+func _clear_chips() -> void:
+	for child: Node in _chips.get_children():
+		_chips.remove_child(child)
+		child.queue_free()
+
+
+func _add_chip(icon_id: StringName, text: String, tooltip_key: String) -> void:
+	var chip: HBoxContainer = HBoxContainer.new()
+	chip.add_theme_constant_override(&"separation", 2)
+	chip.tooltip_text = tooltip_key
+	chip.mouse_filter = Control.MOUSE_FILTER_PASS
+	var icon: PixelPicture = PixelPicture.new()
+	icon.texture = UIAtlas.icon(icon_id)
+	chip.add_child(icon)
+	if not text.is_empty():
+		var label: Label = Label.new()
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		label.text = text
+		chip.add_child(label)
+	_chips.add_child(chip)
+
+
+func _on_group_slot_pressed(index: int) -> void:
+	if index < _ids.size():
+		unit_focus_requested.emit(_ids[index])
 
 
 func get_details_text() -> String:

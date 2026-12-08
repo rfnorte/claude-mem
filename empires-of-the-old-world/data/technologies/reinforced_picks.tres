@@ -24,6 +24,7 @@ value = 1.15
 [resource]
 script = ExtResource("1_def")
 id = &"tech.reinforced_picks"
+icon = &"pick"
 name_key = "TECH_REINFORCED_PICKS"
 description_key = "TECH_REINFORCED_PICKS_DESC"
 tags = Array[StringName]([&"economy"])

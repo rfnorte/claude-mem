@@ -21,6 +21,7 @@ value = 1.1
 [resource]
 script = ExtResource("1_def")
 id = &"tech.crop_rotation"
+icon = &"wheat"
 name_key = "TECH_CROP_ROTATION"
 description_key = "TECH_CROP_ROTATION_DESC"
 tags = Array[StringName]([&"economy"])

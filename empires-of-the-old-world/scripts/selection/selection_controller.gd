@@ -8,15 +8,16 @@ extends Node
 ## selected it sets the rally point), S stops, R retreats, Ctrl+1..9 assigns a control
 ## group, 1..9 recalls it (twice quickly: centre the camera).
 ## Modes: PLACING (a building follows the cursor; left click confirms, Shift
-## keeps placing, right click/Esc cancels) and GATHER_TARGET (next left click
-## picks what to gather). Clicks on empty ground fall back to the CellPicker.
+## keeps placing, right click/Esc cancels), GATHER_TARGET (next left click
+## picks what to gather) and MOVE_TARGET/ATTACK_TARGET (F8 command grid: next
+## left click moves there or attacks what is there). Clicks on empty ground fall back to the CellPicker.
 ## Orders become Commands in the CommandQueue; the world is never changed here.
 
 signal mode_changed(mode: Mode)
 ## Translation key of a refusal to show to the player (e.g. REJECT_blocked).
 signal feedback(message_key: String)
 
-enum Mode { NORMAL, PLACING, GATHER_TARGET }
+enum Mode { NORMAL, PLACING, GATHER_TARGET, MOVE_TARGET, ATTACK_TARGET }
 
 const DRAG_THRESHOLD: float = 6.0
 const DOUBLE_TAP_MSEC: int = 400
@@ -203,6 +204,33 @@ func gather_at(screen_position: Vector2) -> bool:
 	return true
 
 
+## Command grid orders (F8): the next left click moves (or attacks) there.
+func begin_order_targeting(attack: bool) -> bool:
+	cancel_mode()
+	if model.is_empty():
+		return false
+	_set_mode(Mode.ATTACK_TARGET if attack else Mode.MOVE_TARGET)
+	return true
+
+
+## Moves to, or attacks what is at, the cursor; false (with feedback) when the target does not fit.
+func target_at(screen_position: Vector2) -> bool:
+	var cell: Vector2i = _view.screen_to_cell(screen_position)
+	var command: Command = null
+	if _mode == Mode.MOVE_TARGET and _world.map.in_bounds(cell):
+		command = MoveCommand.new(player, model.get_ids(), cell)
+	elif _mode == Mode.ATTACK_TARGET:
+		command = OrderResolver.resolve(_world, player, model.get_ids(), cell, _unit_at(screen_position))
+		command = command if command is AttackCommand else null
+	if command == null:
+		feedback.emit("REJECT_invalid_target")
+		return false
+	_commands.submit(command)
+	_view.get_decals().add_order_marker(IsoMath.cell_to_iso(cell))
+	cancel_mode()
+	return true
+
+
 func cancel_mode() -> void:
 	_placement.cancel()
 	if _view != null:
@@ -270,6 +298,8 @@ func _handle_mode_button(button: InputEventMouseButton) -> void:
 		confirm_placement_at(button.position, button.shift_pressed)
 	elif button.button_index == MOUSE_BUTTON_LEFT and _mode == Mode.GATHER_TARGET:
 		gather_at(button.position)
+	elif button.button_index == MOUSE_BUTTON_LEFT:
+		target_at(button.position)
 
 
 func _update_drag(screen_position: Vector2) -> void:

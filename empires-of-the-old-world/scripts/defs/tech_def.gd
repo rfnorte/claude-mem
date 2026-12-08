@@ -23,6 +23,8 @@ extends Resource
 @export var effects: Array[EffectDef] = []
 ## Position among the buttons of a building (ascending).
 @export var menu_order: int = 0
+## Interface icon (an id of assets/ui/icons.json, F8); empty: the book (ages: the age icon).
+@export var icon: StringName = &""
 
 
 func is_age() -> bool:

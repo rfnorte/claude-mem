@@ -55,7 +55,7 @@ func _world() -> World:
 	return _session().simulation.world
 
 
-func _hud() -> PlaceholderMatchHud:
+func _hud() -> MatchHud:
 	return _session().get_hud()
 
 
@@ -108,7 +108,7 @@ func test_research_from_the_panel_and_the_new_age_message() -> void:
 	_session().update_stats()
 	assert_eq(centre.queue[0], &"age.expansion")
 	var queued: Array[Button] = panel.get_queue_buttons()
-	assert_string_starts_with(queued[queued.size() - 1].text, tr("AGE_EXPANSION"))
+	assert_eq((queued[queued.size() - 1] as SlotButton).title, tr("AGE_EXPANSION"))
 	_session().simulation.step(1200)
 	_session().flush_events()
 	assert_eq(player.age, 2)
@@ -132,7 +132,7 @@ func test_technology_tree_panel() -> void:
 	assert_false(text.contains(tr("TECH_BLOOD_OATH")), "no other civilization's technologies")
 	ResearchSystem.complete(_world(), PLAYER, &"tech.wheelbarrow")
 	tree.rebuild()
-	assert_string_contains("\n".join(tree.get_lines()), TechTreePanel.RESEARCHED_MARK + tr("TECH_WHEELBARROW"))
+	assert_true(tree.is_marked_researched(&"tech.wheelbarrow"), "researched technologies are marked")
 	_hud().resource_bar.tech_tree_requested.emit()
 	assert_false(tree.visible, "toggles")
 

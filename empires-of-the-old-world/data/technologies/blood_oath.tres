@@ -13,6 +13,7 @@ value = 15.0
 [resource]
 script = ExtResource("1_def")
 id = &"tech.blood_oath"
+icon = &"skull"
 name_key = "TECH_BLOOD_OATH"
 description_key = "TECH_BLOOD_OATH_DESC"
 tags = Array[StringName]([&"military", &"unique"])

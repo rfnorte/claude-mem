@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_def")
 id = &"building.farm"
+icon = &"wheat"
 name_key = "BUILDING_FARM"
 footprint = Vector2i(3, 3)
 map_color = Color(0.65, 0.55, 0.25, 1)

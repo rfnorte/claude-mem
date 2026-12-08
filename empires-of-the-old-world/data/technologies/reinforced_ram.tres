@@ -12,6 +12,7 @@ to_id = &"unit.reinforced_ram"
 [resource]
 script = ExtResource("1_def")
 id = &"tech.reinforced_ram"
+icon = &"ram"
 name_key = "TECH_REINFORCED_RAM"
 description_key = "TECH_REINFORCED_RAM_DESC"
 tags = Array[StringName]([&"military", &"upgrade"])

@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_def")
 id = &"building.blacksmith"
+icon = &"anvil"
 name_key = "BUILDING_BLACKSMITH"
 footprint = Vector2i(3, 3)
 map_color = Color(0.4, 0.38, 0.36, 1)

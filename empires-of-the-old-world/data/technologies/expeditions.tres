@@ -14,6 +14,7 @@ value = 1.1
 [resource]
 script = ExtResource("1_def")
 id = &"tech.expeditions"
+icon = &"boat"
 name_key = "TECH_EXPEDITIONS"
 description_key = "TECH_EXPEDITIONS_DESC"
 tags = Array[StringName]([&"economy", &"unique"])

@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_def")
 id = &"building.house"
+icon = &"population"
 name_key = "BUILDING_HOUSE"
 footprint = Vector2i(2, 2)
 map_color = Color(0.8, 0.55, 0.35, 1)

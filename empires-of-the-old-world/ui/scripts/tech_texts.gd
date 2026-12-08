@@ -77,3 +77,18 @@ static func _missing(world: World, player_id: int, def: TechDef) -> PackedString
 		if not player.has_researched(required) and required_def != null:
 			names.append(TranslationServer.translate(required_def.name_key))
 	return names
+
+
+## Icon of a technology (its def's `icon`; ages: the age icon; else the book).
+static func tech_icon(tech: TechDef) -> StringName:
+	if tech != null and not tech.icon.is_empty():
+		return tech.icon
+	return &"age" if tech != null and tech.id.begins_with("age.") else &"book"
+
+
+## Architecture of a player's civilization (its buildings' look; "" without one).
+static func architecture_of(world: World, player_id: int) -> StringName:
+	var player: PlayerState = world.get_player(player_id)
+	var civ: CivilizationDef = world.civ_defs.get_by_id(player.civ) as CivilizationDef \
+		if player != null and not player.civ.is_empty() else null
+	return civ.architecture if civ != null else &""

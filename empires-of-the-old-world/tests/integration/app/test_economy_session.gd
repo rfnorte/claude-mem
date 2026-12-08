@@ -77,13 +77,13 @@ func _stage(object_id: int) -> int:
 
 
 func test_resource_bar_shows_stock_and_population() -> void:
-	var hud: PlaceholderMatchHud = _session().get_hud()
+	var hud: MatchHud = _session().get_hud()
 	var player: PlayerState = _world().get_player(PLAYER)
-	assert_eq(hud.resource_bar.get_text(&"wood"), tr("RESOURCE_WOOD") % player.stock.amount(&"wood"))
-	assert_eq(hud.resource_bar.get_text(&"population"), tr("RESOURCE_POPULATION") % [3, 5])
+	assert_eq(hud.resource_bar.get_text(&"wood"), str(player.stock.amount(&"wood")))
+	assert_eq(hud.resource_bar.get_text(&"population"), "3/5")
 	player.stock.add(&"gold", 5)
 	_session().update_stats()
-	assert_eq(hud.resource_bar.get_text(&"gold"), tr("RESOURCE_GOLD") % player.stock.amount(&"gold"))
+	assert_eq(hud.resource_bar.get_text(&"gold"), str(player.stock.amount(&"gold")))
 
 
 func test_command_panel_lists_buildings_with_affordability() -> void:
@@ -91,14 +91,16 @@ func test_command_panel_lists_buildings_with_affordability() -> void:
 	assert_false(panel.visible, "nothing selected")
 	_select_villagers()
 	assert_true(panel.visible)
-	assert_eq(panel.get_button_texts().slice(0, 3), PackedStringArray([tr("COMMAND_BUILD"), tr("COMMAND_GATHER"), tr("COMMAND_STOP")]))
+	assert_eq(panel.get_button_texts(), PackedStringArray([tr("COMMAND_BUILD"), tr("COMMAND_GATHER"), tr("COMMAND_MOVE"),
+		tr("COMMAND_RETREAT"), tr("COMMAND_ATTACK"), tr("COMMAND_STOP")]), "F8 grid: villager orders in their slots")
+	assert_eq(panel.get_slot(CommandPanel.SLOT_STOP).hotkey, KEY_S)
 	panel.toggle_build_list()
 	# F6: the list follows the player's tree (its civilization's building, not the others').
-	assert_eq(panel.get_button_texts().size(), 4 + CommandPanel.buildable_defs(_world(), 1).size(), "Build, Gather, Stop, Retreat + list")
+	assert_eq(panel.get_button_texts().size(), CommandPanel.buildable_defs(_world(), 1).size() + 1, "the buildings + Back")
 	assert_not_null(panel.get_build_button(&"building.hippodrome"), "the default civilization is Byzantine")
 	assert_null(panel.get_build_button(&"building.longhall"), "another civilization's building")
 	assert_true(panel.get_build_button(&"building.archery_range").disabled, "an Expansion building")
-	assert_eq(panel.get_build_button(&"building.archery_range").tooltip_text, tr("REQUIRES_AGE") % tr("AGE_EXPANSION"))
+	assert_string_contains(panel.get_build_button(&"building.archery_range").tooltip_text, tr("REQUIRES_AGE") % tr("AGE_EXPANSION"))
 	assert_false(panel.get_build_button(&"building.house").disabled)
 	assert_true(panel.get_build_button(&"building.town_center").disabled, "275 wood + 100 stone is too much")
 
@@ -163,7 +165,7 @@ func test_select_a_foundation_and_cancel_it_from_the_panel() -> void:
 	controller.click_at(_screen(Vector2i(7, 31)))
 	assert_eq(controller.model.get_building(), house.id, "click selects the building")
 	assert_eq(_session().get_world_view().get_decals().get_selected_building(), house.id, "outlined")
-	var hud: PlaceholderMatchHud = _session().get_hud()
+	var hud: MatchHud = _session().get_hud()
 	assert_string_contains(hud.selection_panel.get_details_text(), tr("BUILDING_STAGE_FOUNDATION"))
 	var wood: int = _world().get_player(PLAYER).stock.amount(&"wood")
 	var texts: PackedStringArray = hud.command_panel.get_button_texts()

@@ -82,7 +82,7 @@ func test_match_spawns_villagers_with_views() -> void:
 		assert_eq(sprite.get_parent(), session.get_world_view().get_entity_layer(), "y-sorted with the map objects")
 		assert_eq(sprite.position, IsoMath.logic_to_iso(entity.position))
 	var ticks_before: int = world.tick_count
-	await wait_process_frames(6)
+	await wait_until(func() -> bool: return world.tick_count > ticks_before, 2.0)  # real time: frames can be faster than a tick
 	assert_gt(world.tick_count, ticks_before, "the session advances the fixed tick")
 
 

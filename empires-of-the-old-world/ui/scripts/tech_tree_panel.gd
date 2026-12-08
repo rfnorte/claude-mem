@@ -1,27 +1,53 @@
 class_name TechTreePanel
 extends PanelContainer
-## Technology tree of the local player's civilization (CIVILIZATIONS.md §6):
-## name and motto, its bonuses, its unique unit, building and technologies, the
-## gaps of its tree, and every technology it can research by age, the ones
-## already researched marked. Read-only; rebuilt each time it opens.
+## Technology tree of the local player's civilization (CIVILIZATIONS.md §6, F8
+## layout): on the left the civilization's sheet (CivDetails: bonuses, unique
+## unit, building and technologies, gaps, architecture), on the right one column
+## per age with every technology the player can research there, each with its
+## icon; the ones already researched in gold with a star, the current age
+## highlighted. Read-only; rebuilt each time it opens.
 
-const RESEARCHED_MARK: String = "✓ "
-const WIDTH: float = 560.0
-const HEIGHT: float = 420.0
+const SIZE: Vector2 = Vector2(900, 440)
+const COLUMN_WIDTH: float = 136.0
 
 var _world: World = null
 var _player: int = 1
-var _rows: VBoxContainer = null
+var _title: Label = Label.new()
+var _details: CivDetails = CivDetails.new()
+var _columns: HBoxContainer = HBoxContainer.new()
+## Technology id -> its row, for tests.
+var _rows: Dictionary[StringName, Control] = {}
 
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(WIDTH, HEIGHT)
+	custom_minimum_size = SIZE
+	var page: VBoxContainer = VBoxContainer.new()
+	page.add_theme_constant_override(&"separation", 6)
+	add_child(page)
+	var header: HBoxContainer = HBoxContainer.new()
+	_title.theme_type_variation = UIThemeBuilder.TITLE_LABEL
+	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_title)
+	var close: Button = Button.new()
+	close.icon = UIAtlas.icon(&"cancel")
+	close.tooltip_text = "TECHTREE_CLOSE"
+	close.focus_mode = Control.FOCUS_NONE
+	close.pressed.connect(hide)
+	header.add_child(close)
+	page.add_child(header)
+	var body: HBoxContainer = HBoxContainer.new()
+	body.add_theme_constant_override(&"separation", 8)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_details.custom_minimum_size.x = 290
+	body.add_child(_details)
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	add_child(scroll)
-	_rows = VBoxContainer.new()
-	_rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_rows)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	_columns.add_theme_constant_override(&"separation", 4)
+	scroll.add_child(_columns)
+	body.add_child(scroll)
+	page.add_child(body)
 	hide()
 
 
@@ -39,41 +65,78 @@ func toggle() -> void:
 
 
 func rebuild() -> void:
-	for child: Node in _rows.get_children():
-		child.free()
 	var player: PlayerState = _world.get_player(_player)
+	_title.text = tr("TECHTREE_TITLE") % TechTexts.civ_name(_world, player.civ if player != null else &"")
 	var civ: CivilizationDef = player.stats.civ if player != null and player.stats != null else null
-	_add_line(tr("TECHTREE_TITLE") % TechTexts.civ_name(_world, player.civ if player != null else &""), true)
+	_details.visible = civ != null
 	if civ != null:
-		_add_line(tr(civ.motto_key))
-		_add_line(tr("TECHTREE_BONUSES"), true)
-		for key: String in civ.bonus_keys:
-			_add_line("• " + tr(key))
-		_add_line(tr("TECHTREE_UNIQUE"), true)
-		_add_line("• " + ", ".join(_names(civ.unique_units + civ.unique_buildings + civ.unique_techs)))
-		_add_line(tr("TECHTREE_GAPS"), true)
-		_add_line("• " + ", ".join(_names(civ.disabled_techs + civ.disabled_units + civ.disabled_buildings)))
-	_add_line(tr("TECHTREE_TECHS"), true)
+		_details.show_civ(civ)
+	for child: Node in _columns.get_children():
+		_columns.remove_child(child)
+		child.queue_free()
+	_rows.clear()
 	for age: int in range(PlayerState.FIRST_AGE, PlayerState.LAST_AGE + 1):
-		_add_line("%s: %s" % [TechTexts.age_name(age), ", ".join(_techs_of_age(player, age))])
-	var close: Button = Button.new()
-	close.text = "TECHTREE_CLOSE"
-	close.focus_mode = Control.FOCUS_NONE
-	close.pressed.connect(hide)
-	_rows.add_child(close)
+		_columns.add_child(_age_column(player, age))
 
 
-## Texts of every line shown (tests).
+## Texts of every label shown, translated, in order (tests).
 func get_lines() -> PackedStringArray:
 	var lines: PackedStringArray = []
-	for child: Node in _rows.get_children():
-		var label: Label = child as Label
-		if label != null:
-			lines.append(label.text)
+	for node: Node in find_children("*", "Label", true, false):
+		var label: Label = node as Label
+		if label.is_visible_in_tree() and not label.text.is_empty():
+			lines.append(tr(label.text))
 	return lines
 
 
-func _techs_of_age(player: PlayerState, age: int) -> PackedStringArray:
+func is_marked_researched(tech_id: StringName) -> bool:
+	return _rows.has(tech_id) and _rows[tech_id].has_meta(&"researched")
+
+
+func _age_column(player: PlayerState, age: int) -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.custom_minimum_size.x = COLUMN_WIDTH
+	column.add_theme_constant_override(&"separation", 2)
+	var header: HBoxContainer = HBoxContainer.new()
+	var age_icon: PixelPicture = PixelPicture.new()
+	age_icon.texture = UIAtlas.icon(&"age")
+	header.add_child(age_icon)
+	var name_label: Label = Label.new()
+	name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	name_label.text = TechTexts.age_name(age)
+	var current: bool = player != null and player.age == age
+	name_label.theme_type_variation = UIThemeBuilder.GOLD_LABEL if current else UIThemeBuilder.DIM_LABEL
+	header.add_child(name_label)
+	column.add_child(header)
+	column.add_child(HSeparator.new())
+	for def: TechDef in _techs_of_age(player, age):
+		column.add_child(_tech_row(player, def))
+	return column
+
+
+func _tech_row(player: PlayerState, def: TechDef) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", 3)
+	row.tooltip_text = "%s\n%s" % [tr(def.name_key), tr(def.description_key)]
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	var researched: bool = player != null and player.has_researched(def.id)
+	var icon: PixelPicture = PixelPicture.new()
+	icon.texture = UIAtlas.icon(&"star" if researched else TechTexts.tech_icon(def))
+	row.add_child(icon)
+	var label: Label = Label.new()
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.text = tr(def.name_key)
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.theme_type_variation = UIThemeBuilder.GOLD_LABEL if researched else &""
+	row.add_child(label)
+	if researched:
+		row.set_meta(&"researched", true)
+	_rows[def.id] = row
+	return row
+
+
+func _techs_of_age(player: PlayerState, age: int) -> Array[TechDef]:
 	var entries: Array[TechDef] = []
 	for tech_id: StringName in _world.tech_defs.ids():
 		var def: TechDef = _world.tech_defs.get_by_id(tech_id) as TechDef
@@ -82,31 +145,4 @@ func _techs_of_age(player: PlayerState, age: int) -> PackedStringArray:
 			entries.append(def)
 	entries.sort_custom(func(a: TechDef, b: TechDef) -> bool:
 		return a.menu_order < b.menu_order or (a.menu_order == b.menu_order and String(a.id) < String(b.id)))
-	var names: PackedStringArray = []
-	for def: TechDef in entries:
-		names.append((RESEARCHED_MARK if player.has_researched(def.id) else "") + tr(def.name_key))
-	return names
-
-
-func _names(ids: Array[StringName]) -> PackedStringArray:
-	var names: PackedStringArray = []
-	for def_id: StringName in ids:
-		var def: Resource = _world.unit_defs.get_by_id(def_id)
-		if def == null:
-			def = _world.tech_defs.get_by_id(def_id)
-		if def == null:
-			def = _world.map.obstacle_defs.get_by_id(def_id)
-		var key: String = str(def.get(&"name_key")) if def != null else String(def_id)
-		names.append(tr(key))
-	return names if not names.is_empty() else PackedStringArray(["—"])
-
-
-func _add_line(text: String, heading: bool = false) -> void:
-	var label: Label = Label.new()
-	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size = Vector2(WIDTH - 32.0, 0.0)
-	label.text = text
-	if heading:
-		label.add_theme_color_override(&"font_color", Color("f0d890"))
-	_rows.add_child(label)
+	return entries
