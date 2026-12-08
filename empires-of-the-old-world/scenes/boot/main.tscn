@@ -7,6 +7,7 @@
 [ext_resource type="PackedScene" path="res://ui/scenes/pause_menu.tscn" id="5_pause"]
 [ext_resource type="PackedScene" path="res://ui/scenes/options_menu.tscn" id="6_options"]
 [ext_resource type="PackedScene" path="res://ui/scenes/diagnostics_overlay.tscn" id="7_diagnostics"]
+[ext_resource type="Script" path="res://ui/scripts/save_load_menu.gd" id="8_saves"]
 
 [node name="Main" type="Node"]
 process_mode = 3
@@ -52,6 +53,17 @@ layout_mode = 1
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
+
+[node name="SaveLoadMenu" type="Control" parent="OverlayLayer/UIRoot"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8_saves")
 
 [node name="DiagnosticsLayer" type="CanvasLayer" parent="."]
 layer = 100

@@ -34,7 +34,7 @@ const NO_ROOM_SECONDS: float = 20.0
 ## Footprints placed by this decision (not yet in the world).
 var _planned: Array[Rect2i] = []
 ## Building id -> match second until which it is not placed (no room found).
-var _no_room_until: Dictionary[StringName, float] = {}
+var no_room_until: Dictionary[StringName, float] = {}
 
 
 class Wish:
@@ -207,11 +207,11 @@ func _buy(ctx: AIContext, wish: Wish, cost: Dictionary[StringName, int]) -> void
 		if trainer != null:
 			ctx.buy(TrainUnitCommand.new(ctx.player_id, trainer.id, wish.item), cost, "train %s (%s)" % [wish.item, wish.reason])
 		return
-	if _no_room_until.get(wish.item, -1.0) > ctx.seconds():
+	if no_room_until.get(wish.item, -1.0) > ctx.seconds():
 		return
 	var origin: Vector2i = _place(ctx, wish)
 	if origin == Locomotion.NO_CELL:
-		_no_room_until[wish.item] = ctx.seconds() + NO_ROOM_SECONDS
+		no_room_until[wish.item] = ctx.seconds() + NO_ROOM_SECONDS
 		ctx.note("no room for %s; retry in %ds" % [wish.item, roundi(NO_ROOM_SECONDS)])
 		return
 	var def: BuildingDef = ctx.world.building_def_for(ctx.player_id, wish.item)

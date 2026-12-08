@@ -94,6 +94,23 @@ func get_group(group: int) -> PackedInt32Array:
 	return members.duplicate()
 
 
+## Copy of the non-empty control groups (F10: saved with the match).
+func get_groups() -> Dictionary[int, PackedInt32Array]:
+	var result: Dictionary[int, PackedInt32Array] = {}
+	for group: int in _groups:
+		if not _groups[group].is_empty():
+			result[group] = _groups[group].duplicate()
+	return result
+
+
+## Replaces the control groups (F10: a loaded match); groups outside 1..GROUP_COUNT are dropped.
+func set_groups(groups: Dictionary[int, PackedInt32Array]) -> void:
+	_groups.clear()
+	for group: int in groups:
+		if group >= 1 and group <= GROUP_COUNT:
+			_groups[group] = groups[group].duplicate()
+
+
 ## Selects the group; false when it is empty.
 func recall_group(group: int) -> bool:
 	var members: PackedInt32Array = get_group(group)

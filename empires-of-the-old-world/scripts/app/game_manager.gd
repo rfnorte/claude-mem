@@ -5,12 +5,16 @@ extends Node
 ## (create, pause, suspend/continue, end, discard) and the global pause.
 ## F9: starts campaign missions and records their results in the player's
 ## profile (CampaignService; `--profile=<id>` picks user://profiles/<id>).
+## F10: saves and loads matches (SaveService; F5 quick save, F9 quick load,
+## autosave every Settings "autosave_minutes" of play and at a mission start).
 ## Screens never change state directly: they call this API, which validates the
 ## transition and broadcasts the result through EventBus.
 
 const SESSION_SCENE: PackedScene = preload("res://scenes/game/game_session.tscn")
 const LOG_CATEGORY: StringName = &"game"
 const PROFILE_ARG: String = "--profile="
+## `--saves=<dir>` keeps match saves elsewhere (tests and captures; default user://saves).
+const SAVES_ARG: String = "--saves="
 const PAUSING_STATES: Array[GameStateMachine.State] = [
 	GameStateMachine.State.PAUSED,
 	GameStateMachine.State.GAME_OVER,
@@ -34,6 +38,8 @@ var _session_suspended: bool = false
 var _last_outcome: MatchOutcome.Value = MatchOutcome.Value.NONE
 var _campaigns: CampaignService = null
 var _last_mission_result: MissionResult = null
+## Saved matches (F10); tests point it at their own folder.
+var saves: SaveService = SaveService.new()
 
 
 func _ready() -> void:
@@ -45,12 +51,25 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with(PROFILE_ARG) and arg.get_slice("=", 1).is_valid_filename():
 			profile_dir = "user://profiles".path_join(arg.get_slice("=", 1))
+		elif arg.begins_with(SAVES_ARG) and arg.trim_prefix(SAVES_ARG).begins_with("user://"):
+			saves = SaveService.new(arg.trim_prefix(SAVES_ARG))
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause_menu") and _machine.is_match_active():
 		toggle_pause()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"quick_save", false, true) and _machine.is_match_active():
+		quick_save()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"quick_load", false, true) and _machine.is_match_active():
+		quick_load()
+		get_viewport().set_input_as_handled()
+
+
+func _process(_delta: float) -> void:
+	if _machine.is_in(GameStateMachine.State.IN_MATCH) and saves.autosave_due(_session, Settings.data.get_autosave_minutes()):
+		_report(saves.autosave(_session), "SAVE_AUTOSAVED")
 
 
 func _notification(what: int) -> void:
@@ -152,6 +171,34 @@ func continue_match() -> bool:
 	return true
 
 
+## Saves the running match to `slot` (a manual slot, the quick slot or an autosave slot).
+func save_game(slot: StringName, title: String = "") -> bool:
+	if not _machine.is_match_active():
+		return _report(SaveService.failure(slot, "SAVE_ERROR_NO_MATCH"))
+	return _report(saves.save(_session, slot, title))
+
+
+## Replaces whatever is running with the match saved in `slot`.
+func load_game(slot: StringName) -> bool:
+	if not _machine.can_transition_to(GameStateMachine.State.LOADING):
+		return _report(SaveService.failure(slot, "SAVE_ERROR_NOT_NOW"))
+	var outcome: SaveService.SaveOutcome = saves.load_slot(slot, get_campaigns().catalog)
+	if not outcome.ok:
+		return _report(outcome)
+	var snapshot: MatchSnapshot = outcome.snapshot
+	if not _start_match(snapshot.request, snapshot.mission, snapshot.difficulty, snapshot):
+		return _report(SaveService.failure(slot, "SAVE_ERROR_NOT_NOW"))
+	return _report(outcome)
+
+
+func quick_save() -> bool:
+	return save_game(SaveSlots.QUICK_SLOT)
+
+
+func quick_load() -> bool:
+	return load_game(SaveSlots.QUICK_SLOT)
+
+
 func pause_match() -> bool:
 	return _machine.transition_to(GameStateMachine.State.PAUSED)
 
@@ -226,8 +273,9 @@ func reset_to_boot() -> void:
 
 # --- Internals ---------------------------------------------------------------------
 
-## A new session on `request`, or playing `mission` when one is given.
-func _start_match(request: MapRequest, mission: MissionDef = null, difficulty: int = 1) -> bool:
+## A new session on `request`, playing `mission` when one is given, or continuing `snapshot` (F10).
+func _start_match(request: MapRequest, mission: MissionDef = null, difficulty: int = 1,
+		snapshot: MatchSnapshot = null) -> bool:
 	if _session_container == null:
 		Log.error(LOG_CATEGORY, "cannot start a match: no session container registered")
 		return false
@@ -241,13 +289,24 @@ func _start_match(request: MapRequest, mission: MissionDef = null, difficulty: i
 	if mission != null:
 		_session.configure_mission(mission, difficulty)
 		_session.codex = get_campaigns().catalog.codex
+	if snapshot != null:
+		_session.configure_snapshot(snapshot)
 	_session.outcome_requested.connect(end_match)
 	_session_container.add_child(_session)
 	_last_outcome = MatchOutcome.Value.NONE
 	_last_mission_result = null
 	_machine.transition_to(GameStateMachine.State.IN_MATCH)
 	EventBus.match_started.emit(true)
+	saves.reset_autosave(_session)
+	if mission != null and snapshot == null and Settings.data.get_autosave_minutes() > 0:
+		_report(saves.autosave(_session), "SAVE_AUTOSAVED")
 	return true
+
+
+## Tells the player how a save or load went; `done_key` replaces the message of a success.
+func _report(outcome: SaveService.SaveOutcome, done_key: String = "") -> bool:
+	EventBus.save_notice.emit(SaveService.message(outcome, done_key), outcome.ok)
+	return outcome.ok
 
 
 func _configure_map_request(args: PackedStringArray) -> void:

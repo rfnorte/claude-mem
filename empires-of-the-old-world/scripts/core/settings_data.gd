@@ -31,6 +31,7 @@ const SCHEMA: Dictionary = {
 		"locale": {"default": "pt_PT", "allowed": SUPPORTED_LOCALES},
 		"edge_scroll_enabled": {"default": true},
 		"camera_pan_speed": {"default": 1.0, "min": 0.25, "max": 3.0},
+		"autosave_minutes": {"default": 5, "min": 0, "max": 30},
 	},
 	"debug": {
 		"show_diagnostics": {"default": false},
@@ -189,6 +190,12 @@ func get_edge_scroll_enabled() -> bool:
 func get_camera_pan_speed() -> float:
 	var speed: float = get_value("gameplay", "camera_pan_speed")
 	return speed
+
+
+## Minutes of play between autosaves (F10); 0 turns autosave off.
+func get_autosave_minutes() -> int:
+	var minutes: int = get_value("gameplay", "autosave_minutes")
+	return minutes
 
 
 func get_show_diagnostics() -> bool:

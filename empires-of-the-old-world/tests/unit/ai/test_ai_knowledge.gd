@@ -100,3 +100,21 @@ func test_round_trip_keeps_memory() -> void:
 	var legacy: AIKnowledge = AIKnowledge.new(AI_ID, _sim.world.map.get_size())
 	legacy.load_dict({})
 	assert_eq(legacy.last_enemy_cell, Locomotion.NO_CELL, "data without the hunt fields loads")
+
+
+## Regression (F10): the resource catalogue was rebuilt in sector order on load,
+## so a loaded AI picked other sources among equals and found forgotten sites again.
+func test_round_trip_keeps_the_resource_catalogue_order_and_forgotten_sites() -> void:
+	_knowledge.refresh(_sim.world, RADIUS)
+	var wood: PackedInt32Array = _knowledge.resource_sites.get(&"wood", PackedInt32Array())
+	assert_gt(wood.size(), 2, "wood found around the base")
+	var forgotten: int = wood[0]
+	_knowledge.forget_site(&"wood", forgotten)
+	var reordered: PackedInt32Array = _knowledge.resource_sites[&"wood"]
+	reordered.reverse()  # any order other than the sector order a rebuild would give
+	_knowledge.resource_sites[&"wood"] = reordered
+	var restored: AIKnowledge = AIKnowledge.new(AI_ID, _sim.world.map.get_size())
+	restored.load_dict(_knowledge.to_dict())
+	restored.refresh(_sim.world, RADIUS)
+	assert_eq(restored.resource_sites[&"wood"], reordered, "same order after loading")
+	assert_false(restored.resource_sites[&"wood"].has(forgotten), "a forgotten site stays forgotten")

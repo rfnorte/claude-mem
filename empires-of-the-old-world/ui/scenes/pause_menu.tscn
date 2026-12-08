@@ -54,6 +54,18 @@ custom_minimum_size = Vector2(200, 26)
 layout_mode = 2
 text = "PAUSE_RESUME"
 
+[node name="SaveButton" type="Button" parent="Center/Panel/Margin/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 26)
+layout_mode = 2
+text = "PAUSE_SAVE"
+
+[node name="LoadButton" type="Button" parent="Center/Panel/Margin/Items"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 26)
+layout_mode = 2
+text = "PAUSE_LOAD"
+
 [node name="OptionsButton" type="Button" parent="Center/Panel/Margin/Items"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 26)

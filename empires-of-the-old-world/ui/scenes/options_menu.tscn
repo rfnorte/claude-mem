@@ -135,6 +135,15 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 
+[node name="AutosaveOptionLabel" type="Label" parent="Center/Panel/Margin/Items/Grid"]
+layout_mode = 2
+text = "OPTIONS_AUTOSAVE"
+
+[node name="AutosaveOption" type="OptionButton" parent="Center/Panel/Margin/Items/Grid"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+
 [node name="DiagnosticsCheckLabel" type="Label" parent="Center/Panel/Margin/Items/Grid"]
 layout_mode = 2
 text = "OPTIONS_SHOW_DIAGNOSTICS"

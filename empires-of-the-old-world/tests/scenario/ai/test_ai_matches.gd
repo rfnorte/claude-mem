@@ -131,3 +131,17 @@ func test_data_without_ai_loads_as_a_match_without_opponents() -> void:
 	restored.step(100)
 	data["ai"] = [{"player": 1, "difficulty": "impossible"}]
 	assert_null(MatchSimulation.from_dict(data, world.map.terrains, world.map.obstacle_defs, world.unit_defs), "an unknown difficulty is invalid data")
+
+
+## Regression (F10): the shortfall the economy reads at the next decision and the
+## buildings with no room were not saved, so a loaded AI split its villagers differently.
+func test_round_trip_keeps_the_decision_carry_over() -> void:
+	var sim: MatchSimulation = _match([&"normal", &"normal"], 3)
+	sim.step(TICKS_PER_MINUTE)
+	var ai: AIPlayer = sim.get_ai(1)
+	ai.ctx.shortfall[&"food"] = 74
+	ai.ctx.shortfall[&"wood"] = 12
+	ai.builder.no_room_until[&"building.house"] = 81.5
+	var restored: AIPlayer = AIPlayer.from_dict(ai.to_dict(), sim.world, func(_command: Command) -> void: pass)
+	assert_eq(restored.ctx.shortfall, ai.ctx.shortfall)
+	assert_eq(restored.builder.no_room_until, ai.builder.no_room_until)

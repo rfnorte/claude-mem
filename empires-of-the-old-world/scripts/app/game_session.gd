@@ -38,6 +38,8 @@ var mission_def: MissionDef = null
 var mission_difficulty: int = 1
 ## Codex of the campaigns, for the titles of unlocked entries (set by the GameManager).
 var codex: DefCatalog = null
+## Saved match this session continues (F10; null for a new match).
+var snapshot: MatchSnapshot = null
 
 var _unit_defs: DefCatalog = World.load_unit_defs()
 var _stats_timer: float = 0.0
@@ -60,6 +62,14 @@ func configure(request: MapRequest) -> void:
 func configure_mission(mission: MissionDef, difficulty: int) -> void:
 	mission_def = mission
 	mission_difficulty = difficulty
+
+
+## Continues the saved match `saved` (F10) instead of starting one; call before the session enters the tree.
+func configure_snapshot(saved: MatchSnapshot) -> void:
+	snapshot = saved
+	map_request = saved.request.duplicate_request()
+	mission_def = saved.mission
+	mission_difficulty = saved.difficulty
 
 
 func _ready() -> void:
@@ -98,8 +108,11 @@ func _ready() -> void:
 	_picker.selected_cell_changed.connect(_hud.cell_info_panel.show_selected)
 	_picker.hovered_cell_changed.connect(_hud.cell_info_panel.show_hovered)
 	EventBus.settings_applied.connect(_apply_camera_settings)
+	EventBus.save_notice.connect(_on_save_notice)
 	_apply_camera_settings()
-	if mission_def != null and begin_mission():
+	if snapshot != null and SessionLoader.restore(self, snapshot):
+		return
+	if snapshot == null and mission_def != null and SessionLoader.begin_mission(self):
 		return
 	regenerate(map_request)
 
@@ -210,24 +223,18 @@ func get_cell_picker() -> CellPicker:
 	return _picker
 
 
-## Builds the mission's map and sides (MissionStart) and binds them; false when the map cannot be built.
-func begin_mission() -> bool:
-	var start: MissionStart = MissionStart.begin(mission_def, mission_difficulty, _unit_defs)
-	for problem: String in start.problems:
-		Log.warning(LOG_CATEGORY, "mission %s: %s" % [mission_def.id, problem])
-	if start.simulation == null:
-		Log.error(LOG_CATEGORY, "mission %s has no map; a generated map is played instead" % mission_def.id)
-		return false
-	simulation = start.simulation
+## Binds a simulation built elsewhere (a mission start or a loaded save, SessionLoader) and its map.
+func adopt_simulation(sim: MatchSimulation, focus: Vector2) -> void:
+	simulation = sim
 	world_map = simulation.world.map
 	_world_view.build(world_map)
 	_picker.setup(_world_view)
-	_bind_simulation(IsoMath.cell_to_iso(start.focus_cell))
+	_bind_simulation(focus)
 	_hud.cell_info_panel.set_world_map(world_map)
-	_mission_events = MissionEvents.new(simulation, _hud, focus_cell, codex)
-	Log.info(LOG_CATEGORY, "mission %s (difficulty %d) on a %s map" % [mission_def.id, mission_difficulty, world_map.get_size()])
+	_mission_events = MissionEvents.new(simulation, _hud, focus_cell, codex) if simulation.mission != null else null
+	if _mission_events == null:
+		_hud.mission_overlay.set_mission(null)
 	map_generated.emit(world_map)
-	return true
 
 
 func focus_cell(cell: Vector2i) -> void:
@@ -236,6 +243,10 @@ func focus_cell(cell: Vector2i) -> void:
 
 func get_mission_events() -> MissionEvents:
 	return _mission_events
+
+
+func get_unit_defs() -> DefCatalog:
+	return _unit_defs
 
 
 func _start_simulation() -> void:
@@ -344,6 +355,10 @@ func _on_selection_changed() -> void:
 	_hud.selection_panel.show_selection(ids, _selection.model.get_building())
 	_hud.command_panel.show_selection(ids, _selection.model.get_building())
 	_world_view.set_combat_selection(ids, _selection.model.get_building())
+
+
+func _on_save_notice(message: String, ok: bool) -> void:
+	_hud.notify(message, &"book", UISkin.INK_LIGHT if ok else UISkin.INK_RED)
 
 
 func _on_build_requested(building_id: StringName) -> void:

@@ -192,14 +192,46 @@ func to_dict() -> Dictionary:
 	for unit_id: StringName in enemy_mix:
 		mix[String(unit_id)] = enemy_mix[unit_id]
 	return {"explored": Marshalls.raw_to_base64(_explored), "buildings": buildings, "mix": mix,
-		"strength": enemy_strength, "seen_at": Array(_seen_at), "last_enemy": [last_enemy_cell.x, last_enemy_cell.y]}
+		"strength": enemy_strength, "seen_at": Array(_seen_at), "last_enemy": [last_enemy_cell.x, last_enemy_cell.y],
+		"sites": _sites_to_dict()}
+
+
+## The resource catalogue in the order it was found (F10): which source the AI
+## picks among equals depends on that order, and forgotten (depleted or blocked)
+## sites must stay forgotten, so it is saved rather than rebuilt from `explored`.
+func _sites_to_dict() -> Dictionary:
+	var by_type: Dictionary = {}
+	for resource_type: StringName in resource_sites:
+		by_type[String(resource_type)] = Array(resource_sites[resource_type])
+	var catalogued: Array = _catalogued.keys()
+	catalogued.sort()
+	return {"by_type": by_type, "catalogued": catalogued, "next": _next_site_id, "unseen": Array(_unseen_sites)}
+
+
+func _load_sites(data: Dictionary) -> void:
+	resource_sites.clear()
+	var by_type: Dictionary = data.get("by_type", {})
+	for key: Variant in by_type:
+		var ids: Array = by_type[key]
+		resource_sites[StringName(str(key))] = PackedInt32Array(ids)
+	_catalogued.clear()
+	for entry: Variant in data.get("catalogued", []):
+		var object_id: int = entry
+		_catalogued[object_id] = true
+	_next_site_id = data.get("next", 0)
+	var unseen: Array = data.get("unseen", [])
+	_unseen_sites = PackedInt32Array(unseen)
+	_pending_catalogue = false
 
 
 func load_dict(data: Dictionary) -> void:
 	var explored: PackedByteArray = Marshalls.base64_to_raw(str(data.get("explored", "")))
 	if explored.size() == _explored.size():
 		_explored = explored
-		_pending_catalogue = true
+		_pending_catalogue = true  # a save without the catalogue (before F10) rebuilds it
+	var sites: Variant = data.get("sites")
+	if sites is Dictionary:
+		_load_sites(sites as Dictionary)
 	known_buildings.clear()
 	for entry: Variant in data.get("buildings", []):
 		var row: Array = entry

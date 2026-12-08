@@ -8,6 +8,8 @@ signal closed
 
 const WINDOW_MODE_KEYS: PackedStringArray = ["OPTIONS_WINDOWED", "OPTIONS_FULLSCREEN", "OPTIONS_EXCLUSIVE_FULLSCREEN"]
 const LOCALE_KEYS: Dictionary[String, String] = {"pt_PT": "LANGUAGE_PT_PT", "en": "LANGUAGE_EN"}
+## Autosave intervals offered, in minutes (0 = off; F10).
+const AUTOSAVE_MINUTES: Array[int] = [0, 2, 5, 10, 15]
 
 @onready var window_mode_option: OptionButton = %WindowModeOption
 @onready var resolution_option: OptionButton = %ResolutionOption
@@ -17,6 +19,7 @@ const LOCALE_KEYS: Dictionary[String, String] = {"pt_PT": "LANGUAGE_PT_PT", "en"
 @onready var music_slider: HSlider = %MusicSlider
 @onready var sfx_slider: HSlider = %SfxSlider
 @onready var language_option: OptionButton = %LanguageOption
+@onready var autosave_option: OptionButton = %AutosaveOption
 @onready var diagnostics_check: CheckBox = %DiagnosticsCheck
 @onready var apply_button: Button = %ApplyButton
 @onready var reset_button: Button = %ResetButton
@@ -85,6 +88,9 @@ func _populate_choices() -> void:
 	for locale: String in _locales:
 		var label_key: String = LOCALE_KEYS.get(locale, locale)
 		language_option.add_item(tr(label_key))
+	autosave_option.clear()
+	for minutes: int in AUTOSAVE_MINUTES:
+		autosave_option.add_item(tr("OPTIONS_AUTOSAVE_OFF") if minutes == 0 else tr("OPTIONS_AUTOSAVE_EVERY") % minutes)
 
 
 func _refresh_controls() -> void:
@@ -96,6 +102,7 @@ func _refresh_controls() -> void:
 	music_slider.value = _working.get_volume("music_volume")
 	sfx_slider.value = _working.get_volume("sfx_volume")
 	language_option.select(maxi(_locales.find(_working.get_locale()), 0))
+	autosave_option.select(_autosave_index(_working.get_autosave_minutes()))
 	diagnostics_check.button_pressed = _working.get_show_diagnostics()
 
 
@@ -108,7 +115,17 @@ func _read_controls() -> void:
 	_working.set_value("audio", "music_volume", music_slider.value)
 	_working.set_value("audio", "sfx_volume", sfx_slider.value)
 	_working.set_value("gameplay", "locale", _locales[maxi(language_option.selected, 0)])
+	_working.set_value("gameplay", "autosave_minutes", AUTOSAVE_MINUTES[maxi(autosave_option.selected, 0)])
 	_working.set_value("debug", "show_diagnostics", diagnostics_check.button_pressed)
+
+
+## The offered interval closest to `minutes` (a value set by hand in the file still shows sensibly).
+static func _autosave_index(minutes: int) -> int:
+	var best: int = 0
+	for index: int in AUTOSAVE_MINUTES.size():
+		if absi(AUTOSAVE_MINUTES[index] - minutes) < absi(AUTOSAVE_MINUTES[best] - minutes):
+			best = index
+	return best
 
 
 func _on_apply_pressed() -> void:

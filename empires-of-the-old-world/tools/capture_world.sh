@@ -20,5 +20,5 @@ for res in "${RESOLUTIONS[@]}"; do
   printf '[meta]\nschema_version=1\n[display]\nresolution=Vector2i(%d, %d)\nvsync=false\n' "$w" "$h" > "$SETTINGS"
   timeout 300 xvfb-run -a -s "-screen 0 ${w}x${h}x24" \
     "$GODOT" --path . --rendering-driver opengl3 --audio-driver Dummy --resolution "$res" \
-    -- --capture="$(realpath "$OUT")" --settings="$SETTINGS" "$@"
+    -- --capture="$(realpath "$OUT")" --settings="$SETTINGS" --saves=user://capture_saves "$@"
 done

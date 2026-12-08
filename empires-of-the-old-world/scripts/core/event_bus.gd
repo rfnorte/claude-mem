@@ -14,6 +14,8 @@ signal match_started(is_new_match: bool)
 signal match_suspended
 signal match_ended(outcome: MatchOutcome.Value)
 signal pause_changed(is_paused: bool)
+## A save, load or autosave finished (F10): translated `message`, `ok` false when it failed.
+signal save_notice(message: String, ok: bool)
 
 ## Settings and presentation
 signal settings_applied

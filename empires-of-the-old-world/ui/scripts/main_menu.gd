@@ -11,6 +11,7 @@ signal civilizations_changed(player_civ: StringName, enemy_civ: StringName)
 signal ai_changed(level: StringName)
 signal map_changed(template: int, size: int, map_seed: int)
 signal continue_requested
+signal load_requested
 signal options_requested
 signal quit_requested
 signal campaigns_requested
@@ -22,6 +23,7 @@ const LOGO_SCALE: int = 2
 var campaign_button: Button = Button.new()
 var battle_button: Button = Button.new()
 var continue_button: Button = Button.new()
+var load_button: Button = Button.new()
 var options_button: Button = Button.new()
 var quit_button: Button = Button.new()
 var setup: BattleSetup = BattleSetup.new()
@@ -73,6 +75,7 @@ func _build_home() -> void:
 	var entries: Array[Array] = [
 		[campaign_button, "MENU_CAMPAIGN", &"banner", campaigns_requested.emit],
 		[battle_button, "MENU_NEW_GAME", &"sword", show_setup], [continue_button, "MENU_CONTINUE", &"time", continue_requested.emit],
+		[load_button, "MENU_LOAD", &"book", load_requested.emit],
 		[options_button, "MENU_OPTIONS", &"menu", options_requested.emit], [quit_button, "MENU_QUIT", &"cancel", quit_requested.emit],
 	]
 	for entry: Array in entries:

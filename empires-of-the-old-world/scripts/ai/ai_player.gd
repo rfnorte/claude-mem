@@ -89,6 +89,7 @@ func to_dict() -> Dictionary:
 		"ratio": attack_ratio, "lost": villagers_lost, "resume": resume_state, "last_threat": last_threat_tick,
 		"expansion_age": expansion_age, "last_villagers": _last_villagers, "age_hold": _age_hold_until,
 		"rng": str(ctx.rng.state),  # text: JSON numbers lose 64-bit precision
+		"shortfall": _string_keys(ctx.shortfall), "no_room": _string_keys(builder.no_room_until),
 		"budget": ctx.budget.to_dict(), "knowledge": ctx.knowledge.to_dict(),
 		"economy": economy.to_dict(), "military": military.to_dict(), "scout": scout.to_dict(), "metrics": metrics.to_dict(),
 		"log": Array(ctx.decisions)}
@@ -111,6 +112,14 @@ static func from_dict(data: Dictionary, world: World, submit: Callable) -> AIPla
 	ai._last_villagers = data.get("last_villagers", 0)
 	ai._age_hold_until = data.get("age_hold", 0)
 	ai.ctx.rng.state = str(data.get("rng", ai.ctx.rng.state)).to_int()
+	var shortfall: Dictionary = data.get("shortfall", {})
+	for key: Variant in shortfall:
+		var amount: int = shortfall[key]
+		ai.ctx.shortfall[StringName(str(key))] = amount
+	var no_room: Dictionary = data.get("no_room", {})
+	for key: Variant in no_room:
+		var until: float = no_room[key]
+		ai.builder.no_room_until[StringName(str(key))] = until
 	var budget: Dictionary = data.get("budget", {})
 	var knowledge: Dictionary = data.get("knowledge", {})
 	var economy_data: Dictionary = data.get("economy", {})
@@ -127,6 +136,15 @@ static func from_dict(data: Dictionary, world: World, submit: Callable) -> AIPla
 	ai.metrics = AIMetrics.from_dict(metrics_data)
 	ai.ctx.decisions = PackedStringArray(decisions)
 	return ai
+
+
+## F10: the decision's carry-over (the shortfall the economy reads next, the
+## buildings with no room) is saved so a loaded match decides the same.
+static func _string_keys(map: Dictionary) -> Dictionary:
+	var result: Dictionary = {}
+	for key: Variant in map:
+		result[str(key)] = map[key]
+	return result
 
 
 # --- Thinking --------------------------------------------------------------------------------

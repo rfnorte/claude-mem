@@ -18,8 +18,8 @@ const _TRANSITIONS: Dictionary = {
 	State.BOOT: [State.MAIN_MENU],
 	State.MAIN_MENU: [State.LOADING],
 	State.LOADING: [State.IN_MATCH, State.MAIN_MENU],
-	State.IN_MATCH: [State.PAUSED, State.GAME_OVER],
-	State.PAUSED: [State.IN_MATCH, State.MAIN_MENU, State.GAME_OVER],
+	State.IN_MATCH: [State.PAUSED, State.GAME_OVER, State.LOADING],
+	State.PAUSED: [State.IN_MATCH, State.MAIN_MENU, State.GAME_OVER, State.LOADING],
 	State.GAME_OVER: [State.MAIN_MENU, State.LOADING],
 	State.QUITTING: [],
 }

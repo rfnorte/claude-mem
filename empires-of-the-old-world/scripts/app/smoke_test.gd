@@ -53,6 +53,7 @@ func _run() -> void:
 	await _check_combat(GameManager.get_session())
 	await _check_civilizations(GameManager.get_session())
 	_check_ai(GameManager.get_session())
+	await _check_saves(GameManager.get_session())
 
 	await _send_action(&"pause_menu")
 	_expect_state(GameStateMachine.State.PAUSED, "Esc pauses the match")
@@ -299,6 +300,23 @@ static func _free_site(world: World, town_center: Building) -> Vector2i:
 			if PlacementRules.check(world, GameSession.PLAYER, def, origin) == PlacementRules.OK:
 				return origin
 	return town_center.origin
+
+
+## F10: F5 writes the quick save, F9 brings that match back in a new session.
+func _check_saves(session: GameSession) -> void:
+	var saves: SaveService = SaveService.new("user://smoke_saves")
+	GameManager.saves = saves
+	saves.slots.delete(SaveSlots.QUICK_SLOT)
+	await _send_action(&"quick_save")
+	var saved: SaveFile.Result = saves.slots.read(SaveSlots.QUICK_SLOT)
+	_expect(saved.is_ok(), "F5 writes a valid quick save")
+	await _send_action(&"quick_load")
+	var loaded: GameSession = GameManager.get_session()
+	_expect_state(GameStateMachine.State.IN_MATCH, "F9 loads the quick save")
+	_expect(loaded != session and loaded.simulation != null, "the loaded match runs in a new session")
+	_expect(saved.header != null and loaded.simulation.world.tick_count >= saved.header.tick
+		and loaded.simulation.world.entity_count() > 0, "the loaded match continues from the save")
+	saves.slots.delete(SaveSlots.QUICK_SLOT)
 
 
 func _finish() -> void:

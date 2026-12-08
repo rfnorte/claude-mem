@@ -1,5 +1,9 @@
 {
-	"dirs": ["res://tests/unit/", "res://tests/scenario/", "res://tests/integration/"],
+	"dirs": [
+		"res://tests/unit/",
+		"res://tests/scenario/",
+		"res://tests/integration/"
+	],
 	"include_subdirs": true,
 	"prefix": "test_",
 	"suffix": ".gd",
@@ -8,5 +12,6 @@
 	"log_level": 1,
 	"hide_orphans": false,
 	"junit_xml_file": "user://test_results.xml",
-	"junit_xml_timestamp": false
+	"junit_xml_timestamp": false,
+	"pre_run_script": "res://tests/tools/gut_pre_run.gd"
 }

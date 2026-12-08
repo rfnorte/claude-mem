@@ -21,6 +21,7 @@ var _previous_was_mission: bool = false
 @onready var _pause_menu: PauseMenu = %PauseMenu
 @onready var _options_menu: OptionsMenu = %OptionsMenu
 @onready var _diagnostics: DiagnosticsOverlay = %DiagnosticsOverlay
+@onready var _save_menu: SaveLoadMenu = %SaveLoadMenu
 
 
 func _ready() -> void:
@@ -31,6 +32,7 @@ func _ready() -> void:
 	EventBus.game_state_changed.connect(_on_game_state_changed)
 	EventBus.settings_applied.connect(refresh_ui_scale)
 	EventBus.match_started.connect(_on_match_started)
+	EventBus.save_notice.connect(_on_save_notice)
 	get_viewport().size_changed.connect(refresh_ui_scale)
 	GameManager.register_session_container(_session_container)
 	_diagnostics.visible = Settings.data.get_show_diagnostics()
@@ -76,6 +78,15 @@ func get_diagnostics_overlay() -> DiagnosticsOverlay:
 	return _diagnostics
 
 
+func get_save_menu() -> SaveLoadMenu:
+	return _save_menu
+
+
+## Opens the save/load screen on the current slots (F10).
+func open_saves(mode: SaveLoadMenu.Mode) -> void:
+	_save_menu.open(mode, _save_rows(mode))
+
+
 ## Pushes the effective UI scale to every UIRoot (menus, overlays, match HUD).
 func refresh_ui_scale() -> void:
 	var viewport_height: int = int(get_viewport().get_visible_rect().size.y)
@@ -104,6 +115,17 @@ func _wire_screens() -> void:
 	_main_menu.mission_requested.connect(GameManager.start_mission)
 	_pause_menu.resume_requested.connect(GameManager.resume_match)
 	_pause_menu.options_requested.connect(_open_options)
+	_pause_menu.save_requested.connect(open_saves.bind(SaveLoadMenu.Mode.SAVE))
+	_pause_menu.load_requested.connect(open_saves.bind(SaveLoadMenu.Mode.LOAD))
+	_main_menu.load_requested.connect(open_saves.bind(SaveLoadMenu.Mode.LOAD))
+	_save_menu.save_requested.connect(func(slot: StringName, title: String) -> void:
+		if GameManager.save_game(slot, title):
+			_save_menu.set_rows(_save_rows(_save_menu.mode)))
+	_save_menu.load_requested.connect(func(slot: StringName) -> void:
+		if not GameManager.load_game(slot):
+			_save_menu.set_rows(_save_rows(_save_menu.mode)))
+	_save_menu.delete_requested.connect(_on_delete_requested)
+	_save_menu.closed.connect(_focus_current_screen)
 	_pause_menu.main_menu_requested.connect(GameManager.return_to_main_menu)
 	_pause_menu.surrender_requested.connect(GameManager.surrender)
 	_game_over_screen.restart_requested.connect(GameManager.restart_match)
@@ -151,8 +173,25 @@ func _on_match_started(_is_new_match: bool) -> void:
 	refresh_ui_scale()
 
 
+func _save_rows(mode: SaveLoadMenu.Mode) -> Array[Dictionary]:
+	return SaveListing.rows(GameManager.saves, mode == SaveLoadMenu.Mode.SAVE, GameManager.get_campaigns().catalog)
+
+
+func _on_delete_requested(slot: StringName) -> void:
+	var ok: bool = GameManager.saves.slots.delete(slot) == OK
+	_save_menu.set_rows(_save_rows(_save_menu.mode))
+	_save_menu.show_status(tr("SAVE_DELETED" if ok else "SAVE_ERROR_DELETE") % SaveService.slot_label(slot), ok)
+
+
+## Results of saves and loads go to the open save/load screen (the match HUD shows them too).
+func _on_save_notice(message: String, ok: bool) -> void:
+	if _save_menu.is_open():
+		_save_menu.show_status(message, ok)
+
+
 func _on_game_state_changed(_previous: GameStateMachine.State, current: GameStateMachine.State) -> void:
 	_options_menu.close()
+	_save_menu.close()
 	_show_screen_for(current)
 
 
