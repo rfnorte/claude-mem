@@ -21,6 +21,153 @@ Cada fase concluída **tem** de ter uma entrada (ver `.claude/rules/documentatio
 
 ---
 
+## 2026-12-08 — F1★h Campanha histórica (brief "Fase 9 — Historical Campaign")
+**Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★g continuam em revisão; esta fase foi construída por cima delas.
+
+**Objetivo:** a estrutura de campanha — uma campanha por civilização, com mapa de campanha, capítulos, missões, objetivos principais e
+secundários, eventos históricos, diálogos, personagens, progressão, desbloqueios e resultados — com missões configuráveis por dados, a
+usar a economia, construção, combate e IA já existentes, distinguindo factos históricos de ficção; começar por **uma missão funcional por
+civilização**. Mapeamento no ROADMAP: sistema de campanha do M3, Códex do M4 e estrutura do M5 antecipados.
+
+**Âmbito executado:**
+- **Mundo e comandos (ADR-059, ADR-060):**
+  - Etiquetas de entidades (`EntityTags`, gravação **v6**, migração v5 → v6 com `world_v5.json`).
+  - Comandos de cenário `SpawnUnits`, `GrantResources` e `TransferUnits`, aceites só do jogador 0 e tratados por `ScenarioOrderHandler`.
+  - A campanha muda o mundo só por comandos, como o jogador e a IA.
+- **Runtime da campanha (`scripts/campaign/`, ADR-061, ADR-062):**
+  - 17 defs novas (campanha, capítulo, missão, mapa desenhado e legenda, lados, *placements*, áreas, personagens, objetivos, triggers, diálogos, notas históricas, Códex).
+  - Catálogos fechados de 17 condições e 20 ações.
+  - `MissionRunner` no passo 11 do tick, a 4 Hz, com delay, repetição, *cooldown*, enable/disable, temporizadores, variáveis e vitória/derrota pelos objetivos ou por eliminação.
+  - `MissionState` gravável na chave `mission` do envelope da partida.
+  - `MissionValidator`.
+  - `CampaignProgress`, com desbloqueios em cadeia, melhores resultados e tentativas.
+  - Sem `MissionScript`: as quatro missões cabem no catálogo.
+- **Aplicação:**
+  - `MissionStart`: mapa, lados, *placements* com etiquetas e IA `follow` da dificuldade.
+  - `MissionEvents`: eventos → HUD; a missão decide o resultado, não a conquista.
+  - `CampaignService` e `ProfileStore` (ADR-064): perfil versionado, atómico, com SHA-256 e isolamento de ficheiros corrompidos.
+  - `--profile=<id>`.
+  - Ao voltar de uma missão, o menu reabre nas campanhas.
+- **Interface:**
+  - Página Campanha no menu principal: lista e mapa de campanha gerado com capítulos bloqueados/disponíveis/concluídos/em preparação.
+  - Briefing com personagens, notas com selo Facto/Lenda/Liberdade criativa e fontes, e dificuldade.
+  - Códex.
+  - Em missão (`MissionOverlay`): objetivos com secundários e temporizador, mostrados/escondidos com `O`; diálogo com retrato que pode pausar a simulação; cartão de evento histórico; notificações.
+  - Resultado no ecrã final: motivo, secundários, Códex, epílogo e "Missão seguinte"/"Tentar de novo".
+  - Retratos e mapas desenhados em código a partir dos dados (ADR-065).
+- **Conteúdo (ADR-063, ADR-065):** 4 campanhas × 4 capítulos, gerados de forma determinística a partir de `tools/campaigns/<civ>.gd` (`tools/generate_campaigns.sh`).
+  - **Capítulo I jogável:**
+
+    | Missão | Ano | Tipo |
+    |---|---|---|
+    | O Cerco de Niceia | 978 | defesa e depois assalto |
+    | Fuga de Stiklestad | 1030 | fuga com herói |
+    | A Perseguição dos Merkits | 1205 | raide com prazo |
+    | As Cinzas de Kaifeng | 1127 | escolta |
+
+  - Cada missão tem objetivos secundários, diálogos e eventos, e notas FACT/LEGEND/CREATIVE com fontes primárias.
+  - 14 personagens, 8 entradas do Códex e 303 chaves PT/EN (`localization/campaign.csv`).
+- **Correções encontradas pelos testes:**
+  - **Fuga de memória:** o runner e o mundo referenciavam-se, e a partida sobrevivia ao fim. O `World` passou a ser guardado por referência fraca, com teste de regressão.
+  - **Crash do motor:** uma entrada `[]` vazia num `const Dictionary[StringName, PackedStringArray]` fazia crashar um ciclo tipado. Passou a ser lida para um `Array` local.
+  - **Glifos em falta:** o `§` não existe na fonte pixel. O texto usa "secção", e um teste de cobertura de glifos impede a repetição.
+  - **Layout:** o cartão histórico tapava o diálogo, e o subtítulo do resultado usava o nome da civilização em vez do lado da missão.
+
+**Ficheiros criados/alterados:** 191 ficheiros (+9769 / −76) desde `28bf786` (fim da F1★g), com 163 novos e 6 removidos (os `.gitkeep` das pastas agora com conteúdo). Principais:
+- `scripts/campaign/*` (9);
+- `scripts/defs/*_def.gd` (17 novas);
+- `scripts/world/entity_tags.gd`;
+- `scripts/commands/{spawn_units,grant_resources,transfer_units}_command.gd`;
+- `scripts/production/scenario_order_handler.gd`;
+- `scripts/app/{mission_start,mission_events,campaign_service,profile_store,campaign_capture}.gd`;
+- `scripts/presentation/{campaign_map_art,character_portrait_art}.gd`;
+- `ui/scripts/campaign/*` (7) e `ui/scripts/screens/campaign_screen.gd`;
+- `tools/campaigns/*` e `tools/generate_campaigns.sh`;
+- `data/campaigns/*`, `data/codex/*` e `localization/campaign.csv`;
+- testes em `tests/unit/campaign/`, `tests/scenario/campaign/`, `tests/integration/app/test_campaign_flow.gd`, `tests/unit/ui/test_campaign_ui.gd` e `tests/performance/bench_campaign.gd`.
+
+**Testes:** `tests/tools/run_tests.sh` → 84 scripts, **550/550**, 9334 asserções, 120,2 s (F1★g: 482). Os 68 testes novos cobrem:
+- condições e ações uma a uma;
+- runner: delay, repetição, enable/disable, temporizadores, vitória/derrota, *round-trip* com pendentes, save de outra missão recusado;
+- validador;
+- etiquetas e migração v5 → v6;
+- comandos de cenário;
+- progresso e perfil corrompido;
+- `MissionStart`, incluindo a regressão da fuga;
+- conteúdo: validação nos dois idiomas, estrutura, notas com fontes, Códex, glifos, gerador = `data/`;
+- UI de campanha;
+- fluxo real menu → missão → resultado → perfil;
+- **um *happy path* por missão**, com vitória em 388, 55, 279 e 207 s de jogo.
+
+Smoke com passo de campanha: 74 verificações.
+**Consola Godot:** `tests/tools/check_console.sh` → import, lint, testes e smoke "all clean" (0 ERROR/WARNING, sem fugas), em 2 min 17 s. Lint: 0 violações. Maior script tocado: `world.gd` com 399 linhas (era 398).
+
+**Métricas:**
+- `bench_campaign.gd -- --seconds=300 --repeats=3`: 300 s sem ordens do jogador, melhor de 3.
+
+  | Missão | Preparação (ms) | Ticks | Tick médio (ms) | Tick p95 (ms) | Runner médio (ms) | Runner p99 (ms) | Runner máx (ms) | Peso do runner | Fim |
+  |---|---|---|---|---|---|---|---|---|---|
+  | Niceia | 76,7 | 6000 | 0,367 | 0,676 | 0,0156 | 0,093 | 0,424 | 4,3% | — |
+  | Stiklestad | 93,3 | 1755 | 0,141 | 0,197 | 0,0115 | 0,066 | 0,899 | 8,2% | derrota (88 s sem ordens) |
+  | Merkits | 131,6 | 6000 | 0,359 | 0,475 | 0,0128 | 0,082 | 0,327 | 3,5% | — |
+  | Kaifeng | 89,3 | 6000 | 0,361 | 0,491 | 0,0206 | 0,128 | 0,301 | 5,7% | — |
+
+  O runner custa ≤ 0,021 ms por tick em média e < 1 ms no pior tick, ou seja ≤ 0,03% do orçamento de 12 ms.
+- Batalha Livre, antes/depois: `bench_combat.gd -- --ticks=600`, com o fim da F8 (`28bf786`) e a F9 a correr alternadamente, duas vezes cada.
+
+  | Unidades | F8: tick médio (ms) | F9: tick médio (ms) | F8: p95 (ms) | F9: p95 (ms) |
+  |---|---|---|---|---|
+  | 100 | 0,99 / 1,00 | 1,00 / 1,15 | 1,36 / 1,40 | 1,42 / 2,14 |
+  | 250 | 3,45 / 3,11 | 3,25 / 3,11 | 5,42 / 4,31 | 4,95 / 3,98 |
+  | 500 | 7,42 / 6,94 | 7,22 / 7,41 | 9,87 / 9,46 | 10,05 / 9,65 |
+
+  - Mortes, sobreviventes e projéteis são **idênticos**: o resultado determinístico mantém-se.
+  - Os tempos ficam dentro da dispersão entre corridas.
+  - As etiquetas e o handler de cenário não têm custo mensurável fora das missões.
+
+**Evidência visual:** `tools/capture_world.sh <dir> 1280x720 1920x1080 2560x1440 3840x2160 -- --capture-campaign` → **17 capturas por
+resolução**, 68 no total, sem erros na consola:
+- lista de campanhas;
+- mapa de campanha;
+- briefing;
+- Códex;
+- e por missão: diálogo, cartão histórico, missão aos 50 s e resultado.
+Revistas a 1080p e por amostragem nas outras resoluções.
+
+**Decisões (ADR/D/T):**
+- ADR-059: campanha como emissor de comandos e comandos de cenário.
+- ADR-060: etiquetas e save v6.
+- ADR-061: catálogos fechados, sem `MissionScript`.
+- ADR-062: estado da missão no envelope e referência fraca ao mundo.
+- ADR-063: fontes GDScript e gerador determinístico.
+- ADR-064: perfil próprio.
+- ADR-065: historicidade como dado; retratos e mapas gerados.
+
+Dívida nova:
+- T-39: limite de população das missões;
+- T-40: câmara fora do mapa;
+- T-41: Jin com unidades mongóis;
+- T-42: ações do catálogo por fazer;
+- T-43: `smoke_test` com 362 linhas e `game_session` com 357.
+
+Propriedade intelectual: os protagonistas são os de D-01 (HISTORICAL_REFERENCE §6) e todos os nomes são históricos. Arte, textos, mapas e estrutura das missões são originais. **Fica por validar** a sobreposição temática com campanhas de jogos de referência, sobretudo nos episódios mongóis tardios (Kalka, Mohi), antes de produzir os capítulos II–IV.
+
+**Limitações e riscos:**
+- Só o capítulo I é jogável; II–IV mostram "em preparação".
+- O prólogo, a voz e a música, o nevoeiro, as alianças e as diretivas de IA ficam fora do âmbito.
+- População mal configurada em três missões (T-39): é só visual, porque as missões não pedem produção, mas fica feio.
+- Equilíbrio das missões não afinado por playtest humano: os *happy paths* provam que cada missão é concluível, não que é divertida.
+- Os Jin usam unidades mongóis (declarado em jogo).
+- A revisão factual por um leitor com formação em história continua pendente (R-10).
+- Tempos de frame reais por medir em hardware com GPU.
+
+**Próximo passo proposto:** aprovação da F1★h. Depois, uma de duas vias:
+- playtest e afinação das quatro missões, com T-39 e T-40 corrigidos;
+- seguir o ROADMAP com `Vision` por jogador (nevoeiro), que desbloqueia `reveal_area` nas missões e T-35.
+**Aprovação:** brief "Fase 9 — Historical Campaign" do utilizador (vale como aprovação de início); fecho aguarda aprovação.
+
+---
+
 ## 2026-12-08 — F1★g Identidade visual e interface (brief "Fase 8 — Visual Identity & UI")
 **Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★f continuam em revisão; esta fase foi construída por cima delas.
 

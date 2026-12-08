@@ -64,6 +64,38 @@ já explorados como campanhas principais em jogos de referência** (validar ante
 
 Ligações entre campanhas (opcional, valor narrativo): Hardrada serve sob imperadores bizantinos posteriores a Basílio II; Mongóis e Song acabam por colidir (Xiangyang).
 
+### 6.1 Campanhas implementadas (F1★h — capítulo I jogável)
+Os títulos e capítulos seguem o arco acima. Cada missão mostra no briefing **três notas**: uma de facto, uma de tradição/lenda e uma de liberdade criativa.
+Mostra também as personagens, cada uma com o seu estatuto.
+As fontes estão em `localization/campaign.csv` (`*_SOURCE`). O teste `test_campaign_content` falha se faltar algum dos três tipos de nota ou alguma fonte.
+
+| Campanha | Capítulos (I–IV) | Missão jogável |
+|---|---|---|
+| Bizantina — "O Imperador Porfirogénito" (976–1025) | A Revolta de Esclero · A Guarda Varegue · As Portas de Trajano · Kleidion | **O Cerco de Niceia** (978) |
+| Viking — "A Saga de Harald" (1030–1066) | Stiklestad · Miklagard · O Rei do Norte · Stamford Bridge | **Fuga de Stiklestad** (julho de 1030) |
+| Mongol — "O Cão do Khan" (1205–1242) | Carros de Ferro · Os Muros dos Jin · O Grande Raide · Mohi | **A Perseguição dos Merkits** (1205) |
+| Chinesa — "Lealdade Absoluta" (1127–1142) | Jingkang · Jiankang · Yancheng · As Doze Ordens | **As Cinzas de Kaifeng** (1127) |
+
+| Missão | Facto (fonte) | Tradição / lenda (fonte) | Liberdade criativa (o que o jogo inventa) |
+|---|---|---|---|
+| O Cerco de Niceia | Revolta de Bardas Esclero (976–979) e reação de Basílio Lecapeno — Leão, o Diácono; Escilitzes; Pselo I | Duelo Focas–Esclero em Sarvenisni — Pselo I; Escilitzes | Niceia rendeu-se de facto após o ardil de Manuel Comneno (areia nos celeiros; Briénio I). A defesa por vagas, a coluna de socorro e o assalto ao acampamento são inventados |
+| Fuga de Stiklestad | Morte de Olavo em Stiklestad; Harald, com 15 anos, ferido — Heimskringla; Ágrip; Fagrskinna | Estrofe "de bosque em bosque" atribuída a Harald — Heimskringla, Saga de Harald c. 1; Morkinskinna | A saga só regista o refúgio num camponês isolado e a fuga para leste. As patrulhas, os batedores de Kalv Arnesson e os criados armados da quinta são inventados |
+| A Perseguição dos Merkits | Carros reforçados a ferro para Subutai perseguir os filhos de Toqto'a — História Secreta, secção 199; Rashid al-Din | Instruções do Khan ("sê o falcão") como texto literário — História Secreta, secção 199 | Mais de dez anos de perseguição comprimidos num vale: três acampamentos, cercado, vau e prazo. Os Merkits a pé são uma simplificação |
+| As Cinzas de Kaifeng | Incidente de Jingkang (1126–1127) e início dos Song do Sul — Song shi; Li Xinchuan | A tatuagem "lealdade absoluta" é registada; a versão de que foi a mãe a fazê-la é posterior — Song shi; *Shuo Yue quanzhuan* (séc. XVIII) | Zong Ze e Yue Fei estiveram em Kaifeng, mas a evacuação, a barca, a ponte e os ataques são inventados. Os Jin usam as unidades mongóis como substituto, porque os Jurchen ainda não são uma civilização jogável |
+
+**Personagens:**
+- **Documentadas:** Basílio II, Manuel Comneno, Bardas Esclero, Bardas Focas, Harald Sigurdsson, Rögnvald Brusason, Kalv Arnesson, Subutai, Chinggis Khan, Qudu, Yue Fei e Zong Ze.
+- **De tradição:** o camponês que acolhe Harald (anónimo na saga).
+- **Inventadas:** o capitão Jin.
+- **Papéis inventados:** a perseguição de Kalv a Harald não tem registo. A nota respetiva di-lo explicitamente.
+
+**Códex (8 entradas, desbloqueadas pelas vitórias):**
+- Basílio II e a revolta de Esclero;
+- Stiklestad e Harald;
+- Subutai e os Merkits;
+- Jingkang e Yue Fei.
+Cada entrada indica o seu estatuto e as fontes, incluindo a historiografia moderna: Stephenson, *The Legend of Basil the Bulgar-Slayer*; Mote, *Imperial China 900–1800*.
+
 ## 7. Regras de rigor visual (para ART_GUIDELINES.md)
 - Sem capacetes com chifres (Vikings); armaduras lamelares para Mongóis e Song; escudos redondos para Vikings; *skouton* oval/em amêndoa para Bizantinos.
 - Cores e símbolos: evitar símbolos religiosos ou políticos usados de forma ofensiva; estandartes inspirados mas não réplicas de emblemas modernos.
@@ -84,6 +116,12 @@ Ligações entre campanhas (opcional, valor narrativo): Hardrada serve sob imper
 - *The Cambridge History of China*, vol. 5 (dinastia Song).
 - Joseph Needham et al., *Science and Civilisation in China*, vol. 5, parte 7 (pólvora).
 - Peter Lorge, *War, Politics and Society in Early Modern China, 900–1795*.
+- **Fontes primárias citadas nas campanhas (F1★h):**
+  - Bizantinas: Leão, o Diácono, *História*; João Escilitzes, *Sinopse das Histórias*; Miguel Pselo, *Cronografia*; Nicéforo Briénio, *Material para a História*; Yahya de Antioquia, *Crónica*.
+  - Escandinavas: Snorri Sturluson, *Heimskringla*; *Morkinskinna*; *Fagrskinna*; *Ágrip*; Adão de Bremen, *Gesta Hammaburgensis*; Kekaumenos, *Strategikon*; *Crónica Anglo-Saxónica*.
+  - Mongóis: *História Secreta dos Mongóis*; Rashid al-Din, *Compêndio de Crónicas*; *Yuan shi*.
+  - Chinesas: *Song shi*; *Jin shi*; Li Xinchuan, *Jianyan yilai xinian yaolu*; Yue Ke, *Jintuo cuibian*.
+- **Historiografia moderna citada no Códex:** P. Stephenson, *The Legend of Basil the Bulgar-Slayer* (2003); F. W. Mote, *Imperial China 900–1800* (1999).
 
 ## 10. Glossário PT / EN (nomes em jogo)
 | PT | EN | Origem |

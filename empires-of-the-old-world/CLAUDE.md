@@ -4,7 +4,7 @@ RTS isométrico em pixel art 16-bit para Windows, em **Godot 4.7.2 + GDScript ti
 Referência de gameplay: *Age of Empires II* — **experiência, nunca conteúdo** (ver `.claude/rules/ip-originality.md`).
 
 ## Estado atual
-- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2"), F1★b (unidades e navegação — brief "Fase 3"), F1★c (economia e construção — brief "Fase 4"), F1★d (sistema militar e combate — brief "Fase 5"), F1★e (civilizações e tecnologia — brief "Fase 6"), F1★f (inteligência artificial — brief "Fase 7") e F1★g (identidade visual e interface — brief "Fase 8") em revisão**;
+- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2"), F1★b (unidades e navegação — brief "Fase 3"), F1★c (economia e construção — brief "Fase 4"), F1★d (sistema militar e combate — brief "Fase 5"), F1★e (civilizações e tecnologia — brief "Fase 6"), F1★f (inteligência artificial — brief "Fase 7"), F1★g (identidade visual e interface — brief "Fase 8") e F1★h (campanha histórica — brief "Fase 9") em revisão**;
   a fase seguinte só começa com aprovação explícita.
 - Versão do Godot: **4.7.2-stable** (ADR-010), renderer Compatibility (ADR-012), GUT 9.7.1.
 - Autoloads (ordem): `Log`, `EventBus` (`scripts/core/`), `Settings`, `GameManager` (`scripts/app/` — ADR-011).
@@ -56,10 +56,13 @@ godot --headless --path . -s res://tests/tools/update_balance_snapshot.gd       
 godot --headless --path . -s res://tests/ai_soak/run_ai_matches.gd -- [--matches=20 --minutes=25 --levels=normal,normal --seed=1 --log]   # soak IA vs IA (métricas, falha com IA parada)
 godot --headless --path . -s res://tests/performance/bench_ai.gd -- [--minutes=20 --seed=1]   # CPU da IA por dificuldade (ms/tick, p99, fases)
 godot --headless --path . -s res://tests/performance/bench_hud.gd       # custo do refresh do HUD por seleção e do minimapa
+tools/generate_campaigns.sh [-- --out=<dir>]                   # gera data/campaigns e data/codex a partir de tools/campaigns/*.gd (determinístico)
+godot --headless --path . -s res://tests/performance/bench_campaign.gd -- [--seconds=300 --repeats=3]   # custo do MissionRunner por missão
 ```
 Argumentos do jogo (depois de `--`): `--smoke-test`, `--settings=<caminho>`, `--log-level=debug|info|warning|error`,
 `--map-template=flat|test_pattern|continental`, `--map-size=<n>|<w>x<h>`, `--map-seed=<n>`, `--capture=<pasta>` (com `--capture-ui`: ecrãs e HUD),
 `--civ=<byzantine|viking|mongol|chinese|none>`, `--enemy-civ=<…>` (por defeito Bizantinos contra Vikings), `--ai=<easy|normal|hard|none>` (adversário IA; por defeito normal; none = sandbox).
+`--profile=<id>` (perfil de campanha em `user://profiles/<id>`), `--capture-campaign` (com `--capture=<pasta>`: ecrãs de campanha e de cada missão).
 No jogo: setas/bordas/botão do meio movem a câmara, roda ou `+`/`−` faz zoom (1–4), F1–F4 alternam os overlays de debug do mundo.
 Unidades: clique/caixa selecionam (Shift alterna, duplo clique = mesmo tipo visível), clique direito contextual (recolher, caçar, construir, entregar, mover; Shift = em fila), `S` para,
 Ctrl+1–9 grava grupo, 1–9 chama (duas vezes centra), F5 caminhos · F6 reservas · F7 regiões.
@@ -73,6 +76,10 @@ IA (F7): dificuldade no menu principal; o estado da IA (dificuldade, estado estr
 Interface (F8): barra superior (recursos, população, era, árvore tecnológica, relógio, menu ☰ = pausa), minimapa (clique/arrastar move a câmara),
 botão de aldeões inativos, painel da seleção (grupo: clique num retrato foca-o), grelha 5×3 com atalhos Q W E R T / A S D F G / Z X C V B
 (Mover/Atacar pedem um alvo no mapa; um slot desativado explica o motivo ao clique/atalho), fila de produção por cima da grelha.
+Campanha (F9): menu principal → Campanha → civilização → mapa de campanha (capítulo I jogável; II–IV "em preparação") → briefing (personagens,
+notas Facto/Lenda/Liberdade criativa, dificuldade) → missão; `O` mostra/esconde os objetivos, Espaço/Enter avança e Esc salta os diálogos;
+Códex no ecrã de campanhas; ecrã final com epílogo, secundários, Códex e "Missão seguinte"/"Tentar de novo". Conteúdo: editar `tools/campaigns/<civ>.gd`
+e textos em `localization/campaign.csv`, depois `tools/generate_campaigns.sh` (o teste de conteúdo falha se `data/` divergir das fontes).
 Debug (F10 mostra/esconde): painel Mundo (gerar mapa, overlays, "Exército próprio"/"Exército inimigo", "+1000 recursos"), inspeção de células, [Teste] vitória/derrota.
 Logs em `user://logs/` (Windows: `%APPDATA%/EmpiresOfTheOldWorld/logs`). F12 mostra o overlay de diagnóstico.
 

@@ -21,6 +21,16 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 > **F1★g (identidade visual e interface) em revisão**: pele própria em pixel art (fonte bitmap original, molduras, 56 ícones, 89 retratos)
 > à escala inteira; menu, configuração de batalha com fichas das civilizações, pausa, opções, ecrã final com estatísticas; HUD final com
 > minimapa, grelha de ordens com atalhos, fila, notificações e feedback animado; testado em 720p, 1080p, 1440p e 4K.
+> **F1★h (campanha histórica) em revisão**:
+> - **Quatro campanhas**, uma por civilização: Basílio II, Harald Hardrada, Subutai e Yue Fei.
+> - **Estrutura:** quatro capítulos por campanha e **uma missão jogável em cada**:
+>   - O Cerco de Niceia;
+>   - Fuga de Stiklestad;
+>   - A Perseguição dos Merkits;
+>   - As Cinzas de Kaifeng.
+> - **Missões definidas em dados:** objetivos principais e secundários, triggers, diálogos com retratos, eventos históricos e Códex.
+> - **História:** separação entre facto documentado, tradição e liberdade criativa, com fontes.
+> - **Progressão:** perfil com desbloqueios.
 
 ## Começar
 1. Instalar **Godot 4.7.2-stable** (e os *export templates* 4.7.2 para gerar builds).
@@ -35,9 +45,12 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
    era, ao centro da barra superior) mostra bónus, exclusivos, lacunas e tecnologias; selecione o Paço da Vila ou outro edifício para investigar (o tooltip explica o que falta).
    IA: escolha a dificuldade no menu ("Adversário (IA)": Nenhum, Fácil, Normal, Difícil; ou `-- --ai=hard`); o adversário (jogador 2) começa
    no lado oposto do mapa e o estado dele aparece nas estatísticas. A partida acaba quando um dos lados perde todas as unidades e edifícios.
+   Campanha: menu principal → Campanha → escolher a civilização → no mapa de campanha, clicar no capítulo I → briefing (personagens,
+   notas históricas, dificuldade) → Iniciar. Na missão, `O` mostra/esconde os objetivos; Espaço/Enter avança os diálogos, Esc salta-os.
+   O Códex abre-se no ecrã de campanhas. O progresso fica em `user://profiles/default/` (`-- --profile=<id>` usa outro).
 3. Testes e verificação da consola (Linux/macOS/Git Bash):
    ```bash
-   tests/tools/check_console.sh                 # import + lint + 482 testes + smoke
+   tests/tools/check_console.sh                 # import + lint + 550 testes + smoke
    tools/export.sh windows                      # builds/windows/EmpiresOfTheOldWorld.exe
    ```
    Num terminal Windows: `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`.

@@ -69,6 +69,29 @@ com efeito em combate (decisão em aberto — §17), modding oficial (a arquitet
   Objetivos secundários desbloqueiam entradas do **Códex Histórico** (ver §15).
 - Dificuldade escolhida por missão; registo de melhor resultado (tempo, objetivos secundários).
 
+> **Estado (F1★h):** a estrutura de campanha está implementada, com o **capítulo I jogável** nas quatro campanhas (ver CAMPAIGN.md §8).
+> - **Estrutura:** cada campanha tem 4 capítulos; os capítulos II–IV aparecem no mapa de campanha como "em preparação". O prólogo fica fora de âmbito.
+> - **Missões:**
+>   - *O Cerco de Niceia* — defesa e depois assalto;
+>   - *Fuga de Stiklestad* — sobrevivência com herói;
+>   - *A Perseguição dos Merkits* — raide contra relógio;
+>   - *As Cinzas de Kaifeng* — escolta.
+> - **Personagens-herói:** são unidades normais com etiqueta, nome e retrato. A regra "morte do herói = derrota" é um objetivo principal com falha `tag_destroyed`, não um tipo de unidade novo.
+> - **Narrativa:**
+>   - briefing com lugar, data, personagens e notas históricas;
+>   - diálogos com retrato, que podem pausar a simulação;
+>   - cartões de evento histórico durante a missão;
+>   - epílogo no ecrã de resultado.
+>   Cada texto de história indica se é **facto documentado**, **tradição ou lenda** ou **liberdade criativa**, com as fontes.
+> - **Progressão:**
+>   - a primeira missão de cada campanha está aberta;
+>   - cada missão seguinte abre com a vitória na anterior;
+>   - o perfil guarda o melhor resultado (dificuldade, tempo, secundários) e as tentativas;
+>   - as vitórias desbloqueiam entradas do Códex.
+> - **Ainda não implementado:**
+>   - recompensas por objetivos secundários (por agora, só contam para o resultado);
+>   - desbloqueios para a Batalha Livre. Por decisão de equidade, nunca serão uma vantagem numérica.
+
 ---
 
 ## 3. Loops de jogo
@@ -380,12 +403,27 @@ legendas em todos os diálogos, atalhos remapeáveis.
 - Gravações versionadas e com migração entre versões do jogo (ver TECHNICAL_ARCHITECTURE.md §11).
 - Perfil de jogador separado das gravações: progresso de campanha, desbloqueios, Códex, estatísticas, opções.
 
+> **Estado (F1★h):**
+> - O perfil de campanha (`user://profiles/<id>/profile.json`) está implementado:
+>   - versionado;
+>   - escrito de forma atómica;
+>   - com *checksum*;
+>   - um perfil corrompido é posto de lado.
+> - O estado da missão (triggers, temporizadores, variáveis, objetivos) faz parte do estado gravável da partida, com teste de *round-trip*.
+> - A gravação manual, rápida e automática continua por fazer.
+
 ---
 
 ## 15. Códex Histórico
 Enciclopédia in-game com entradas sobre civilizações, unidades, edifícios, personagens e eventos.
 Entradas base disponíveis desde o início; entradas extra desbloqueadas por objetivos secundários de campanha.
 Conteúdo derivado de [HISTORICAL_REFERENCE.md](HISTORICAL_REFERENCE.md); revisão factual obrigatória antes da publicação.
+
+> **Estado (F1★h):**
+> - O Códex abre a partir do ecrã de campanhas.
+> - Tem 8 entradas, duas por civilização: o protagonista e o acontecimento do capítulo I.
+> - As entradas são desbloqueadas pela vitória na missão. Cada uma tem um selo de estatuto e as fontes.
+> - Ainda não existem entradas base nem entradas desbloqueadas por objetivos secundários.
 
 ---
 
