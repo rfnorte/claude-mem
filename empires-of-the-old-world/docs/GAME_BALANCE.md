@@ -298,3 +298,34 @@ bónus anti-cavalaria — resultado esperado). O Escutato é anti-arqueiro e o C
 cavalaria pesada é coerente; o Ulfhednar perder com 14 contra 9 sugere que a fúria (+25% < 50% HP) pesa pouco contra 2 de armadura.
 A fotografia **fixa** estes números; afinar é uma tarefa de balanceamento explícita, não um efeito colateral.
 
+
+## 10. Perfis de IA (F7)
+Valores completos e efeito de cada parâmetro em AI.md §6 (`data/ai_profiles/*.tres`). **Nenhum perfil tem bónus de recursos, custos ou visão.**
+
+| Parâmetro | Fácil | Normal | Difícil |
+|---|---|---|---|
+| Decisão / tática (s) | 3 / 2 | 1 / 1 | 0,5 / 0,5 |
+| Ações por minuto | 20 | 45 | 90 |
+| Aldeões por era (I–IV) | 16 / 22 / 25 / 25 | 27 / 34 / 42 / 46 | 28 / 36 / 44 / 50 |
+| Aldeões para avançar de era | 15, 22 | 23, 30, 38 | 22, 32, 40 |
+| Divisão da recolha em paz (comida/madeira/ouro) | 0,55 / 0,35 / 0,10 | 0,56 / 0,32 / 0,12 | 0,56 / 0,32 / 0,12 |
+| Divisão em guerra | 0,50 / 0,30 / 0,20 | 0,45 / 0,25 / 0,30 | 0,50 / 0,25 / 0,25 |
+| Início militar / 1.º ataque possível (s) | 720 / 1200 | 600 / 780 | 600 / 780 |
+| Ataque: tamanho mínimo / rácio de força | 6 / 2,0 | 10 / 1,4 | 12 / 1,1 |
+
+**Aberturas (`data/build_orders/`, passo @ aldeões):**
+
+| Perfil | Abertura |
+|---|---|
+| Fácil | Casa @5 · Serração @7 · 2.ª Casa @9 · Moinho @11 · 3 Campos @12 · Quartel @14 · Era II @15 |
+| Normal | Casa @4 · Serração @6 · 2.ª Casa @8 · Moinho @10 · 3 Campos @11 · Mina @13 · Quartel @14 · 6 Campos @16 · Machados de ferro @17 · Era II @20 |
+| Difícil | Casa @4 · Serração @5 · 2.ª Casa @7 · Moinho @8 · 3 Campos @9 · Machados de ferro @11 · 2.ª Serração @12 · Mina @13 · 7 Campos @15 · Quartel @16 · 9 Campos @18 · Era II @21 |
+
+**Afinação na F7 (soak):** o Difícil começou com metas de aldeões mais altas (30/42/54/60) e ouro 0,33 em guerra: ficava com ~850 de ouro parado e
+comida ≈ 0, e perdia contra o Fácil. Com metas mais baixas, eras mais cedo e ouro 0,25 em guerra vence ou esmaga o Fácil em 4 de 6 partidas (as 2 derrotas
+vêm da posição 1 das sementes 2 e 4, vencidas com os lados trocados — T-30). Metas do Normal ainda por cumprir: T-32.
+
+**Constantes de comportamento comuns aos três níveis (código, F7):** presa ou fonte não alcançada ignorada 120 s (`AISources.BLOCK_SECONDS`);
+EXPANSION que não começa a investigar a era em 240 s passa a Preparação militar e a era fica em espera 300 s
+(`AIStrategy.EXPANSION_PATIENCE_SECONDS`, `AGE_HOLD_SECONDS`). Com estas correções o Difícil vence 3 e domina 4 de 8 partidas contra o Fácil
+(sementes 1–4, os dois lados; 1 derrota na semente 4 a partir da posição 1).

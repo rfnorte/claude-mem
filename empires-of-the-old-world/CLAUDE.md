@@ -4,7 +4,7 @@ RTS isométrico em pixel art 16-bit para Windows, em **Godot 4.7.2 + GDScript ti
 Referência de gameplay: *Age of Empires II* — **experiência, nunca conteúdo** (ver `.claude/rules/ip-originality.md`).
 
 ## Estado atual
-- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2"), F1★b (unidades e navegação — brief "Fase 3"), F1★c (economia e construção — brief "Fase 4"), F1★d (sistema militar e combate — brief "Fase 5") e F1★e (civilizações e tecnologia — brief "Fase 6") em revisão**;
+- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2"), F1★b (unidades e navegação — brief "Fase 3"), F1★c (economia e construção — brief "Fase 4"), F1★d (sistema militar e combate — brief "Fase 5"), F1★e (civilizações e tecnologia — brief "Fase 6") e F1★f (inteligência artificial — brief "Fase 7") em revisão**;
   a fase seguinte só começa com aprovação explícita.
 - Versão do Godot: **4.7.2-stable** (ADR-010), renderer Compatibility (ADR-012), GUT 9.7.1.
 - Autoloads (ordem): `Log`, `EventBus` (`scripts/core/`), `Settings`, `GameManager` (`scripts/app/` — ADR-011).
@@ -52,10 +52,12 @@ godot --headless --path . -s res://tests/performance/bench_unit_view.gd [-- --ba
 godot --headless --path . -s res://tests/performance/bench_combat.gd -- [--ticks=1200]   # batalhas de 100/200/250/500 unidades: p95, pico, custo por sistema
 godot --headless --path . -s res://tests/performance/bench_research.gd -- [--repeats=50] # custo de set_civilization/refresh_player + fotografia de balanceamento
 godot --headless --path . -s res://tests/tools/update_balance_snapshot.gd                # regenera a fotografia de balanceamento (só para mudanças intencionais)
+godot --headless --path . -s res://tests/ai_soak/run_ai_matches.gd -- [--matches=20 --minutes=25 --levels=normal,normal --seed=1 --log]   # soak IA vs IA (métricas, falha com IA parada)
+godot --headless --path . -s res://tests/performance/bench_ai.gd -- [--minutes=20 --seed=1]   # CPU da IA por dificuldade (ms/tick, p99, fases)
 ```
 Argumentos do jogo (depois de `--`): `--smoke-test`, `--settings=<caminho>`, `--log-level=debug|info|warning|error`,
 `--map-template=flat|test_pattern|continental`, `--map-size=<n>|<w>x<h>`, `--map-seed=<n>`, `--capture=<pasta>`,
-`--civ=<byzantine|viking|mongol|chinese|none>`, `--enemy-civ=<…>` (por defeito Bizantinos contra Vikings).
+`--civ=<byzantine|viking|mongol|chinese|none>`, `--enemy-civ=<…>` (por defeito Bizantinos contra Vikings), `--ai=<easy|normal|hard|none>` (adversário IA; por defeito normal; none = sandbox).
 No jogo: setas/bordas/botão do meio movem a câmara, roda ou `+`/`−` faz zoom (1–4), F1–F4 alternam os overlays de debug do mundo.
 Unidades: clique/caixa selecionam (Shift alterna, duplo clique = mesmo tipo visível), clique direito contextual (recolher, caçar, construir, entregar, mover; Shift = em fila), `S` para,
 Ctrl+1–9 grava grupo, 1–9 chama (duas vezes centra), F5 caminhos · F6 reservas · F7 regiões.
@@ -65,6 +67,7 @@ Combate: clique direito num inimigo/edifício inimigo ataca (soldados atacam ani
 edifício de produção selecionado: botões de treino (custo, tempo), fila (clique cancela, devolve tudo), clique direito define o ponto de reunião.
 Civilizações (F6): escolha no menu principal; "Árvore tecnológica" (canto superior direito) mostra bónus, exclusivos, lacunas e tecnologias por era;
 edifício selecionado: botões de investigação (custo efetivo · tempo; desativados com o motivo no tooltip), na mesma fila do treino; a era investiga-se no Paço da Vila.
+IA (F7): dificuldade no menu principal; o estado da IA (dificuldade, estado estratégico, exército, última decisão) aparece nas estatísticas; vitória/derrota por eliminação.
 Debug: "Exército próprio"/"Exército inimigo" (mistos, tamanho = contagem) e "+1000 recursos" no painel Mundo (debug).
 Logs em `user://logs/` (Windows: `%APPDATA%/EmpiresOfTheOldWorld/logs`). F12 mostra o overlay de diagnóstico.
 

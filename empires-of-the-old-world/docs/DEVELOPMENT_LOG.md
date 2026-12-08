@@ -21,6 +21,139 @@ Cada fase concluída **tem** de ter uma entrada (ver `.claude/rules/documentatio
 
 ---
 
+## 2026-12-08 — F1★f Inteligência artificial (brief "Fase 7 — RTS Artificial Intelligence")
+**Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★e continuam em revisão; esta fase foi construída por cima delas.
+
+**Objetivo:** uma IA que joga uma partida completa — recolhe, gere aldeões, constrói, expande a economia, investiga, recruta, defende,
+explora, identifica ameaças, organiza ataques, ataca estruturas e adapta a estratégia — com três dificuldades (Fácil, Normal, Difícil)
+que mudam o comportamento, o planeamento e a eficiência sem recursos nem vantagens injustas; estados estratégicos Desenvolvimento,
+Expansão, Defesa, Preparação militar, Ataque e Recuperação; sem ciclos de decisão inúteis nem CPU excessiva; partidas completas
+testadas e métricas recolhidas. Mapeamento no ROADMAP: IA da F8 (M2) antecipada; vitória por eliminação da F9 (parcial).
+
+**Âmbito executado:**
+- **Perfis em dados:** `AIProfileDef` (ritmo de decisão, APM, profundidade de planeamento, metas de aldeões, pesos de recolha,
+  tecnologias, exército, ataque, micro, batedor, adaptação) e `BuildOrderDef`/`BuildOrderStep` (aberturas) para os três níveis em
+  `data/ai_profiles/` e `data/build_orders/`. Nenhum `if difficulty ==` no código; todos os níveis pagam os mesmos custos (ADR-055).
+- **IA (`scripts/ai/`, simulação pura, só `Command`s — ADR-049/050):** `AIPlayer` (orquestra, regista o motivo de cada decisão),
+  `AIStrategy` (FSM pura com histerese, 6 estados), `AIKnowledge` (perceção pela visão do jogador IA, sectores explorados, memória de
+  edifícios, catálogo de recursos, palpite da base inimiga por simetria — ADR-052), `AICensus`, `AICommandBudget` (APM),
+  `AIEconomy`/`AISources` (distribuição de recolhedores, caça, quintas, bloqueio de fontes/presas inalcançáveis), `AIBuilder`/
+  `AIBasePlanner` (lista de desejos com prioridades, colocação em anéis com corredores livres), `AIMilitary`/`AIArmyComposer`
+  (treino com counters, defesa, ataques em grupos, foco de fogo, recuo de feridos), `AIScout` (exploração e caça do inimigo no fim),
+  `AIMetrics`.
+- **Vitória:** `VictorySystem` (eliminação: sem unidades nem edifícios), derivado do mundo (ADR-053).
+- **Integração:** a IA corre em `MatchSimulation.step` antes do `world.tick()` (ADR-050); `MatchStart`/`SessionStart` e `--ai=<nível>`
+  (ADR-054); dificuldade no menu principal; estado da IA nas estatísticas do HUD; gravação com a chave `ai` opcional e o RNG em texto
+  (ADR-051).
+- **Ferramentas:** soak IA vs IA (`tests/ai_soak/run_ai_matches.gd`, falha com IA parada), `tests/performance/bench_ai.gd`,
+  capturas `--capture-ai` (`AICapture`: base da IA aos 10 min, ataque dela ao jogador parado aos 21 min).
+- **Correções desta reta final (com regressão):** presa inalcançável que esgotava o orçamento de ações (semente 16) → ignorada 120 s
+  sem consultar regiões; `AIBasePlanner` que esgotava o orçamento nos anéis interiores cheios ("no room" durante minutos) → só contam
+  as verificações completas; requisito da Era IV (edifício da Era III) ausente da lista da IA → oficina de cerco incluída e uma
+  EXPANSION sem investigação em 240 s passa a MILITARY_PREP com a era em espera 300 s; estado de `AISources` gravado.
+
+**Ficheiros criados/alterados:** 99 ficheiros (+4809 / −117 linhas) desde `b2115e0` (fim da F1★e), dos quais 68 novos:
+`scripts/ai/*` (15), `scripts/victory/victory_system.gd`, `scripts/defs/{ai_profile_def,build_order_def,build_order_step}.gd`,
+`scripts/app/{match_start,session_start,ai_capture}.gd`, `data/ai_profiles/*`, `data/build_orders/*`, testes em `tests/unit/ai/`,
+`tests/unit/victory/`, `tests/scenario/ai/`, `tests/ai_soak/`, `tests/performance/bench_ai.gd`. Alterados: `match_simulation`,
+`game_session`, `world_capture`, menu principal, traduções e a documentação (AI.md, TECHNICAL_ARCHITECTURE, GDD, ROADMAP,
+GAME_BALANCE, TESTING_STRATEGY, README, CLAUDE.md). Maior script da IA: `ai_builder.gd` 358 linhas (≤ 400; T-34).
+
+**Testes:** `tests/tools/run_tests.sh` → 63 scripts, **437/437** testes, 7658 asserções, 96,7 s. Novos: perfis (validade, conteúdo
+existente, ordenação das dificuldades, requisitos de edifícios das eras), FSM (13 testes de transições, histerese e era em espera),
+orçamento de comandos, conhecimento (nevoeiro, ameaças, memória, round-trip), planeador de base, vitória, argumentos `--ai`; cenários:
+economia do Normal aos 15 min, presa inalcançável (semente 16), incursão → DEFENSE → retoma, Difícil vence o Fácil destruindo
+edifícios, determinismo + gravar/carregar com IAs, dados sem IA.
+**Consola Godot:** `tests/tools/check_console.sh` → import, lint, testes e smoke "all clean" (0 ERROR/WARNING). Lint de dependências:
+0 violações.
+
+**Métricas — soak oficial** (Normal vs Normal, 20 × 25 min, continental 96², sementes 1–20; 0 partidas falhadas, 0 IAs paradas):
+
+| Métrica | Meta (AI.md §8) | Resultado |
+|---|---|---|
+| Erros / IAs paradas | 0 / 0 | 0 / 0 ✅ |
+| Recusas de comandos | < 2% | ≤ 0,3% ✅ |
+| Era II | 9–13 min | 40/40; 12:00–15:57, mediana 13:18; 12/40 dentro ⚠️ |
+| Aldeões aos 12 min | ≥ 25 | 22–25, média 23,7; 2/40 ≥ 25 ❌ |
+| 1.º ataque | < 16 min | 25/40 atacam; 15:16–22:33, mediana 16:46; 6 < 16 min ❌ |
+| CPU média | ≤ 1 ms/tick | 0,056 ms/tick ✅ |
+| CPU p99 | ≤ 4 ms | mediana 3,87 ms, máx. 6,03; picos > 20 ms em 14/40 IAs (T-29) ⚠️ |
+
+| Semente | Civs | IA | Era II | Aldeões @12 | 1.º ataque | Ataques (falhados) | Aldeões/exército final | Recusas | ms/tick | p99 | máx. |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | viking vs mongol | P1 | 13:27 | 23 | - | 0 (0) | 27 / 5 | 0.0% | 0.048 | 2.90 | 4.20 |
+|  |  | P2 | 13:49 | 24 | - | 0 (0) | 12 / 3 | 0.2% | 0.049 | 2.75 | 4.74 |
+| 2 | mongol vs chinese | P1 | 14:53 | 23 | 20:30 | 2 (1) | 34 / 20 | 0.0% | 0.051 | 3.81 | 5.95 |
+|  |  | P2 | 13:21 | 23 | 17:32 | 1 (1) | 34 / 3 | 0.0% | 0.051 | 3.45 | 6.63 |
+| 3 | chinese vs byzantine | P1 | 13:11 | 24 | 16:59 | 2 (2) | 34 / 11 | 0.0% | 0.055 | 4.27 | 34.28 |
+|  |  | P2 | 15:57 | 22 | - | 0 (0) | 33 / 1 | 0.0% | 0.057 | 4.91 | 10.28 |
+| 4 | byzantine vs viking | P1 | 14:43 | 24 | 17:03 | 1 (1) | 12 / 1 | 0.0% | 0.052 | 3.24 | 7.66 |
+|  |  | P2 | 13:33 | 24 | 17:23 | 2 (1) | 34 / 5 | 0.0% | 0.058 | 3.92 | 8.35 |
+| 5 | viking vs mongol | P1 | 13:39 | 24 | 17:12 | 3 (2) | 34 / 15 | 0.0% | 0.058 | 5.11 | 26.74 |
+|  |  | P2 | 13:06 | 24 | 16:47 | 2 (1) | 34 / 7 | 0.0% | 0.053 | 4.22 | 6.63 |
+| 6 | mongol vs chinese | P1 | 12:00 | 23 | 15:27 | 3 (2) | 34 / 17 | 0.0% | 0.059 | 3.62 | 28.11 |
+|  |  | P2 | 13:07 | 25 | 17:55 | 2 (2) | 34 / 12 | 0.0% | 0.058 | 4.17 | 5.90 |
+| 7 | chinese vs byzantine | P1 | 14:00 | 24 | - | 0 (0) | 34 / 11 | 0.0% | 0.053 | 4.32 | 5.78 |
+|  |  | P2 | 12:27 | 24 | 16:26 | 1 (1) | 34 / 6 | 0.0% | 0.054 | 4.69 | 9.24 |
+| 8 | byzantine vs viking | P1 | 13:18 | 24 | 16:23 | 2 (2) | 34 / 25 | 0.0% | 0.058 | 4.64 | 26.60 |
+|  |  | P2 | 13:19 | 24 | - | 0 (0) | 27 / 6 | 0.0% | 0.053 | 3.68 | 6.65 |
+| 9 | viking vs mongol | P1 | 15:41 | 22 | - | 0 (0) | 19 / 1 | 0.0% | 0.055 | 4.13 | 6.93 |
+|  |  | P2 | 12:17 | 24 | 15:16 | 1 (0) | 34 / 52 | 0.0% | 0.066 | 3.66 | 27.91 |
+| 10 | mongol vs chinese | P1 | 13:17 | 24 | 16:24 | 2 (2) | 34 / 19 | 0.0% | 0.058 | 4.51 | 30.39 |
+|  |  | P2 | 13:34 | 23 | - | 0 (0) | 34 / 4 | 0.0% | 0.048 | 3.37 | 5.88 |
+| 11 | chinese vs byzantine | P1 | 13:11 | 24 | - | 0 (0) | 8 / 2 | 0.0% | 0.054 | 3.33 | 7.18 |
+|  |  | P2 | 12:23 | 24 | 15:40 | 2 (2) | 34 / 44 | 0.0% | 0.065 | 4.94 | 27.77 |
+| 12 | byzantine vs viking | P1 | 14:08 | 22 | 18:22 | 1 (1) | 2 / 0 | 0.3% | 0.052 | 3.09 | 5.54 |
+|  |  | P2 | 12:59 | 24 | 15:41 | 2 (1) | 34 / 47 | 0.0% | 0.065 | 4.53 | 35.41 |
+| 13 | viking vs mongol | P1 | 13:03 | 24 | - | 0 (0) | 3 / 1 | 0.0% | 0.050 | 2.29 | 4.05 |
+|  |  | P2 | 12:20 | 24 | 15:51 | 2 (1) | 34 / 27 | 0.0% | 0.065 | 6.03 | 11.31 |
+| 14 | mongol vs chinese | P1 | 13:13 | 25 | 16:31 | 2 (2) | 34 / 12 | 0.0% | 0.057 | 3.81 | 27.47 |
+|  |  | P2 | 15:41 | 23 | - | 0 (0) | 29 / 5 | 0.0% | 0.055 | 3.29 | 6.05 |
+| 15 | chinese vs byzantine | P1 | 12:48 | 24 | 16:10 | 1 (1) | 33 / 6 | 0.0% | 0.062 | 3.14 | 26.02 |
+|  |  | P2 | 14:06 | 24 | - | 0 (0) | 16 / 12 | 0.0% | 0.052 | 3.09 | 7.73 |
+| 16 | byzantine vs viking | P1 | 14:25 | 24 | - | 0 (0) | 27 / 12 | 0.0% | 0.050 | 4.01 | 8.88 |
+|  |  | P2 | 13:46 | 23 | 16:46 | 2 (2) | 34 / 16 | 0.0% | 0.056 | 4.26 | 26.83 |
+| 17 | viking vs mongol | P1 | 12:16 | 24 | 16:08 | 2 (2) | 34 / 10 | 0.0% | 0.059 | 4.63 | 5.96 |
+|  |  | P2 | 12:41 | 24 | 22:33 | 1 (1) | 39 / 15 | 0.0% | 0.060 | 4.52 | 6.69 |
+| 18 | mongol vs chinese | P1 | 12:47 | 24 | - | 0 (0) | 15 / 1 | 0.0% | 0.051 | 1.88 | 3.71 |
+|  |  | P2 | 14:08 | 24 | 17:53 | 1 (0) | 34 / 23 | 0.0% | 0.066 | 3.43 | 28.19 |
+| 19 | chinese vs byzantine | P1 | 14:13 | 23 | - | 0 (0) | 34 / 6 | 0.0% | 0.055 | 3.73 | 5.89 |
+|  |  | P2 | 12:38 | 24 | 17:19 | 3 (2) | 34 / 19 | 0.0% | 0.065 | 5.04 | 25.99 |
+| 20 | byzantine vs viking | P1 | 13:39 | 23 | - | 0 (0) | 3 / 0 | 0.0% | 0.049 | 2.83 | 5.98 |
+|  |  | P2 | 13:00 | 24 | 15:30 | 2 (1) | 34 / 46 | 0.0% | 0.064 | 4.74 | 26.64 |
+
+**Antes/depois (desempenho):** p99 da atualização 7,6 → ~3,5 ms com o catálogo de recursos (procura de fontes sem varrer o mapa);
+filtro de região na caça (correção da semente 16) subiu o p99 mediano para 4,47 ms e os picos > 20 ms para 28/40 IAs → trocado pelo
+bloqueio da presa: 3,87 ms e 14/40.
+**Benchmark** (`bench_ai.gd`, 20 min, semente 1, o nível contra si próprio): Fácil 0,012 / Normal 0,045 / Difícil 0,099 ms/tick;
+p99 3,52 / 3,15 / 3,47 ms; peso das 2 IAs no tick 4,0 / 12,8 / 22,3%; atualizações/s 0,33 / 1,20 / 2,77.
+**Difícil vs Fácil** (50 min, sementes 1–4 com os dois lados): antes das correções finais 2 vitórias, 1 derrota, 5 empates; depois
+3 vitórias, 4 partidas dominadas (Fácil com 0–12 aldeões), 1 derrota (semente 4 a partir da posição 1).
+**Evidência visual:** `tools/capture_world.sh <dir> 1280x720 1920x1080 2560x1440 3840x2160 -- --map-template=continental
+--map-size=96 --map-seed=1 --capture-ai` → base da IA aos 10 min (z1, z2) e ataque de lanceiros da IA ao Paço do jogador aos 21 min,
+nas 4 resoluções, sem erros na consola.
+
+**Decisões (ADR/D/T):** ADR-049 (grafo da IA e FSM), ADR-050 (IA antes do tick, orçamento de ações), ADR-051 (chave `ai` opcional na
+gravação, RNG em texto), ADR-052 (perceção por sectores, palpite por simetria), ADR-053 (VictorySystem derivado), ADR-054
+(MatchStart/SessionStart/`--ai`), ADR-055 (dificuldade sem vantagens). Dívida nova: T-29 (reconstrução do RegionMap), T-30 (equidade
+das posições), T-31 (aldeão encurralado), T-32 (ritmo do Normal), T-33 (espaço de construção), T-34 (scripts da IA > 300 linhas).
+Propriedade intelectual: nenhum nome novo de unidade, edifício ou tecnologia nesta fase (níveis "Fácil/Normal/Difícil" e estados são
+descritivos).
+
+**Limitações e riscos:**
+- Metas de ritmo do Normal falhadas (aldeões aos 12 min, 1.º ataque) ou parciais (Era II) — T-32; sem bónus por regra, a abertura e
+  os tempos de recolha precisam de afinação com o balanceamento do M4, ou as metas devem ser revistas.
+- Desequilíbrio de posições iniciais (T-30): o Difícil ainda perde a semente 4 a partir da posição 1.
+- Picos de CPU > 20 ms quando a IA paga a reconstrução do `RegionMap` (T-29).
+- Aldeão encurralado impede a vitória por eliminação (T-31); partidas dominadas podem chegar empatadas ao limite de tempo.
+- Sem muralhas/torres/comércio/segundo Paço nem diretivas de campanha (sistemas ainda inexistentes).
+
+**Próximo passo proposto:** aprovação da F1★f; depois, segundo o ROADMAP, fechar M1/M2 (T-29 incremental e T-30 com a configuração de
+partida são os candidatos de maior retorno).
+**Aprovação:** brief "Fase 7 — RTS Artificial Intelligence" do utilizador (vale como aprovação de início); fecho aguarda aprovação.
+
+---
+
 ## 2026-12-07 — F1★e Civilizações e tecnologia (brief "Fase 6 — Civilizations & Technology")
 **Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★d continuam em revisão; esta fase foi construída por cima delas.
 

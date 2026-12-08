@@ -301,6 +301,11 @@ Mapas de campanha desenhados à mão. Tamanhos configuráveis (96² a 160² cél
 Regras: a IA usa **as mesmas ordens** que o jogador, **não vê através do nevoeiro** (exceto Imperial, declarado) e é parametrizada
 por dados. Plano técnico: [systems/AI.md](systems/AI.md).
 
+**Estado (F1★f):** Fácil, Normal e Difícil implementados **sem qualquer vantagem** (a dificuldade muda reação, ações por minuto,
+planeamento, eficiência da recolha, calendário militar, counters e micro — AI.md §6). A IA passa por seis estados estratégicos
+observáveis no HUD: Desenvolvimento, Expansão (de era), Defesa, Preparação militar, Ataque e Recuperação. Imperial fica para o M4,
+se ainda fizer sentido face à regra "sem vantagens injustas" do brief da Fase 7. A partida termina por eliminação (§12, regra mínima).
+
 ---
 
 ## 12. Condições de vitória e derrota

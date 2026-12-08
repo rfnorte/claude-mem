@@ -84,6 +84,16 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 - **Resultado:** ver DEVELOPMENT_LOG 2026-12-07 — F1★e e `docs/systems/CIVILIZATIONS.md`. Pendente: unidades especiais (M4), afinação
   dos exclusivos face ao Cavaleiro (GAME_BALANCE §9), IA a investigar.
 
+### F1★f — Inteligência artificial RTS (brief "Fase 7 — RTS Artificial Intelligence") · L · **Em revisão (2026-12-08)**
+- **Mapeamento:** antecipa do **M2** a F8 (IA básica) e parte da F9 (vitória por eliminação, jogar contra a IA a partir do menu), e do **M4**
+  as três dificuldades (Fácil, Normal, Difícil; sem "Imperial").
+- **Âmbito:** IA capaz de jogar uma partida completa só por `Command`s e com perceção filtrada pela visão — recolha, gestão de aldeões,
+  construção, expansão de era, investigação, recrutamento, defesa, exploração, deteção de ameaças, ataques a estruturas, adaptação;
+  seis estados estratégicos (Desenvolvimento, Expansão, Defesa, Preparação militar, Ataque, Recuperação); dificuldade em dados sem
+  vantagens; vitória/derrota por eliminação; posições iniciais a dois; soak test, cenários e benchmark de CPU.
+- **Resultado:** ver DEVELOPMENT_LOG 2026-12-08 — F1★f e `docs/systems/AI.md`. Pendente: metas de ritmo do Normal (T-32), equidade das
+  posições iniciais (T-30), aldeão encurralado (T-31), diretivas de campanha.
+
 ### F0.2 — Spikes técnicos · M · *(S1, S2-estático e S5 já cumpridos na F1★)*
 - **Objetivo:** validar os maiores riscos antes de construir sistemas. Código de spike vive em `scenes/debug/spikes/` + `tests/spikes/` e só é promovido a produção se cumprir as regras de código.
 - **Spikes:** S1 Projeção/picking · S2 Ordenação de edifícios · S3 Cor de equipa/batching · S4 Desempenho 500 agentes (headless + render) · S5 Resoluções/pixel-perfect.
@@ -105,8 +115,8 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 | F5 | Construção | M | F4 | **Antecipada como F1★c (em revisão)**, exceto o Quartel (entregue na F1★d). Ghost, validação, fundação, construção multi-aldeão, Casa/Serração/Mina/Fazenda/Quartel, população |
 | F6 | Produção | M | F5 | **Antecipada como F1★d (em revisão).** Treino no TC/Quartel, fila (5), rally point, bloqueio por população, painel de comandos/fila |
 | F7 | Combate | M | F6 | **Antecipada como F1★d (em revisão)**, com unidades à distância e de cerco. Ataque corpo-a-corpo, aquisição de alvos, dano, morte, ataque a edifícios, barras de vida |
-| F8 | IA básica | L | F7 | AIPlayer com Economy/Build/Military/Defense simplificados e build order de abertura |
-| F9 | Fluxo de partida e vitória | S | F8 | Menu mínimo → partida → vitória/derrota (Conquista, Rendição) → ecrã final com estatísticas → reiniciar |
+| F8 | IA básica | L | F7 | **Antecipada como F1★f (em revisão)**, com 3 dificuldades e 6 estados estratégicos. AIPlayer com Economy/Build/Military/Defense e build order de abertura |
+| F9 | Fluxo de partida e vitória | S | F8 | *Parcial na F1★f:* escolha da IA no menu e vitória/derrota por eliminação. Menu mínimo → partida → vitória/derrota (Conquista, Rendição) → ecrã final com estatísticas → reiniciar |
 | F10 | Estabilização do MVP | M | F9 | Benchmarks, correção de bugs, playtest, checklist de aceitação completa |
 
 ### 4.1 Critérios de aceitação do MVP (objetivos e verificáveis)

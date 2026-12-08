@@ -15,6 +15,9 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 > **F1★e (civilizações e tecnologia) em revisão**: Bizantinos, Vikings, Mongóis e Chineses em dados (bónus, edifício e unidade exclusivos,
 > tecnologias exclusivas, lacunas, arquitetura própria); eras Fundação → Expansão → Império → Hegemonia; investigação com custos, tempos e
 > pré-requisitos; melhorias de linha; árvore tecnológica; regressão de balanceamento por fotografia dourada.
+> **F1★f (inteligência artificial) em revisão**: adversário IA Fácil/Normal/Difícil que joga uma partida completa só com comandos e
+> com nevoeiro (economia, construção, eras, investigação, exército, defesa, exploração, ataques), seis estados estratégicos visíveis no HUD,
+> dificuldade sem vantagens; vitória/derrota por eliminação; soak test de 20 partidas e benchmark de CPU.
 
 ## Começar
 1. Instalar **Godot 4.7.2-stable** (e os *export templates* 4.7.2 para gerar builds).
@@ -26,6 +29,8 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
    R recua; selecione um Quartel concluído para treinar unidades e use o clique direito para o ponto de reunião.
    Civilizações: escolha a sua e a do adversário no menu (ou `-- --civ=mongol --enemy-civ=chinese`); "Árvore tecnológica" (canto superior
    direito) mostra bónus, exclusivos, lacunas e tecnologias; selecione o Paço da Vila ou outro edifício para investigar (o tooltip explica o que falta).
+   IA: escolha a dificuldade no menu ("Adversário (IA)": Nenhum, Fácil, Normal, Difícil; ou `-- --ai=hard`); o adversário (jogador 2) começa
+   no lado oposto do mapa e o estado dele aparece nas estatísticas. A partida acaba quando um dos lados perde todas as unidades e edifícios.
 3. Testes e verificação da consola (Linux/macOS/Git Bash):
    ```bash
    tests/tools/check_console.sh                 # import + lint + 394 testes + smoke
