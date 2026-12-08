@@ -5,7 +5,8 @@ extends Control
 ## clock and the menu button. Bottom: minimap with the idle-villager button
 ## (left), the selection panel (centre), the command grid with its production
 ## queue (right). Notifications slide in above the minimap; refusals appear as a
-## short message under the top bar. The world debug tools (map generation,
+## short message under the top bar that shakes; a new age is announced by a
+## banner. The world debug tools (map generation,
 ## overlays, cell inspection, test armies and the forced victory/defeat) are
 ## hidden until F10 (action toggle_debug_tools).
 
@@ -26,6 +27,7 @@ var command_panel: CommandPanel = CommandPanel.new()
 var tech_tree_panel: TechTreePanel = TechTreePanel.new()
 var minimap: Minimap = Minimap.new()
 var notifications: NotificationFeed = NotificationFeed.new()
+var banner: HudBanner = HudBanner.new()
 var idle_button: SlotButton = SlotButton.new()
 var menu_button: Button = Button.new()
 var world_debug_panel: WorldDebugPanel = WORLD_DEBUG_SCENE.instantiate()
@@ -64,11 +66,13 @@ func is_debug_visible() -> bool:
 	return _debug_layer.visible
 
 
-## Shows `text` under the top bar for MESSAGE_SECONDS, then fades it out (refusals).
+## Shows `text` under the top bar for MESSAGE_SECONDS with a shake, then fades
+## it out (refusals).
 func show_message(text: String) -> void:
 	_last_message = text
 	_message_label.text = text
 	_message_label.modulate.a = 1.0
+	UIAnim.shake(_message_label)
 	if _message_tween != null:
 		_message_tween.kill()
 	_message_tween = create_tween()
@@ -81,6 +85,10 @@ func show_message(text: String) -> void:
 func notify(text: String, icon_id: StringName = &"", colour: Color = UISkin.INK_LIGHT) -> void:
 	_last_message = text
 	notifications.post(text, icon_id, colour)
+
+
+func get_message_label() -> Label:
+	return _message_label
 
 
 ## The latest message or notification still shown ("" when none).
@@ -170,6 +178,7 @@ func _build_bottom() -> void:
 	bottom.add_child(_spacer())
 	command_panel.size_flags_vertical = Control.SIZE_SHRINK_END
 	command_panel.hide()
+	command_panel.order_denied.connect(show_message)
 	bottom.add_child(command_panel)
 
 
@@ -180,15 +189,22 @@ func _build_overlays() -> void:
 	notifications.offset_bottom = -MINIMAP_SIZE.y - SlotButton.SIZE.y - 3 * MARGIN - 12
 	notifications.offset_top = notifications.offset_bottom
 	add_child(notifications)
-	_message_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_message_label.offset_top = 34
-	_message_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	# Full width with centred text: its rest position never depends on the text, so a shake always ends there.
+	_message_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_message_label.offset_top = 52
 	_message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_message_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_message_label.add_theme_color_override(&"font_color", UISkin.INK_RED)
+	_message_label.add_theme_color_override(&"font_shadow_color", UISkin.SHADOW)
+	_message_label.add_theme_constant_override(&"shadow_offset_x", 1)
+	_message_label.add_theme_constant_override(&"shadow_offset_y", 1)
 	_message_label.modulate.a = 0.0
 	add_child(_message_label)
+	banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	banner.offset_top = 72
+	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(banner)
 	tech_tree_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	tech_tree_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	tech_tree_panel.grow_vertical = Control.GROW_DIRECTION_BOTH

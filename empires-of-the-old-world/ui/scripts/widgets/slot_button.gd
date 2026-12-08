@@ -5,10 +5,16 @@ extends Button
 ## progress bar along the bottom and a count. Its tooltip is a parchment card
 ## (name, cost with icons, description, why it is disabled, hotkey); the same
 ## lines, as plain text, are in tooltip_text (tests, screen readers).
+## F8 feedback: a press flashes the slot; clicking a disabled slot that has a
+## reason shakes it and emits `denied` with the reason (shown by the HUD).
+
+signal denied(why: String)
 
 const SIZE: Vector2 = Vector2(36, 36)
 const PROGRESS_HEIGHT: float = 3.0
 const HOTKEY_COLOUR: Color = UISkin.INK_LIGHT
+const FLASH_SECONDS: float = 0.18
+const FLASH_ALPHA: float = 0.4
 
 ## Name shown in the tooltip (translated text).
 var title: String = ""
@@ -38,6 +44,11 @@ var count: int = 0:
 var _picture: PixelPicture = PixelPicture.new()
 ## Drawn above the picture: hotkey, count and progress.
 var _overlay: Control = Control.new()
+## Brightness of the press flash (0..FLASH_ALPHA, tweened down).
+var _flash: float = 0.0:
+	set(amount):
+		_flash = amount
+		_overlay.queue_redraw()
 
 
 func _init() -> void:
@@ -86,6 +97,30 @@ func hotkey_text() -> String:
 	return OS.get_keycode_string(hotkey) if hotkey != KEY_NONE else ""
 
 
+## Shakes the slot and reports why it cannot be used (only when it says why).
+func deny() -> void:
+	if reason.is_empty():
+		return
+	UIAnim.shake(self, 2.0)
+	denied.emit(reason)
+
+
+func get_flash() -> float:
+	return _flash
+
+
+func _pressed() -> void:
+	_flash = FLASH_ALPHA
+	create_tween().tween_property(self, "_flash", 0.0, FLASH_SECONDS)
+
+
+func _gui_input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if disabled and click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		deny()
+		accept_event()
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DISABLED or what == NOTIFICATION_ENABLED:
 		_picture.modulate = Color(1, 1, 1, 0.45) if disabled else Color.WHITE
@@ -110,6 +145,8 @@ func _draw_overlay() -> void:
 		var corner: Vector2 = Vector2(size.x - width - 3, size.y - 3 - font.get_descent(font_size))
 		canvas.draw_string(font, corner + Vector2.ONE, amount, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UISkin.SHADOW)
 		canvas.draw_string(font, corner, amount, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UISkin.INK_LIGHT)
+	if _flash > 0.0:
+		canvas.draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(1, 1, 1, _flash))
 	if progress >= 0.0:
 		var bar: Rect2 = Rect2(3, size.y - PROGRESS_HEIGHT - 3, size.x - 6, PROGRESS_HEIGHT)
 		canvas.draw_rect(bar, UISkin.SHADOW)

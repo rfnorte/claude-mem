@@ -4,7 +4,7 @@ extends Node2D
 ## flat ground objects (fields), ground decals (shadows, selection rings),
 ## y-sorted entity layer (obstacles, buildings by construction stage, terrain
 ## decoration, units), combat overlay (hit points, missiles, target lines; F5),
-## placement preview, debug overlay, cell highlight and the camera.
+## floating feedback texts (F8), placement preview, debug overlay, cell highlight and the camera.
 ## Reacts to WorldMap / World signals and to the simulation events the session
 ## forwards (handle_event); never changes the simulation. Buildings and units
 ## carry their owner's team colour (TeamColours).
@@ -23,6 +23,7 @@ var _decor_nodes: Dictionary[Vector2i, Node2D] = {}
 @onready var _entities: Node2D = %Entities
 @onready var _units: UnitLayer = %UnitLayer
 @onready var _combat: CombatOverlay = %CombatOverlay
+@onready var _texts: FloatingTexts = %FloatingTexts
 @onready var _debug_overlay: WorldDebugOverlay = %DebugOverlay
 @onready var _highlight: CellHighlight = %CellHighlight
 @onready var _camera: WorldCamera = %WorldCamera
@@ -106,6 +107,11 @@ func set_combat_selection(unit_ids: PackedInt32Array, building_id: int) -> void:
 
 func get_combat_overlay() -> CombatOverlay:
 	return _combat
+
+
+## Rising texts over the world (resources delivered, units trained; F8).
+func get_floating_texts() -> FloatingTexts:
+	return _texts
 
 
 func get_unit_layer() -> UnitLayer:
@@ -251,6 +257,8 @@ func _unbind_world() -> void:
 		_world.projectiles.projectile_removed.disconnect(_on_projectile_removed)
 	if _combat != null:
 		_combat.unbind()
+	if _texts != null:
+		_texts.clear()
 	_world = null
 
 

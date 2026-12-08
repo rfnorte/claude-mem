@@ -4,7 +4,9 @@ extends HBoxContainer
 ## for food, wood, stone and gold, then population used/cap (red when capped),
 ## and (F6) the civilization's emblem with its age and the button that opens the
 ## technology tree. Each chip's tooltip names the resource. Read-only view of a
-## PlayerState; refreshed by the session a few times per second.
+## PlayerState; refreshed by the session a few times per second. F8: an amount
+## that went up flashes green, one that went down flashes red; the population
+## chip shakes when it becomes full.
 
 signal tech_tree_requested
 
@@ -19,6 +21,10 @@ var _emblem: PixelPicture = PixelPicture.new()
 var _age_label: Label = Label.new()
 var _age_row: HBoxContainer = HBoxContainer.new()
 var _tree_button: Button = Button.new()
+## Amounts last shown (to flash the changes) and the direction of each one's last flash.
+var _shown: Dictionary[StringName, int] = {}
+var _flashes: Dictionary[StringName, int] = {}
+var _was_capped: bool = false
 
 
 func _ready() -> void:
@@ -52,6 +58,9 @@ func get_tree_button() -> Button:
 func set_player(player: PlayerState, world: World = null) -> void:
 	_player = player
 	_world = world
+	_shown.clear()
+	_flashes.clear()
+	_was_capped = false
 	refresh()
 
 
@@ -59,12 +68,17 @@ func refresh() -> void:
 	if _population_label == null:
 		return
 	for resource_type: StringName in TYPES:
-		_labels[resource_type].text = str(_player.stock.amount(resource_type) if _player != null else 0)
+		var amount: int = _player.stock.amount(resource_type) if _player != null else 0
+		_labels[resource_type].text = str(amount)
+		_flash_change(resource_type, amount)
 	var used: int = _player.population_used if _player != null else 0
 	var cap: int = _player.population_cap if _player != null else 0
 	_population_label.text = "%d/%d" % [used, cap]
-	_population_label.add_theme_color_override(&"font_color",
-		UISkin.INK_RED if _player != null and used >= cap else UISkin.INK_LIGHT)
+	var capped: bool = _player != null and used >= cap
+	_population_label.add_theme_color_override(&"font_color", UISkin.INK_RED if capped else UISkin.INK_LIGHT)
+	if capped and not _was_capped and _player != null and used > 0:
+		UIAnim.shake(_population_label.get_parent() as Control, 3.0)
+	_was_capped = capped
 	var known: bool = _player != null and _world != null
 	_age_label.text = tr("HUD_AGE") % TechTexts.age_name(_player.age) if known else ""
 	_age_row.tooltip_text = TechTexts.civ_name(_world, _player.civ) if known else ""
@@ -81,6 +95,20 @@ func get_age_text() -> String:
 ## Amount shown for a resource ("120"), or the population ("3/5").
 func get_text(resource_type: StringName) -> String:
 	return _labels[resource_type].text if _labels.has(resource_type) else _population_label.text
+
+
+## +1 if `resource_type` last flashed up, -1 down, 0 never.
+func get_flash(resource_type: StringName) -> int:
+	return _flashes.get(resource_type, 0)
+
+
+func _flash_change(resource_type: StringName, amount: int) -> void:
+	var before: int = _shown.get(resource_type, amount)
+	_shown[resource_type] = amount
+	if amount == before:
+		return
+	_flashes[resource_type] = 1 if amount > before else -1
+	UIAnim.flash_label(_labels[resource_type], UISkin.INK_GREEN if amount > before else UISkin.INK_RED, UISkin.INK_LIGHT)
 
 
 func _emblem_id() -> StringName:

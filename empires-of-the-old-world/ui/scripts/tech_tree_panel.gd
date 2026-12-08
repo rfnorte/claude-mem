@@ -62,6 +62,7 @@ func toggle() -> void:
 	visible = not visible and _world != null
 	if visible:
 		rebuild()
+		UIAnim.fade_in(self)
 
 
 func rebuild() -> void:

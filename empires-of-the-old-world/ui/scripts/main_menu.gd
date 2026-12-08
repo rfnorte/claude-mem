@@ -96,12 +96,14 @@ func _build_setup() -> void:
 func show_home() -> void:
 	_home.visible = true
 	_setup_page.visible = false
+	UIAnim.fade_in(_home)
 	focus_default_button()
 
 
 func show_setup() -> void:
 	_home.visible = false
 	_setup_page.visible = true
+	UIAnim.fade_in(_setup_page)
 	setup.focus_default()
 
 

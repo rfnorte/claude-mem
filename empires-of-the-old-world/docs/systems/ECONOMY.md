@@ -125,7 +125,8 @@ Preços **por jogador** (sem mercado partilhado na v1.0 — sem multiplayer, sim
 
 ## 12. Eventos e estatísticas
 - Eventos (fila do `World`, flush no fim do tick): `building_placed`, `building_completed`, `building_cancelled`, `resource_depleted`,
-  `animal_harvested`, `worker_idle`, `command_rejected` (com razão).
+  `animal_harvested`, `worker_idle`, `command_rejected` (com razão), `resources_deposited` (F8: unidade, jogador, recurso, quantidade —
+  alimenta o texto flutuante "+N" do HUD; não altera estado).
 - `World.stats` (contadores): `gathered_<tipo>`, `deposited_<tipo>`, `buildings_placed/completed/cancelled`, `units_evicted`,
   `deposits_refused`, `no_dropoff_ticks`.
 - Plano: `EconomyStats` por jogador e por minuto (recolhido, gasto, tempo inativo, bloqueio por população) para ecrã final, IA e CSV.

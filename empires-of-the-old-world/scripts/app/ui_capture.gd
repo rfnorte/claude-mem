@@ -2,7 +2,8 @@ class_name UICapture
 extends Node
 ## F8 visual QA of the interface (`<game> -- --capture=<dir> --capture-ui`):
 ## shoots the main menu, the battle set-up, the match HUD (villagers and their
-## orders, the build page, the village hall training, one unit, the technology
+## orders, the build page, the village hall training, one unit, feedback
+## mid-animation, the technology
 ## tree, the debug tools), the pause menu, the options and the end screen with statistics (after some minutes of play
 ## against the AI), then quits. Run at several resolutions by
 ## tools/capture_world.sh to check layout and legibility (ADR-056).
@@ -75,6 +76,8 @@ func _hud_shots(session: GameSession, tag: String) -> void:
 		await _shot("ui_%s_06_town_centre" % tag)
 	model.set_ids(PackedInt32Array([session.idle_villagers()[0]]) if not session.idle_villagers().is_empty() else PackedInt32Array())
 	await _shot("ui_%s_07_one_villager" % tag)
+	_feedback(session)
+	await _shot("ui_%s_07b_feedback" % tag)
 	hud.tech_tree_panel.toggle()
 	await _shot("ui_%s_08_tech_tree" % tag)
 	hud.tech_tree_panel.toggle()
@@ -82,6 +85,21 @@ func _hud_shots(session: GameSession, tag: String) -> void:
 	await _shot("ui_%s_08b_debug_tools" % tag)
 	hud.set_debug_visible(false)
 	model.clear()
+
+
+## Feedback caught mid-animation: deliveries rising over the villagers, the
+## new-age banner and a refused order.
+func _feedback(session: GameSession) -> void:
+	var world: World = session.simulation.world
+	var feedback: WorldFeedback = WorldFeedback.new(GameSession.PLAYER)
+	var resources: Array[String] = ["food", "wood", "gold"]
+	var index: int = 0
+	for unit_id: int in session.idle_villagers():
+		feedback.present(session.get_world_view().get_floating_texts(), world, {"type": &"resources_deposited",
+			"unit": unit_id, "player": GameSession.PLAYER, "resource": resources[index % resources.size()], "amount": 10})
+		index += 1
+	session.get_hud().banner.announce(tr("BANNER_NEW_AGE"), TechTexts.age_name(2), UIAtlas.icon(&"age"))
+	session.get_hud().show_message(tr("REJECT_not_enough_resources"))
 
 
 func _shot(file_name: String) -> void:
@@ -92,6 +110,8 @@ func _shot(file_name: String) -> void:
 		Log.error(&"capture", "could not save %s" % path)
 
 
+## A few frames, then long enough for the opening fades (UIAnim) to finish.
 func _settle() -> void:
 	for _i: int in 6:
 		await get_tree().process_frame
+	await get_tree().create_timer(UIAnim.FADE_SECONDS + 0.1, true).timeout

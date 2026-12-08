@@ -36,6 +36,7 @@ var setup: MatchSetup = null
 var _unit_defs: DefCatalog = World.load_unit_defs()
 var _stats_timer: float = 0.0
 var _hud_events: HudEvents = HudEvents.new(PLAYER)
+var _world_feedback: WorldFeedback = WorldFeedback.new(PLAYER)
 
 @onready var _hud: MatchHud = %MatchHud
 @onready var _world_view: WorldView = %WorldView
@@ -223,6 +224,7 @@ func flush_events() -> void:
 		var type: StringName = event["type"]
 		_world_view.handle_event(event)
 		_hud_events.present(_hud, simulation.world, event)
+		_world_feedback.present(_world_view.get_floating_texts(), simulation.world, event)
 		if MAP_EVENTS.has(type):
 			_hud.minimap.mark_dirty()
 		if type == &"match_ended" and not simulation.ais.is_empty():  # conquest decides only a match against the AI

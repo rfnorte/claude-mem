@@ -101,9 +101,12 @@ func set_world(world: World) -> void:
 
 
 func show_selection(unit_ids: PackedInt32Array, building_id: int = 0) -> void:
+	var changed: bool = unit_ids != _ids or building_id != _building_id
 	_ids = unit_ids
 	_building_id = building_id
 	refresh()
+	if changed and visible and _portrait_frame.is_visible_in_tree():
+		UIAnim.pop(_portrait_frame, 0.15)
 
 
 func refresh() -> void:

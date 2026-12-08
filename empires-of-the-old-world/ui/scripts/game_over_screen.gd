@@ -99,6 +99,7 @@ func show_outcome(outcome: MatchOutcome.Value) -> void:
 	_title_label.add_theme_color_override(&"font_color", WIN_COLOUR if MatchOutcome.is_win(outcome) else LOSS_COLOUR)
 	_report.visible = false
 	_subtitle.text = ""
+	UIAnim.pop(_title_label, 0.3)
 
 
 ## The statistics of `world` from `player`'s side (its opponents follow in id order).

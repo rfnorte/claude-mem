@@ -2,7 +2,7 @@ class_name HudEvents
 extends RefCounted
 ## Turns the simulation events of the local player into HUD feedback (F8):
 ## refused orders as a short message, research, ages, plunder and buildings as
-## notifications with an icon, minimap pings where it happened, and an "under
+## notifications with an icon (a new age also with a banner), minimap pings where it happened, and an "under
 ## attack" alert (at most one every ALERT_SECONDS) when the player's units or
 ## buildings take damage from someone else.
 
@@ -41,6 +41,8 @@ func present(hud: MatchHud, world: World, event: Dictionary) -> void:
 		if type == &"tech_researched":
 			icon = TechTexts.tech_icon(world.tech_def_for(player, StringName(str(event.get("tech", "")))))
 		hud.notify(text, icon, UISkin.INK_GOLD)
+		if type == &"age_reached":
+			hud.banner.announce(TranslationServer.translate("BANNER_NEW_AGE"), subject(world, event), UIAtlas.icon(&"age"))
 	elif MESSAGE_EVENTS.has(type):
 		var reason: String = str(event.get("reason", ""))
 		var key: String = "EVENT_" + String(type).to_upper() + ("_" + reason.to_upper() if not reason.is_empty() else "")

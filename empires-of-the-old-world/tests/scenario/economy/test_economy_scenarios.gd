@@ -131,6 +131,12 @@ func test_deposit_order_delivers_the_load_and_idles() -> void:
 	assert_eq(work.carry_amount, 0)
 	assert_false(work.is_active())
 	assert_eq(EconomyFixture.events_of(events, &"worker_idle").size(), 1)
+	var deposits: Array[Dictionary] = EconomyFixture.events_of(events, &"resources_deposited")
+	assert_eq(deposits.size(), 1, "the delivery is announced (floating +N)")
+	var deposit: Dictionary = deposits[0]
+	assert_eq(deposit["amount"] as int, 7)
+	assert_eq(deposit["resource"] as String, "stone")
+	assert_eq(deposit["player"] as int, PLAYER)
 
 
 func test_deposit_is_refused_where_the_load_is_not_accepted() -> void:

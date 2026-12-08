@@ -138,9 +138,9 @@ func _on_game_state_changed(_previous: GameStateMachine.State, current: GameStat
 
 
 func _show_screen_for(state: GameStateMachine.State) -> void:
-	_main_menu.visible = state == GameStateMachine.State.MAIN_MENU
-	_pause_menu.visible = state == GameStateMachine.State.PAUSED
-	_game_over_screen.visible = state == GameStateMachine.State.GAME_OVER
+	_set_screen_visible(_main_menu, state == GameStateMachine.State.MAIN_MENU)
+	_set_screen_visible(_pause_menu, state == GameStateMachine.State.PAUSED)
+	_set_screen_visible(_game_over_screen, state == GameStateMachine.State.GAME_OVER)
 	if state == GameStateMachine.State.MAIN_MENU:
 		_main_menu.set_continue_available(GameManager.can_continue())
 		_main_menu.show_home()
@@ -150,6 +150,13 @@ func _show_screen_for(state: GameStateMachine.State) -> void:
 		if session != null and session.simulation != null:
 			_game_over_screen.show_report(session.simulation.world, GameSession.PLAYER)
 	_focus_current_screen()
+
+
+## Shows or hides a screen; one that appears fades in (F8).
+func _set_screen_visible(screen: Control, shown: bool) -> void:
+	if shown and not screen.visible:
+		UIAnim.fade_in(screen)
+	screen.visible = shown
 
 
 func _focus_current_screen() -> void:

@@ -21,6 +21,8 @@ signal cancel_train_requested(building_id: int, slot: int)
 signal research_requested(building_id: int, tech_id: StringName)
 signal move_requested
 signal attack_requested
+## A disabled order was clicked or its hotkey pressed (F8): `why` it cannot be used.
+signal order_denied(why: String)
 
 const COLUMNS: int = 5
 const HOTKEYS: Array[Key] = [KEY_Q, KEY_W, KEY_E, KEY_R, KEY_T, KEY_A, KEY_S, KEY_D, KEY_F, KEY_G,
@@ -63,6 +65,7 @@ func _ready() -> void:
 	for index: int in HOTKEYS.size():
 		var slot: SlotButton = SlotButton.new()
 		slot.pressed.connect(_on_slot_pressed.bind(index))
+		slot.denied.connect(order_denied.emit)
 		grid.add_child(slot)
 		_slots.append(slot)
 	_rebuild()
@@ -73,9 +76,13 @@ func _shortcut_input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or key == null or not key.pressed or key.echo or key.ctrl_pressed or key.alt_pressed:
 		return
 	var index: int = HOTKEYS.find(key.physical_keycode if key.physical_keycode != KEY_NONE else key.keycode)
-	if index >= 0 and _slots[index].has_meta(&"action") and not _slots[index].disabled:
+	if index < 0 or not _slots[index].has_meta(&"action"):
+		return
+	if _slots[index].disabled:
+		_slots[index].deny()
+	else:
 		_on_slot_pressed(index)
-		get_viewport().set_input_as_handled()
+	get_viewport().set_input_as_handled()
 
 
 func set_world(world: World, player: int) -> void:
@@ -98,9 +105,9 @@ func refresh() -> void:
 	var player: PlayerState = _world.get_player(_player)
 	for building_id: StringName in _build_buttons:
 		var def: BuildingDef = _world.building_def_for(_player, building_id)
-		var reason: String = TechTexts.building_reason(_world, _player, building_id)
+		var reason: String = _why_not(player, def.cost, TechTexts.building_reason(_world, _player, building_id), "")
 		var slot: SlotButton = _build_buttons[building_id]
-		slot.disabled = player == null or not reason.is_empty() or not player.stock.can_afford(def.cost)
+		slot.disabled = player == null or not reason.is_empty()
 		slot.describe(tr(def.name_key), def.cost, "", reason)
 	var building: Building = _world.get_building(_building_id)
 	if building != null and building.complete and (_queue_signature.is_empty() or _queue_signature != _signature(building)):
@@ -225,20 +232,32 @@ func _refresh_production(building: Building, player: PlayerState) -> void:
 	var full_reason: String = tr("REJECT_queue_full") if full else ""
 	for unit_id: StringName in _train_buttons:
 		var def: UnitDef = _world.unit_def_for(_player, unit_id)
-		var reason: String = TechTexts.unit_reason(_world, _player, def.line_id())
+		var reason: String = _why_not(player, def.cost, TechTexts.unit_reason(_world, _player, def.line_id()), full_reason)
 		var slot: SlotButton = _train_buttons[unit_id]
-		slot.disabled = full or not reason.is_empty() or player == null or not player.stock.can_afford(def.cost)
-		slot.describe(tr(def.name_key), def.cost, _time_text(def.train_time, building), reason if not reason.is_empty() else full_reason)
+		slot.disabled = player == null or not reason.is_empty()
+		slot.describe(tr(def.name_key), def.cost, _time_text(def.train_time, building), reason)
 		slot.count = building.queue.count(unit_id) if building.queue.count(unit_id) > 1 else 0
 	for tech_id: StringName in _research_buttons:
 		var tech: TechDef = _world.tech_def_for(_player, tech_id)
-		var reason: String = TechTexts.tech_reason(_world, _player, tech_id)
+		var reason: String = _why_not(player, tech.cost, TechTexts.tech_reason(_world, _player, tech_id), full_reason)
 		var slot: SlotButton = _research_buttons[tech_id]
-		slot.disabled = full or not reason.is_empty() or player == null or not player.stock.can_afford(tech.cost)
+		slot.disabled = player == null or not reason.is_empty()
 		var details: String = "%s\n%s" % [tr(tech.description_key), _time_text(tech.research_time, building)]
-		slot.describe(tr(tech.name_key), tech.cost, details, reason if not reason.is_empty() else full_reason)
+		slot.describe(tr(tech.name_key), tech.cost, details, reason)
 	for slot_index: int in _queue_buttons.size():
 		_show_queued(_queue_buttons[slot_index] as SlotButton, building, slot_index)
+
+
+## Why an item cannot be ordered now: its own reason, else a full queue, else
+## the price ("" when it can).
+func _why_not(player: PlayerState, price: Dictionary[StringName, int], reason: String, full_reason: String) -> String:
+	if not reason.is_empty():
+		return reason
+	if not full_reason.is_empty():
+		return full_reason
+	if player != null and not player.stock.can_afford(price):
+		return tr("REJECT_not_enough_resources")
+	return ""
 
 
 func _show_queued(slot: SlotButton, building: Building, slot_index: int) -> void:
