@@ -20,6 +20,10 @@ var combat_orders: CombatOrderHandler
 var production_orders: ProductionOrderHandler = ProductionOrderHandler.new()
 var research_orders: ResearchOrderHandler = ResearchOrderHandler.new()
 var combat_system: CombatSystem
+var victory: VictorySystem = VictorySystem.new()
+## Computer opponents (F7): each acts before the world ticks, only through
+## Commands submitted to this simulation's queue.
+var ais: Array[AIPlayer] = []
 var paused: bool = false
 
 ## Wall-clock cost of the last ticks in microseconds (diagnostics only).
@@ -52,6 +56,7 @@ func _init(match_world: World) -> void:
 		combat_system,
 		UnitBehaviourSystem.new(),
 		PopulationSystem.new(),
+		victory,
 	]
 	PopulationSystem.recount(world)
 	# Region labels are computed now rather than inside the first move order's tick.
@@ -68,10 +73,32 @@ func add_player(player_id: int) -> PlayerState:
 	return player
 
 
-## Simulation state of the match: the world plus the queues that are part of
-## the deterministic state (pending commands and path requests, in order).
+## Adds a computer opponent for `player_id` (data/ai_profiles/<difficulty>.tres);
+## null when the difficulty is unknown or the player does not exist.
+func add_ai(player_id: int, difficulty: StringName, rng_seed: int = 1) -> AIPlayer:
+	if world.get_player(player_id) == null or AIPlayer.load_profile(difficulty) == null:
+		return null
+	var ai: AIPlayer = AIPlayer.new(world, player_id, difficulty, submit, rng_seed)
+	ais.append(ai)
+	return ai
+
+
+func get_ai(player_id: int) -> AIPlayer:
+	for ai: AIPlayer in ais:
+		if ai.player_id == player_id:
+			return ai
+	return null
+
+
+## Simulation state of the match: the world, the queues that are part of the
+## deterministic state (pending commands and path requests, in order) and the
+## AIs (F7; absent in older data = no AI).
 func to_dict() -> Dictionary:
-	return {"world": world.to_dict(), "path_queue": navigator.requests.ids(), "commands": commands.to_list()}
+	var ai_list: Array = []
+	for ai: AIPlayer in ais:
+		ai_list.append(ai.to_dict())
+	return {"world": world.to_dict(), "path_queue": navigator.requests.ids(), "commands": commands.to_list(),
+		"ai": ai_list}
 
 
 ## Null when the data is invalid.
@@ -94,6 +121,12 @@ static func from_dict(data: Dictionary, terrains: DefCatalog, obstacles: DefCata
 		if command == null:
 			return null
 		sim.submit(command)
+	for entry: Variant in data.get("ai", []):
+		var ai_data: Dictionary = entry
+		var ai: AIPlayer = AIPlayer.from_dict(ai_data, restored, sim.submit)
+		if ai == null:
+			return null
+		sim.ais.append(ai)
 	return sim
 
 
@@ -113,6 +146,8 @@ func advance(delta: float) -> int:
 func step(ticks: int = 1) -> void:
 	for _i: int in ticks:
 		var started: int = Time.get_ticks_usec()
+		for ai: AIPlayer in ais:
+			ai.update()
 		world.tick()
 		_tick_usec.append(Time.get_ticks_usec() - started)
 		if _tick_usec.size() > TICK_SAMPLES:

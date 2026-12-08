@@ -1,0 +1,93 @@
+[gd_resource type="Resource" script_class="BuildOrderDef" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/build_order_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/defs/build_order_step.gd" id="2_step"]
+
+[sub_resource type="Resource" id="step_0"]
+script = ExtResource("2_step")
+kind = 1
+item = &"building.house"
+count = 1
+at_villagers = 4
+
+[sub_resource type="Resource" id="step_1"]
+script = ExtResource("2_step")
+kind = 1
+item = &"building.lumber_camp"
+count = 1
+at_villagers = 5
+
+[sub_resource type="Resource" id="step_2"]
+script = ExtResource("2_step")
+kind = 1
+item = &"building.house"
+count = 2
+at_villagers = 7
+
+[sub_resource type="Resource" id="step_3"]
+script = ExtResource("2_step")
+kind = 1
+item = &"building.mill"
+count = 1
+at_villagers = 8
+
+[sub_resource type="Resource" id="step_4"]
+script = ExtResource("2_step")
+kind = 1
+item = &"building.farm"
+count = 3
+at_villagers = 9
+
+[sub_resource type="Resource" id="step_5"]
+script = ExtResource("2_step")
+kind = 2
+item = &"tech.iron_axes"
+count = 1
+at_villagers = 11
+
+[sub_resource type="Resource" id="step_6"]
+script = ExtResource("2_step")
+kind = 1
+item = &"building.lumber_camp"
+count = 2
+at_villagers = 12
+
+[sub_resource type="Resource" id="step_7"]
+script = ExtResource("2_step")
+kind = 1
+item = &"building.mining_camp"
+count = 1
+at_villagers = 13
+
+[sub_resource type="Resource" id="step_8"]
+script = ExtResource("2_step")
+kind = 1
+item = &"building.farm"
+count = 7
+at_villagers = 15
+
+[sub_resource type="Resource" id="step_9"]
+script = ExtResource("2_step")
+kind = 1
+item = &"building.barracks"
+count = 1
+at_villagers = 16
+
+[sub_resource type="Resource" id="step_10"]
+script = ExtResource("2_step")
+kind = 1
+item = &"building.farm"
+count = 9
+at_villagers = 18
+
+[sub_resource type="Resource" id="step_11"]
+script = ExtResource("2_step")
+kind = 2
+item = &"age.expansion"
+count = 1
+at_villagers = 21
+
+[resource]
+script = ExtResource("1_def")
+id = &"build_order.hard"
+steps = Array[ExtResource("2_step")]([SubResource("step_0"), SubResource("step_1"), SubResource("step_2"), SubResource("step_3"), SubResource("step_4"), SubResource("step_5"), SubResource("step_6"), SubResource("step_7"), SubResource("step_8"), SubResource("step_9"), SubResource("step_10"), SubResource("step_11")])

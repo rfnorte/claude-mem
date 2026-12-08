@@ -17,3 +17,6 @@ extends Resource
 ## Distance in cells an automatic engagement may drag a unit from where it
 ## started before it gives up and walks back (COMBAT.md §4, "recuo").
 @export var combat_leash: float = 8.0
+## Sight (cells) of a finished building: what its owner sees around it (F7,
+## AI perception; the player's fog of war will use the same value).
+@export var building_sight: float = 7.0

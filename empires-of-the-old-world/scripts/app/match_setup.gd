@@ -22,6 +22,18 @@ const FAR: int = 13
 const ANIMALS: int = 3
 const MIN_TREES: int = 8
 const GROVE_SIZE: int = 10
+## Start positions of a two-player match (fractions of the map size), tried in
+## order until both fit a town centre and are joined by land: the diagonal
+## first (longest distance), then the other diagonal, then the axes. Pairs:
+## entries 2k and 2k + 1 are one layout.
+const START_LAYOUTS: PackedVector2Array = [
+	Vector2(0.25, 0.25), Vector2(0.75, 0.75),
+	Vector2(0.75, 0.25), Vector2(0.25, 0.75),
+	Vector2(0.2, 0.5), Vector2(0.8, 0.5),
+	Vector2(0.5, 0.2), Vector2(0.5, 0.8),
+]
+## Two starts closer than this share of the map diagonal are refused.
+const MIN_START_SPREAD: float = 0.3
 
 ## Result of the last setup.
 var town_center: Building = null
@@ -56,6 +68,25 @@ func set_up_player(player: int, near: Vector2i) -> bool:
 	_add_animals(centre)
 	PopulationSystem.recount(_world)
 	return true
+
+
+## Cells to set up two opponents around (see START_LAYOUTS): each is the
+## centre of a free town-centre site, both in the same land region. Empty when
+## no layout fits (tiny or broken maps).
+static func start_cells(world: World) -> Array[Vector2i]:
+	var def: BuildingDef = world.map.obstacle_defs.get_by_id(TOWN_CENTER) as BuildingDef
+	var size: Vector2 = Vector2(world.map.get_size())
+	for pair: int in range(0, START_LAYOUTS.size(), 2):
+		var cells: Array[Vector2i] = []
+		for fraction: Vector2 in [START_LAYOUTS[pair], START_LAYOUTS[pair + 1]]:
+			var origin: Vector2i = find_site(world, def.footprint, Vector2i((size * fraction).floor()))
+			if origin == Locomotion.NO_CELL:
+				break
+			cells.append(origin + def.footprint / 2)
+		if cells.size() == 2 and Vector2(cells[0]).distance_to(Vector2(cells[1])) >= size.length() * MIN_START_SPREAD \
+				and world.regions.same_region(cells[0], cells[1]):
+			return cells
+	return []
 
 
 ## Origin of the nearest site for `footprint` (plus MARGIN on every side) that

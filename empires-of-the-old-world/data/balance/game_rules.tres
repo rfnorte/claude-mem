@@ -12,3 +12,4 @@ resource_search_radius = 8
 stock_limit = 999999
 production_queue_max = 5
 combat_leash = 8.0
+building_sight = 7.0

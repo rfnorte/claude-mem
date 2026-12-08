@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="AIProfileDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/ai_profile_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/build_orders/hard.tres" id="2_order"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ai.hard"
+name_key = "AI_HARD"
+build_order = ExtResource("2_order")
+think_interval = 0.5
+tactical_interval = 0.5
+actions_per_minute = 90
+saves_for_priority = true
+planning_depth = 5
+house_margin = 5
+builders_per_building = 3
+max_production_buildings = 5
+villager_targets = Array[int]([26, 40, 52, 60])
+age_up_villagers = Array[int]([22, 36, 48])
+max_age = 4
+gather_weights = Dictionary[StringName, float]({&"food": 0.5, &"wood": 0.35, &"gold": 0.15, &"stone": 0.0})
+war_gather_weights = Dictionary[StringName, float]({&"food": 0.42, &"wood": 0.25, &"gold": 0.33, &"stone": 0.0})
+adaptive_gathering = true
+rebalance_per_think = 2
+dropoff_distance = 7
+eco_techs = Array[StringName]([&"tech.iron_axes", &"tech.wheelbarrow", &"tech.heavy_plough", &"tech.two_man_saw", &"tech.reinforced_picks", &"tech.crop_rotation", &"tech.deep_shafts"])
+military_techs = Array[StringName]([&"tech.forging", &"tech.mail", &"tech.tempered_arrows", &"tech.quilted_jacket", &"tech.line_soldier", &"tech.crossbowman", &"tech.pikeman", &"tech.light_cavalry", &"tech.bellows", &"tech.lamellar", &"tech.horse_armour", &"tech.elite_knight"])
+military_start_seconds = 420.0
+first_attack_seconds = 660.0
+army_units = Array[StringName]([&"unit.militia", &"unit.archer", &"unit.spearman", &"unit.skirmisher", &"unit.scout", &"unit.knight", &"unit.crossbowman"])
+uses_counters = true
+production_buildings = Array[StringName]([&"building.barracks", &"building.archery_range", &"building.stable", &"building.archery_range", &"building.barracks", &"building.stable"])
+standing_army_share = 0.12
+min_attack_size = 12
+attack_strength_ratio = 1.1
+retreat_loss_ratio = 0.5
+attack_groups = 2
+focus_fire = true
+pull_back_wounded = true
+villagers_defend = true
+villagers_flee = true
+defend_radius = 16.0
+scout_delay = 45.0
+rescout_interval = 150.0
+state_min_seconds = 15.0
+recovery_seconds = 60.0
+adapts = true
+adapt_ratio_step = 0.15

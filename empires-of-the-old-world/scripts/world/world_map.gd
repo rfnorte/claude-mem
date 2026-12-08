@@ -116,6 +116,11 @@ func get_obstacle(obstacle_id: int) -> MapObstacle:
 	return _obstacles.get(obstacle_id, null)
 
 
+## Id the next placed obstacle will get (ids only grow, so `[old, next)` are the new ones).
+func next_obstacle_id() -> int:
+	return _next_obstacle_id
+
+
 func get_obstacle_at(cell: Vector2i) -> MapObstacle:
 	if not grid.in_bounds(cell):
 		return null

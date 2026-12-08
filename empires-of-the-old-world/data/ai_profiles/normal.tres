@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="AIProfileDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/ai_profile_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/build_orders/normal.tres" id="2_order"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ai.normal"
+name_key = "AI_NORMAL"
+build_order = ExtResource("2_order")
+think_interval = 1.0
+tactical_interval = 1.0
+actions_per_minute = 45
+saves_for_priority = true
+planning_depth = 3
+house_margin = 3
+builders_per_building = 2
+max_production_buildings = 3
+villager_targets = Array[int]([27, 34, 42, 46])
+age_up_villagers = Array[int]([23, 30, 38])
+max_age = 4
+gather_weights = Dictionary[StringName, float]({&"food": 0.56, &"wood": 0.32, &"gold": 0.12, &"stone": 0.0})
+war_gather_weights = Dictionary[StringName, float]({&"food": 0.45, &"wood": 0.25, &"gold": 0.3, &"stone": 0.0})
+adaptive_gathering = true
+rebalance_per_think = 1
+dropoff_distance = 9
+eco_techs = Array[StringName]([&"tech.iron_axes", &"tech.wheelbarrow", &"tech.heavy_plough", &"tech.reinforced_picks", &"tech.two_man_saw"])
+military_techs = Array[StringName]([&"tech.forging", &"tech.mail", &"tech.tempered_arrows", &"tech.line_soldier", &"tech.crossbowman"])
+military_start_seconds = 600.0
+first_attack_seconds = 780.0
+army_units = Array[StringName]([&"unit.militia", &"unit.spearman", &"unit.archer", &"unit.skirmisher", &"unit.scout", &"unit.knight"])
+uses_counters = true
+production_buildings = Array[StringName]([&"building.barracks", &"building.archery_range", &"building.stable", &"building.barracks"])
+standing_army_share = 0.1
+min_attack_size = 10
+attack_strength_ratio = 1.4
+retreat_loss_ratio = 0.6
+attack_groups = 1
+focus_fire = false
+pull_back_wounded = false
+villagers_defend = true
+villagers_flee = true
+defend_radius = 14.0
+scout_delay = 90.0
+rescout_interval = 240.0
+state_min_seconds = 20.0
+recovery_seconds = 90.0
+adapts = true
+adapt_ratio_step = 0.2

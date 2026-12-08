@@ -6,7 +6,9 @@ extends RefCounted
 ## is the whole match request.
 ## Command line (after `--`): --map-template=flat|test_pattern|continental,
 ## --map-size=<n> or <w>x<h>, --map-seed=<int>, --civ=<name>|none,
-## --enemy-civ=<name>|none (name: byzantine, viking, mongol, chinese).
+## --enemy-civ=<name>|none (name: byzantine, viking, mongol, chinese),
+## --ai=easy|normal|hard|none (F7: difficulty of the AI opponent; none = no
+## opponent, the sandbox of the earlier phases).
 
 enum Template { FLAT, TEST_PATTERN, CONTINENTAL }
 
@@ -18,12 +20,17 @@ const MAX_SEED: int = 999999
 const CIV_PREFIX: String = "civ."
 const DEFAULT_PLAYER_CIV: StringName = &"civ.byzantine"
 const DEFAULT_ENEMY_CIV: StringName = &"civ.viking"
+## Difficulties of data/ai_profiles (file names); "none" = no AI opponent.
+const AI_LEVELS: PackedStringArray = ["easy", "normal", "hard"]
+const AI_NONE: StringName = &"none"
+const DEFAULT_AI: StringName = &"normal"
 
 var template: Template = Template.CONTINENTAL
 var size: Vector2i = Vector2i(DEFAULT_SIZE, DEFAULT_SIZE)
 var rng_seed: int = 1
 var player_civ: StringName = DEFAULT_PLAYER_CIV
 var enemy_civ: StringName = DEFAULT_ENEMY_CIV
+var ai_difficulty: StringName = DEFAULT_AI
 
 
 func _init(map_template: Template = Template.CONTINENTAL, map_size: Vector2i = Vector2i(DEFAULT_SIZE, DEFAULT_SIZE),
@@ -37,6 +44,7 @@ func duplicate_request() -> MapRequest:
 	var copy: MapRequest = MapRequest.new(template, size, rng_seed)
 	copy.player_civ = player_civ
 	copy.enemy_civ = enemy_civ
+	copy.ai_difficulty = ai_difficulty
 	return copy
 
 
@@ -46,7 +54,7 @@ func describe() -> String:
 
 func to_dict() -> Dictionary:
 	return {"template": template_name(template), "size": [size.x, size.y], "seed": rng_seed,
-		"civ": String(player_civ), "enemy_civ": String(enemy_civ)}
+		"civ": String(player_civ), "enemy_civ": String(enemy_civ), "ai": String(ai_difficulty)}
 
 
 static func from_dict(data: Dictionary) -> MapRequest:
@@ -61,6 +69,7 @@ static func from_dict(data: Dictionary) -> MapRequest:
 	request.rng_seed = map_seed
 	request.player_civ = StringName(str(data.get("civ", DEFAULT_PLAYER_CIV)))
 	request.enemy_civ = StringName(str(data.get("enemy_civ", DEFAULT_ENEMY_CIV)))
+	request.ai_difficulty = parse_ai(str(data.get("ai", DEFAULT_AI)), DEFAULT_AI)
 	return request
 
 
@@ -90,6 +99,12 @@ func apply_args(args: PackedStringArray) -> PackedStringArray:
 			player_civ = parse_civ(value)
 		elif arg.begins_with("--enemy-civ="):
 			enemy_civ = parse_civ(value)
+		elif arg.begins_with("--ai="):
+			var level: StringName = parse_ai(value, &"")
+			if level == &"":
+				issues.append("unknown AI difficulty '%s' (easy, normal, hard, none)" % value)
+			else:
+				ai_difficulty = level
 	return issues
 
 
@@ -100,6 +115,18 @@ static func parse_civ(text: String) -> StringName:
 	if name.is_empty() or name == "none":
 		return &""
 	return StringName(name if name.begins_with(CIV_PREFIX) else CIV_PREFIX + name)
+
+
+## "Hard" -> &"hard"; "none" -> AI_NONE; unknown -> `fallback`.
+static func parse_ai(text: String, fallback: StringName) -> StringName:
+	var level: String = text.strip_edges().to_lower()
+	if level == String(AI_NONE) or AI_LEVELS.has(level):
+		return StringName(level)
+	return fallback
+
+
+func has_ai() -> bool:
+	return ai_difficulty != AI_NONE
 
 
 static func template_name(map_template: Template) -> String:

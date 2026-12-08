@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="AIProfileDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/ai_profile_def.gd" id="1_def"]
+[ext_resource type="Resource" path="res://data/build_orders/easy.tres" id="2_order"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"ai.easy"
+name_key = "AI_EASY"
+build_order = ExtResource("2_order")
+think_interval = 3.0
+tactical_interval = 2.0
+actions_per_minute = 20
+saves_for_priority = false
+planning_depth = 1
+house_margin = 1
+builders_per_building = 1
+max_production_buildings = 1
+villager_targets = Array[int]([16, 22, 25, 25])
+age_up_villagers = Array[int]([15, 22])
+max_age = 3
+gather_weights = Dictionary[StringName, float]({&"food": 0.55, &"wood": 0.35, &"gold": 0.1, &"stone": 0.0})
+war_gather_weights = Dictionary[StringName, float]({&"food": 0.5, &"wood": 0.3, &"gold": 0.2, &"stone": 0.0})
+adaptive_gathering = false
+rebalance_per_think = 0
+dropoff_distance = 12
+eco_techs = Array[StringName]([&"tech.iron_axes"])
+military_techs = Array[StringName]([])
+military_start_seconds = 720.0
+first_attack_seconds = 1200.0
+army_units = Array[StringName]([&"unit.militia", &"unit.archer", &"unit.spearman"])
+uses_counters = false
+production_buildings = Array[StringName]([&"building.barracks", &"building.archery_range"])
+standing_army_share = 0.05
+min_attack_size = 6
+attack_strength_ratio = 2.0
+retreat_loss_ratio = 0.0
+attack_groups = 1
+focus_fire = false
+pull_back_wounded = false
+villagers_defend = false
+villagers_flee = false
+defend_radius = 10.0
+scout_delay = -1.0
+rescout_interval = 600.0
+state_min_seconds = 45.0
+recovery_seconds = 180.0
+adapts = false
+adapt_ratio_step = 0.0
