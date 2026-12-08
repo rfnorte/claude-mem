@@ -4,7 +4,10 @@ extends Node2D
 ## MatchSimulation and wires selection and orders (F1★b), shows the HUD of the
 ## economy (F4), combat feedback, training and debug armies (F5), research and
 ## civilizations (F6). F7: starts against the AI of the request (SessionStart)
-## and turns the end of a conquest into the match outcome.
+## and turns the end of a conquest into the match outcome. F9: in a campaign
+## mission (configure_mission) the map, sides and placements come from the
+## mission (MissionStart), its events go to the HUD through MissionEvents and
+## the mission, not the conquest, decides the outcome.
 
 signal outcome_requested(outcome: MatchOutcome.Value)
 signal map_generated(world_map: WorldMap)
@@ -30,11 +33,17 @@ var last_build_ms: float = 0.0
 var simulation: MatchSimulation = null
 ## Start position of the last map (null when no site fitted a town centre).
 var setup: MatchSetup = null
+## Campaign mission of this session (null in a free battle) and its difficulty (0 easy .. 2 hard).
+var mission_def: MissionDef = null
+var mission_difficulty: int = 1
+## Codex of the campaigns, for the titles of unlocked entries (set by the GameManager).
+var codex: DefCatalog = null
 
 var _unit_defs: DefCatalog = World.load_unit_defs()
 var _stats_timer: float = 0.0
 var _hud_events: HudEvents = HudEvents.new(PLAYER)
 var _world_feedback: WorldFeedback = WorldFeedback.new(PLAYER)
+var _mission_events: MissionEvents = null
 
 @onready var _hud: MatchHud = %MatchHud
 @onready var _world_view: WorldView = %WorldView
@@ -45,6 +54,12 @@ var _world_feedback: WorldFeedback = WorldFeedback.new(PLAYER)
 ## Sets the map to generate; call before the session enters the tree.
 func configure(request: MapRequest) -> void:
 	map_request = request.duplicate_request()
+
+
+## Plays the campaign mission `mission` instead of a generated map; call before the session enters the tree.
+func configure_mission(mission: MissionDef, difficulty: int) -> void:
+	mission_def = mission
+	mission_difficulty = difficulty
 
 
 func _ready() -> void:
@@ -84,14 +99,17 @@ func _ready() -> void:
 	_picker.hovered_cell_changed.connect(_hud.cell_info_panel.show_hovered)
 	EventBus.settings_applied.connect(_apply_camera_settings)
 	_apply_camera_settings()
+	if mission_def != null and begin_mission():
+		return
 	regenerate(map_request)
 
 
 func _process(delta: float) -> void:
-	elapsed_seconds += delta
-	_hud.set_elapsed_seconds(elapsed_seconds)
 	if simulation == null:
 		return
+	if not simulation.paused:
+		elapsed_seconds += delta
+	_hud.set_elapsed_seconds(elapsed_seconds)
 	simulation.advance(delta)
 	_world_view.refresh_units(simulation.get_alpha(), delta)
 	flush_events()
@@ -111,6 +129,8 @@ func regenerate(request: MapRequest) -> void:
 	last_generation_ms = (generated - started) / 1000.0
 	last_build_ms = (Time.get_ticks_usec() - generated) / 1000.0
 	_picker.setup(_world_view)
+	_mission_events = null
+	_hud.mission_overlay.set_mission(null)
 	_start_simulation()
 	_hud.cell_info_panel.set_world_map(world_map)
 	_hud.world_debug_panel.set_request(map_request)
@@ -190,6 +210,34 @@ func get_cell_picker() -> CellPicker:
 	return _picker
 
 
+## Builds the mission's map and sides (MissionStart) and binds them; false when the map cannot be built.
+func begin_mission() -> bool:
+	var start: MissionStart = MissionStart.begin(mission_def, mission_difficulty, _unit_defs)
+	for problem: String in start.problems:
+		Log.warning(LOG_CATEGORY, "mission %s: %s" % [mission_def.id, problem])
+	if start.simulation == null:
+		Log.error(LOG_CATEGORY, "mission %s has no map; a generated map is played instead" % mission_def.id)
+		return false
+	simulation = start.simulation
+	world_map = simulation.world.map
+	_world_view.build(world_map)
+	_picker.setup(_world_view)
+	_bind_simulation(IsoMath.cell_to_iso(start.focus_cell))
+	_hud.cell_info_panel.set_world_map(world_map)
+	_mission_events = MissionEvents.new(simulation, _hud, focus_cell, codex)
+	Log.info(LOG_CATEGORY, "mission %s (difficulty %d) on a %s map" % [mission_def.id, mission_difficulty, world_map.get_size()])
+	map_generated.emit(world_map)
+	return true
+
+
+func focus_cell(cell: Vector2i) -> void:
+	_world_view.get_camera().center_on(IsoMath.cell_to_iso(cell))
+
+
+func get_mission_events() -> MissionEvents:
+	return _mission_events
+
+
 func _start_simulation() -> void:
 	simulation = MatchSimulation.create(world_map, _unit_defs)
 	var world: World = simulation.world
@@ -205,6 +253,12 @@ func _start_simulation() -> void:
 		simulation.add_player(PLAYER)
 		spawn_villagers(world_map.get_size() / 2, world.rules.start_villagers)
 	_set_civilization(PLAYER, map_request.player_civ)
+	_bind_simulation(focus)
+
+
+## Binds the view, selection and HUD to the simulation and centres the camera on `focus`.
+func _bind_simulation(focus: Vector2) -> void:
+	var world: World = simulation.world
 	_world_view.bind_world(world, PLAYER)
 	_selection.setup(_world_view, world, simulation.commands, _picker)
 	_hud.selection_panel.set_world(world)
@@ -223,7 +277,11 @@ func flush_events() -> void:
 		_world_view.handle_event(event)
 		_hud_events.present(_hud, simulation.world, event)
 		_world_feedback.present(_world_view.get_floating_texts(), simulation.world, event)
-		if type == &"match_ended" and not simulation.ais.is_empty():  # conquest decides only a match against the AI
+		if _mission_events != null:  # in a mission the mission decides, not the conquest
+			var outcome: MatchOutcome.Value = _mission_events.present(event)
+			if outcome != MatchOutcome.Value.NONE:
+				outcome_requested.emit(outcome)
+		elif type == &"match_ended" and not simulation.ais.is_empty():  # conquest decides only a match against the AI
 			var winner: int = event.get("winner", 0)
 			outcome_requested.emit(MatchOutcome.Value.VICTORY if winner == PLAYER else MatchOutcome.Value.DEFEAT)
 		if type == &"unit_stuck" or type == &"command_rejected":
@@ -277,6 +335,8 @@ func update_stats() -> void:
 	_hud.command_panel.refresh()
 	_hud.minimap.refresh()
 	_hud.set_idle_villagers(idle_villagers().size())
+	if _mission_events != null:
+		_mission_events.refresh()
 
 
 func _on_selection_changed() -> void:

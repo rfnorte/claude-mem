@@ -6,7 +6,7 @@ extends Control
 ## (left), the selection panel (centre), the command grid with its production
 ## queue (right). Notifications slide in above the minimap; refusals appear as a
 ## short message under the top bar that shakes; a new age is announced by a
-## banner. The world debug tools (map generation,
+## banner. A campaign mission adds its MissionOverlay (F9). The world debug tools (map generation,
 ## overlays, cell inspection, test armies and the forced victory/defeat) are
 ## hidden until F10 (action toggle_debug_tools).
 
@@ -28,6 +28,8 @@ var tech_tree_panel: TechTreePanel = TechTreePanel.new()
 var minimap: Minimap = Minimap.new()
 var notifications: NotificationFeed = NotificationFeed.new()
 var banner: HudBanner = HudBanner.new()
+## Objectives, dialogues and history cards of a campaign mission (F9; hidden in free battles).
+var mission_overlay: MissionOverlay = MissionOverlay.new()
 var idle_button: SlotButton = SlotButton.new()
 var menu_button: Button = Button.new()
 var world_debug_panel: WorldDebugPanel = WORLD_DEBUG_SCENE.instantiate()
@@ -205,6 +207,7 @@ func _build_overlays() -> void:
 	banner.offset_top = 72
 	banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	add_child(banner)
+	add_child(mission_overlay)
 	tech_tree_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	tech_tree_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	tech_tree_panel.grow_vertical = Control.GROW_DIRECTION_BOTH

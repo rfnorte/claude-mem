@@ -12,6 +12,9 @@ extends Node
 const LOG_CATEGORY: StringName = &"boot"
 const SMOKE_TEST_ARG: String = "--smoke-test"
 
+## The last match shown was a campaign mission (the menu then opens on the campaigns).
+var _previous_was_mission: bool = false
+
 @onready var _session_container: Node2D = %SessionContainer
 @onready var _main_menu: MainMenu = %MainMenu
 @onready var _game_over_screen: GameOverScreen = %GameOverScreen
@@ -95,12 +98,15 @@ func _wire_screens() -> void:
 	_main_menu.continue_requested.connect(GameManager.continue_match)
 	_main_menu.options_requested.connect(_open_options)
 	_main_menu.quit_requested.connect(GameManager.request_quit)
+	_main_menu.campaigns_requested.connect(open_campaigns)
+	_main_menu.mission_requested.connect(GameManager.start_mission)
 	_pause_menu.resume_requested.connect(GameManager.resume_match)
 	_pause_menu.options_requested.connect(_open_options)
 	_pause_menu.main_menu_requested.connect(GameManager.return_to_main_menu)
 	_pause_menu.surrender_requested.connect(GameManager.surrender)
 	_game_over_screen.restart_requested.connect(GameManager.restart_match)
 	_game_over_screen.main_menu_requested.connect(GameManager.return_to_main_menu)
+	_game_over_screen.next_mission_requested.connect(GameManager.start_next_mission)
 	_options_menu.applied.connect(_on_options_applied)
 	_options_menu.closed.connect(_on_options_closed)
 
@@ -113,6 +119,17 @@ func _on_map_changed(template: int, map_size: int, map_seed: int) -> void:
 	GameManager.randomize_map_seed = map_seed < 0
 	if map_seed >= 0:
 		request.rng_seed = mini(map_seed, MapRequest.MAX_SEED)
+
+
+## Fills the campaigns page with the current progress and shows it (F9).
+func open_campaigns() -> void:
+	refresh_campaigns()
+	_main_menu.show_campaigns()
+
+
+func refresh_campaigns() -> void:
+	var service: CampaignService = GameManager.get_campaigns()
+	_main_menu.set_campaigns(service.catalog.campaigns, service.statuses(), service.unlocked_codex(), service.catalog.codex.size())
 
 
 func _open_options() -> void:
@@ -138,17 +155,27 @@ func _on_game_state_changed(_previous: GameStateMachine.State, current: GameStat
 
 
 func _show_screen_for(state: GameStateMachine.State) -> void:
+	if state == GameStateMachine.State.IN_MATCH or state == GameStateMachine.State.GAME_OVER:
+		var session: GameSession = GameManager.get_session()
+		_previous_was_mission = session != null and session.mission_def != null
 	_set_screen_visible(_main_menu, state == GameStateMachine.State.MAIN_MENU)
 	_set_screen_visible(_pause_menu, state == GameStateMachine.State.PAUSED)
 	_set_screen_visible(_game_over_screen, state == GameStateMachine.State.GAME_OVER)
 	if state == GameStateMachine.State.MAIN_MENU:
 		_main_menu.set_continue_available(GameManager.can_continue())
-		_main_menu.show_home()
+		if _previous_was_mission:  # back from a mission: to the campaign it belongs to
+			open_campaigns()
+		else:
+			_main_menu.show_home()
 	elif state == GameStateMachine.State.GAME_OVER:
 		_game_over_screen.show_outcome(GameManager.get_last_outcome())
 		var session: GameSession = GameManager.get_session()
 		if session != null and session.simulation != null:
 			_game_over_screen.show_report(session.simulation.world, GameSession.PLAYER)
+		var result: MissionResult = GameManager.get_last_mission_result()
+		if result != null and session != null and session.mission_def != null:
+			var next: MissionDef = GameManager.get_campaigns().next_after(result.mission_id) if result.victory else null
+			_game_over_screen.show_mission_result(result.to_dict(), session.mission_def, next != null)
 	_focus_current_screen()
 
 

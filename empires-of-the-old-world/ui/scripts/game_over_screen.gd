@@ -4,9 +4,12 @@ extends Control
 ## sides, a table of statistics per player (MatchStats: resources gathered,
 ## units and buildings, technologies, ages reached) with the population chart,
 ## then New match / Main menu. show_outcome() alone is enough (no report).
+## F9: after a campaign mission, its result (MissionResultPanel) and Retry /
+## Next mission instead of New match.
 
 signal restart_requested
 signal main_menu_requested
+signal next_mission_requested
 
 ## Statistics rows: [translation key, icon, MatchStats counter ("" = special)].
 const ROWS: Array[Array] = [
@@ -20,6 +23,8 @@ const LOSS_COLOUR: Color = UISkin.INK_RED
 
 var restart_button: Button = Button.new()
 var main_menu_button: Button = Button.new()
+var next_mission_button: Button = Button.new()
+var mission_result: MissionResultPanel = MissionResultPanel.new()
 
 var _outcome: MatchOutcome.Value = MatchOutcome.Value.NONE
 var _title_label: Label = Label.new()
@@ -51,6 +56,7 @@ func _ready() -> void:
 	_subtitle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	page.add_child(_subtitle)
 	_build_report()
+	page.add_child(mission_result)
 	page.add_child(_report)
 	page.add_child(_buttons())
 
@@ -82,7 +88,9 @@ func _buttons() -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override(&"separation", 10)
-	for pair: Array in [[restart_button, "GAMEOVER_RESTART", restart_requested], [main_menu_button, "GAMEOVER_MAIN_MENU", main_menu_requested]]:
+	for pair: Array in [[restart_button, "GAMEOVER_RESTART", restart_requested],
+			[next_mission_button, "GAMEOVER_NEXT_MISSION", next_mission_requested],
+			[main_menu_button, "GAMEOVER_MAIN_MENU", main_menu_requested]]:
 		var button: Button = pair[0]
 		var key: String = pair[1]
 		var requested: Signal = pair[2]
@@ -98,6 +106,9 @@ func show_outcome(outcome: MatchOutcome.Value) -> void:
 	_title_label.text = MatchOutcome.to_translation_key(outcome)
 	_title_label.add_theme_color_override(&"font_color", WIN_COLOUR if MatchOutcome.is_win(outcome) else LOSS_COLOUR)
 	_report.visible = false
+	mission_result.visible = false
+	next_mission_button.visible = false
+	restart_button.text = "GAMEOVER_RESTART"
 	_subtitle.text = ""
 	UIAnim.pop(_title_label, 0.3)
 
@@ -123,6 +134,14 @@ func show_report(world: World, player: int) -> void:
 			values.append(population)
 		_chart.set_series(side, values, TeamColours.colour_of(side))
 	_report.visible = true
+
+
+## The result of a campaign mission (MissionResult.to_dict()); `next_open`: a next mission can be played.
+func show_mission_result(result: Dictionary, mission: MissionDef, next_open: bool) -> void:
+	mission_result.show_result(result, mission)
+	mission_result.visible = true
+	restart_button.text = "GAMEOVER_RETRY"
+	next_mission_button.visible = next_open
 
 
 func _fill_table(world: World, sides: Array[int]) -> void:
@@ -190,4 +209,7 @@ func get_outcome() -> MatchOutcome.Value:
 
 
 func focus_default_button() -> void:
-	main_menu_button.grab_focus()
+	if next_mission_button.visible:
+		next_mission_button.grab_focus()
+	else:
+		main_menu_button.grab_focus()

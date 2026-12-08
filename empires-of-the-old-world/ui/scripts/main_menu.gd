@@ -1,9 +1,10 @@
 class_name MainMenu
 extends Control
 ## Main menu (F8, GDD §13): the illustrated backdrop and the logo, the main
-## choices (free battle, continue, options, quit) and the battle set-up page
-## (BattleSetup: civilizations, opponent, map). Emits intent signals only; the
-## application shell decides what happens.
+## choices (campaign, free battle, continue, options, quit), the battle set-up
+## page (BattleSetup: civilizations, opponent, map) and the campaigns page
+## (CampaignScreen, F9). Emits intent signals only; the application shell
+## decides what happens.
 
 signal new_game_requested
 signal civilizations_changed(player_civ: StringName, enemy_civ: StringName)
@@ -12,10 +13,13 @@ signal map_changed(template: int, size: int, map_seed: int)
 signal continue_requested
 signal options_requested
 signal quit_requested
+signal campaigns_requested
+signal mission_requested(mission_id: StringName, difficulty: int)
 
 const BUTTON_SIZE: Vector2 = Vector2(200, 26)
 const LOGO_SCALE: int = 2
 
+var campaign_button: Button = Button.new()
 var battle_button: Button = Button.new()
 var continue_button: Button = Button.new()
 var options_button: Button = Button.new()
@@ -23,9 +27,11 @@ var quit_button: Button = Button.new()
 var setup: BattleSetup = BattleSetup.new()
 ## Starts the battle (on the set-up page).
 var new_game_button: Button = setup.start_button
+var campaigns: CampaignScreen = CampaignScreen.new()
 
 var _home: VBoxContainer = VBoxContainer.new()
 var _setup_page: CenterContainer = CenterContainer.new()
+var _campaign_page: CenterContainer = CenterContainer.new()
 var _version_label: Label = Label.new()
 
 
@@ -37,6 +43,7 @@ func _ready() -> void:
 	add_child(backdrop)
 	_build_home()
 	_build_setup()
+	_build_campaigns()
 	_version_label.theme_type_variation = UIThemeBuilder.DIM_LABEL
 	_version_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_version_label.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
@@ -64,6 +71,7 @@ func _build_home() -> void:
 	buttons.add_theme_constant_override(&"separation", 6)
 	panel.add_child(buttons)
 	var entries: Array[Array] = [
+		[campaign_button, "MENU_CAMPAIGN", &"banner", campaigns_requested.emit],
 		[battle_button, "MENU_NEW_GAME", &"sword", show_setup], [continue_button, "MENU_CONTINUE", &"time", continue_requested.emit],
 		[options_button, "MENU_OPTIONS", &"menu", options_requested.emit], [quit_button, "MENU_QUIT", &"cancel", quit_requested.emit],
 	]
@@ -93,9 +101,19 @@ func _build_setup() -> void:
 	setup.map_changed.connect(map_changed.emit)
 
 
+func _build_campaigns() -> void:
+	_campaign_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_campaign_page)
+	campaigns.custom_minimum_size = Vector2(920, 470)
+	_campaign_page.add_child(campaigns)
+	campaigns.back_requested.connect(show_home)
+	campaigns.mission_requested.connect(mission_requested.emit)
+
+
 func show_home() -> void:
 	_home.visible = true
 	_setup_page.visible = false
+	_campaign_page.visible = false
 	UIAnim.fade_in(_home)
 	focus_default_button()
 
@@ -103,8 +121,27 @@ func show_home() -> void:
 func show_setup() -> void:
 	_home.visible = false
 	_setup_page.visible = true
+	_campaign_page.visible = false
 	UIAnim.fade_in(_setup_page)
 	setup.focus_default()
+
+
+## The campaigns page (the shell fills it first with set_campaigns).
+func show_campaigns() -> void:
+	_home.visible = false
+	_setup_page.visible = false
+	_campaign_page.visible = true
+	UIAnim.fade_in(_campaign_page)
+	campaigns.focus_default()
+
+
+func is_campaigns_visible() -> bool:
+	return _campaign_page.visible
+
+
+func set_campaigns(list: Array[CampaignDef], statuses: Dictionary[StringName, int], codex: Array[CodexEntryDef],
+		codex_total: int) -> void:
+	campaigns.set_campaigns(list, statuses, codex, codex_total)
 
 
 func is_setup_visible() -> bool:
@@ -131,6 +168,8 @@ func set_continue_available(available: bool) -> void:
 func focus_default_button() -> void:
 	if is_setup_visible():
 		setup.focus_default()
+	elif is_campaigns_visible():
+		campaigns.focus_default()
 	elif not continue_button.disabled:
 		continue_button.grab_focus()
 	else:
