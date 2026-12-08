@@ -2,7 +2,7 @@ class_name MissionOverlay
 extends Control
 ## What a campaign mission adds to the match HUD (F9, CAMPAIGN.md §4): the
 ## objectives with the mission timer (top right), the dialogue box (above the
-## bottom panels) and the historical event card (centre). Fed by the session
+## bottom panels) and the historical event card (top centre). Fed by the session
 ## (MissionEvents) with plain values and the mission's defs; hidden in free battles.
 
 signal dialogue_closed(dialogue_id: StringName, pause: bool)
@@ -28,9 +28,12 @@ func _ready() -> void:
 	dialogue.offset_bottom = -150
 	dialogue.closed.connect(dialogue_closed.emit)
 	add_child(dialogue)
-	history.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	# Top centre, under the resource bar: the intro dialogue and the first
+	# historical card often arrive together and must not cover each other.
+	history.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	history.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	history.grow_vertical = Control.GROW_DIRECTION_BOTH
+	history.grow_vertical = Control.GROW_DIRECTION_END
+	history.offset_top = 44
 	history.hide()
 	add_child(history)
 	hide()

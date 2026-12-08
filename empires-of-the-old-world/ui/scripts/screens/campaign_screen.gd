@@ -254,6 +254,7 @@ func _build_codex() -> VBoxContainer:
 	_codex_list.custom_minimum_size = Vector2(240, 0)
 	_codex_list.item_selected.connect(_show_codex_entry)
 	body.add_child(_codex_list)
+	_codex_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(_codex_card)
 	page.add_child(body)
 	return page

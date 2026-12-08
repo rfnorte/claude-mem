@@ -137,7 +137,12 @@ func show_report(world: World, player: int) -> void:
 
 
 ## The result of a campaign mission (MissionResult.to_dict()); `next_open`: a next mission can be played.
+## The sides are named as the mission names them (a stand-in civilization must not show).
 func show_mission_result(result: Dictionary, mission: MissionDef, next_open: bool) -> void:
+	var names: PackedStringArray = []
+	for side: MissionPlayerDef in mission.players:
+		names.append(tr(side.name_key))
+	_subtitle.text = tr("STATS_VERSUS").join(names)
 	mission_result.show_result(result, mission)
 	mission_result.visible = true
 	restart_button.text = "GAMEOVER_RETRY"
@@ -202,6 +207,10 @@ func cell_text(row: int, column: int) -> String:
 
 func is_report_visible() -> bool:
 	return _report.visible
+
+
+func get_subtitle_text() -> String:
+	return _subtitle.text
 
 
 func get_outcome() -> MatchOutcome.Value:

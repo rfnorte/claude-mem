@@ -42,6 +42,8 @@ func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.has(SMOKE_TEST_ARG):
 		add_child(SmokeTest.new(self))
+	elif not WorldCapture.requested_dir(args).is_empty() and CampaignCapture.requested(args):
+		add_child(CampaignCapture.new(WorldCapture.requested_dir(args), self))
 	elif not WorldCapture.requested_dir(args).is_empty() and UICapture.requested(args):
 		add_child(UICapture.new(WorldCapture.requested_dir(args), self))
 	elif not WorldCapture.requested_dir(args).is_empty():

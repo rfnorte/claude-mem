@@ -82,6 +82,8 @@ func test_victory_shows_the_result_saves_progress_and_returns_to_the_campaign() 
 	var screen: GameOverScreen = _root.get_game_over_screen()
 	assert_true(screen.mission_result.visible)
 	assert_false(screen.next_mission_button.visible, "chapter II has no mission yet")
+	assert_eq(screen.get_subtitle_text(), tr("STATS_VERSUS").join(PackedStringArray([tr("M_BYZ1_P1"), tr("M_BYZ1_P2")])),
+		"the sides as the mission names them")
 	assert_eq(GameManager.get_last_mission_result().mission_id, MISSION)
 	var saved: CampaignProgress = ProfileStore.new(PROFILE_DIR).load_progress()
 	assert_true(saved.is_won(MISSION), "progress saved")
