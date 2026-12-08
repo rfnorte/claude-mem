@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.skald"
+name_key = "UNIT_SKALD"
+tags = Array[StringName]([&"military", &"support", &"unique"])
+max_hp = 55
+speed = 1.8
+movement_class = &"foot"
+visual_id = &"skald"
+age = 2
+civ = &"civ.viking"
+population_cost = 1
+cost = Dictionary[StringName, int]({&"food": 60, &"gold": 40})
+train_time = 24.0
+attack_melee = 0
+attack_pierce = 0
+armor_melee = 1
+armor_pierce = 1
+attack_bonus = Dictionary[StringName, int]({})
+attack_range = 0.0
+attack_cooldown = 2.0
+attack_windup = 0.4
+projectile_speed = 0.0
+area_radius = 0.0
+sight = 6.0
+auto_attack = false
+attacks_units = false
+aura_radius = 4.0
+aura_tags = Array[StringName]([&"infantry"])
+aura_attack = 1

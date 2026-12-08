@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="TechDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/tech_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://scripts/defs/effect_def.gd" id="3_fx"]
+
+[sub_resource type="Resource" id="Resource_e1"]
+script = ExtResource("3_fx")
+type = 1
+from_id = &"unit.horse_archer"
+to_id = &"unit.veteran_horse_archer"
+
+[resource]
+script = ExtResource("1_def")
+id = &"tech.veteran_horse_archer"
+icon = &"chevron"
+name_key = "TECH_VETERAN_HORSE_ARCHER"
+description_key = "TECH_VETERAN_HORSE_ARCHER_DESC"
+tags = Array[StringName]([&"military", &"upgrade"])
+cost = Dictionary[StringName, int]({&"food": 250, &"gold": 200})
+research_time = 50.0
+age = 4
+menu_order = 4
+effects = Array[ExtResource("3_fx")]([SubResource("Resource_e1")])

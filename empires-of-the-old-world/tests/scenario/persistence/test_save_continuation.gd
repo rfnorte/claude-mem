@@ -98,6 +98,29 @@ func test_mid_fight_save_continues_identically() -> void:
 		assert_eq(CombatFixture.alive(restored, 1), CombatFixture.alive(sim, 1))
 
 
+func test_fight_under_auras_continues_identically() -> void:
+	# F10: the boosts change only every AuraSystem.PERIOD ticks; saving between
+	# two refreshes must keep them (save v7).
+	var sim: MatchSimulation = CombatFixture.simulation()
+	CombatFixture.army(sim, CombatFixture.MILITIA, 1, Vector2i(8, 10), 6)
+	var skald: Entity = CombatFixture.unit(sim, &"unit.skald", 1, Vector2i(7, 11))
+	var courier: Entity = CombatFixture.unit(sim, &"unit.yam_courier", 1, Vector2i(7, 12))
+	CombatFixture.army(sim, CombatFixture.SPEARMAN, 2, Vector2i(16, 10), 6, 5, true)
+	CombatFixture.engage(sim)
+	sim.submit(MoveCommand.new(1, PackedInt32Array([skald.id, courier.id]), Vector2i(11, 11)))
+	sim.step(61)
+	sim.world.drain_events()
+	assert_ne(sim.world.tick_count % AuraSystem.PERIOD, 0, "saved between two refreshes")
+	var boosted: int = 0
+	for entity: Entity in sim.world.get_entities():
+		if entity.combat.boost_attack > 0:
+			boosted += 1
+	assert_gt(boosted, 0, "the skald's aura is active")
+	var restored: MatchSimulation = _through_file(sim)
+	if restored != null:
+		_continue_both(sim, restored, 600)
+
+
 func test_research_training_and_a_foundation_under_way_continue_identically() -> void:
 	var sim: MatchSimulation = CombatFixture.simulation(Vector2i(48, 48), 3)
 	EconomyFixture.set_stock(sim, {&"food": 5000, &"wood": 5000, &"stone": 5000, &"gold": 5000})

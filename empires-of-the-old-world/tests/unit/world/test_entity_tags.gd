@@ -54,4 +54,4 @@ func test_a_v5_save_loads_without_tags_and_saves_as_the_current_version() -> voi
 	var saved_again: Dictionary = EconomyFixture.json(restored.to_dict())
 	var saved_version: int = saved_again["version"]
 	assert_eq(saved_version, World.SAVE_VERSION)
-	assert_eq(World.SAVE_VERSION, 6)
+	assert_eq(World.SAVE_VERSION, 7)

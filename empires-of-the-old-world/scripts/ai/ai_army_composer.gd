@@ -80,13 +80,14 @@ static func _is_preferred(ctx: AIContext, def: UnitDef) -> bool:
 	return ctx.profile.army_units.has(def.id) or ctx.profile.army_units.has(def.line_id())
 
 
-## Military units `building` trains for the player now (and that it can afford).
+## Military units `building` trains for the player now (and that it can afford);
+## support units without a weapon (skald, F10) are left to the player.
 static func _options(ctx: AIContext, building: Building, affordable: bool) -> Array[StringName]:
 	var options: Array[StringName] = []
 	var age: int = ctx.player().age
 	for unit_id: StringName in TechTree.trainable_at(ctx.world, building):
 		var def: UnitDef = ctx.world.unit_def_for(ctx.player_id, unit_id)
-		if def != null and def.age <= age and def.tags.has(&"military") \
+		if def != null and def.age <= age and def.tags.has(&"military") and def.can_attack() \
 				and (not affordable or ctx.can_afford(def.cost)):
 			options.append(unit_id)
 	return options

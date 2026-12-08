@@ -61,7 +61,7 @@ func _move(world: World, entity: Entity) -> void:
 func _advance_step(world: World, entity: Entity, time_left: float) -> float:
 	var loco: Locomotion = entity.locomotion
 	var target: Vector2 = Entity.cell_centre(loco.step_to)
-	var speed: float = entity.def.speed / maxf(world.map.get_terrain(loco.step_to).move_cost, 0.1)
+	var speed: float = entity.def.speed * (1.0 + entity.combat.boost_speed) / maxf(world.map.get_terrain(loco.step_to).move_cost, 0.1)
 	var remaining: float = entity.position.distance_to(target)
 	var reach: float = speed * time_left
 	if reach >= remaining:

@@ -59,6 +59,7 @@ func _init(match_world: World) -> void:
 		PathfindingSystem.new(navigator),
 		MovementSystem.new(navigator),
 		combat_system,
+		AuraSystem.new(combat_system),
 		UnitBehaviourSystem.new(),
 		PopulationSystem.new(),
 		victory,

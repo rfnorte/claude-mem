@@ -25,6 +25,11 @@ var chase_cell: Vector2i = Locomotion.NO_CELL
 var retreating: bool = false
 ## Last unit that damaged this one (retaliation); 0 when none.
 var last_attacker: int = 0
+## Bonuses from auras and fortifications nearby (save v7), refreshed by the
+## AuraSystem: extra melee attack, extra share of speed, extra range.
+var boost_attack: int = 0
+var boost_speed: float = 0.0
+var boost_range: float = 0.0
 
 
 func has_target() -> bool:
@@ -50,6 +55,7 @@ func to_dict() -> Dictionary:
 		"anchor": [anchor.x, anchor.y], "cooldown": cooldown, "windup": windup, "repath": repath,
 		"chase_cell": [chase_cell.x, chase_cell.y],
 		"retreating": retreating, "last_attacker": last_attacker,
+		"boost_attack": boost_attack, "boost_speed": boost_speed, "boost_range": boost_range,
 	}
 
 
@@ -71,6 +77,12 @@ static func from_dict(data: Dictionary) -> Combat:
 	combat.chase_cell = Locomotion.cell_from(data.get("chase_cell", []))
 	combat.retreating = data.get("retreating", false)
 	combat.last_attacker = maxi(attacker_value, 0)
+	var boost_value: int = data.get("boost_attack", 0)  # v6 and older: no boosts
+	var speed_value: float = data.get("boost_speed", 0.0)
+	var range_value: float = data.get("boost_range", 0.0)
+	combat.boost_attack = maxi(boost_value, 0)
+	combat.boost_speed = maxf(speed_value, 0.0)
+	combat.boost_range = maxf(range_value, 0.0)
 	if combat.target_unit != 0 and combat.target_building != 0:
 		return null
 	return combat

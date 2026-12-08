@@ -144,7 +144,8 @@ func test_content_of_other_civilizations_is_refused() -> void:
 	var barracks: Building = CombatFixture.building(_sim, CombatFixture.BARRACKS, 1, Vector2i(10, 10))
 	assert_eq(_train(barracks, &"unit.skutatos").reason, TechTree.OTHER_CIV)
 	assert_true(_train(barracks, &"unit.ulfhednar").ok, "the civilization's own unique unit")
-	assert_eq(TechTree.trainable_at(_sim.world, barracks), [&"unit.militia", &"unit.spearman", &"unit.ulfhednar"] as Array[StringName])
+	assert_eq(TechTree.trainable_at(_sim.world, barracks), [&"unit.militia", &"unit.spearman", &"unit.ulfhednar", &"unit.skald"] as Array[StringName],
+		"F10: the special unit too")
 	var hippodrome: BuildingDef = EconomyFixture.building_def(_sim, &"building.hippodrome")
 	assert_eq(PlacementRules.check(_sim.world, 1, hippodrome, Vector2i(30, 10)), TechTree.OTHER_CIV)
 	var longhall: BuildingDef = EconomyFixture.building_def(_sim, &"building.longhall")

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.toxotes"
+name_key = "UNIT_TOXOTES"
+tags = Array[StringName]([&"military", &"ranged", &"archer", &"unique"])
+max_hp = 35
+speed = 1.6
+movement_class = &"foot"
+visual_id = &"toxotes"
+age = 3
+civ = &"civ.byzantine"
+population_cost = 1
+cost = Dictionary[StringName, int]({&"wood": 30, &"gold": 45})
+train_time = 27.0
+attack_melee = 0
+attack_pierce = 5
+armor_melee = 0
+armor_pierce = 1
+attack_bonus = Dictionary[StringName, int]({&"infantry": 2})
+attack_range = 5.0
+attack_cooldown = 2.0
+attack_windup = 0.5
+projectile_speed = 7.0
+area_radius = 0.0
+sight = 7.0
+auto_attack = true
+fortified_range = 1.0
+fortified_radius = 4.0

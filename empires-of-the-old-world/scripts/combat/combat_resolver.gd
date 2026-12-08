@@ -15,10 +15,10 @@ var _ruined_by: Dictionary[int, int] = {}
 
 
 func strike_unit(world: World, attacker_def: UnitDef, attacker_id: int, attacker_owner: int, target: Entity,
-		multiplier: float = 1.0) -> void:
+		multiplier: float = 1.0, extra_melee: int = 0) -> void:
 	if target.hp <= 0:
 		return
-	var amount: int = DamageCalculator.against_unit(attacker_def, target.def, multiplier)
+	var amount: int = DamageCalculator.against_unit(attacker_def, target.def, multiplier, extra_melee)
 	target.hp = maxi(target.hp - amount, 0)
 	if attacker_id != 0 and TargetFinder.is_enemy(target.owner, attacker_owner):
 		target.combat.last_attacker = attacker_id
@@ -29,10 +29,10 @@ func strike_unit(world: World, attacker_def: UnitDef, attacker_id: int, attacker
 
 
 func strike_building(world: World, attacker_def: UnitDef, attacker_id: int, attacker_owner: int, building: Building,
-		multiplier: float = 1.0) -> void:
+		multiplier: float = 1.0, extra_melee: int = 0) -> void:
 	if building.hp() <= 0:
 		return
-	var amount: int = DamageCalculator.against_building(attacker_def, building.def, multiplier)
+	var amount: int = DamageCalculator.against_building(attacker_def, building.def, multiplier, extra_melee)
 	building.damage = mini(building.damage + amount, building.built_hp())
 	world.add_stat(&"damage_dealt", amount)
 	world.push_event(&"building_damaged", {"building": building.id, "attacker": attacker_id, "amount": amount,

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.thunderclap_bomb"
+name_key = "UNIT_THUNDERCLAP_BOMB"
+tags = Array[StringName]([&"military", &"siege", &"gunpowder", &"unique"])
+max_hp = 55
+speed = 0.9
+movement_class = &"foot"
+visual_id = &"thunderclap_bomb"
+age = 3
+civ = &"civ.chinese"
+population_cost = 1
+cost = Dictionary[StringName, int]({&"wood": 110, &"gold": 120})
+train_time = 40.0
+attack_melee = 24
+attack_pierce = 0
+armor_melee = 0
+armor_pierce = 5
+attack_bonus = Dictionary[StringName, int]({&"building": 18, &"infantry": 6})
+attack_range = 6.0
+attack_min_range = 2.0
+attack_cooldown = 6.5
+attack_windup = 1.0
+projectile_speed = 4.0
+area_radius = 1.75
+sight = 8.0
+auto_attack = true

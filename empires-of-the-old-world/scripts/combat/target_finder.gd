@@ -17,12 +17,13 @@ static func is_enemy(owner: int, other_owner: int) -> bool:
 	return other_owner > 0 and other_owner != owner
 
 
-static func unit_reach(def: UnitDef) -> float:
-	return def.attack_range + RANGE_SLACK if def.is_ranged() else MELEE_REACH
+## `bonus`: extra range of ranged units (Combat.boost_range, e.g. near fortifications).
+static func unit_reach(def: UnitDef, bonus: float = 0.0) -> float:
+	return def.attack_range + bonus + RANGE_SLACK if def.is_ranged() else MELEE_REACH
 
 
-static func building_reach(def: UnitDef) -> float:
-	return def.attack_range if def.is_ranged() else MELEE_BUILDING_REACH
+static func building_reach(def: UnitDef, bonus: float = 0.0) -> float:
+	return def.attack_range + bonus if def.is_ranged() else MELEE_BUILDING_REACH
 
 
 static func distance_to_building(point: Vector2, building: Building) -> float:
@@ -32,7 +33,7 @@ static func distance_to_building(point: Vector2, building: Building) -> float:
 
 
 static func can_reach_unit(attacker: Entity, target: Entity) -> bool:
-	var reach: float = unit_reach(attacker.def)
+	var reach: float = unit_reach(attacker.def, attacker.combat.boost_range)
 	var distance: float = attacker.position.distance_squared_to(target.position)
 	return distance <= reach * reach and not too_close(attacker.def, distance)
 
@@ -43,7 +44,7 @@ static func too_close(def: UnitDef, distance_squared: float) -> bool:
 
 
 static func can_reach_building(attacker: Entity, building: Building) -> bool:
-	return distance_to_building(attacker.position, building) <= building_reach(attacker.def)
+	return distance_to_building(attacker.position, building) <= building_reach(attacker.def, attacker.combat.boost_range)
 
 
 ## Nearest living enemy unit within `radius` and outside the unit's minimum

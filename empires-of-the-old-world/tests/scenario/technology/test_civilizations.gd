@@ -31,7 +31,7 @@ func test_every_civilization_is_complete_data() -> void:
 	for civ_id: StringName in [BYZANTINE, VIKING, MONGOL, CHINESE]:
 		var civ: CivilizationDef = civs.get_by_id(civ_id) as CivilizationDef
 		assert_not_null(civ, "%s exists" % civ_id)
-		assert_eq(civ.unique_units.size(), 1, "%s: one unique unit" % civ_id)
+		assert_eq(civ.unique_units.size(), 2, "%s: a unique unit and a special unit (F10)" % civ_id)
 		assert_eq(civ.unique_buildings.size(), 1, "%s: one characteristic building" % civ_id)
 		assert_eq(civ.unique_techs.size(), 2, "%s: two unique technologies" % civ_id)
 		assert_eq(civ.disabled_techs.size(), 2, "%s: two gaps in the tree" % civ_id)

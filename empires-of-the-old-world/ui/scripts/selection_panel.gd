@@ -144,12 +144,20 @@ func _show_unit(entity: Entity) -> void:
 	_set_hp(entity.hp, def.max_hp)
 	_progress_bar.visible = false
 	var chips: Array[Array] = []
+	var boost: Combat = entity.combat
 	if def.can_attack():
-		chips.append([&"arrow" if def.is_ranged() else &"sword", str(maxi(def.attack_melee, def.attack_pierce)), "SELECTION_CHIP_ATTACK"])
+		var attack: String = str(maxi(def.attack_melee, def.attack_pierce))
+		if boost.boost_attack > 0 and def.attack_melee > 0:
+			attack += "+%d" % boost.boost_attack
+		chips.append([&"arrow" if def.is_ranged() else &"sword", attack, "SELECTION_CHIP_ATTACK"])
 	chips.append([&"shield", "%d/%d" % [def.armor_melee, def.armor_pierce], "SELECTION_CHIP_ARMOR"])
 	if def.is_ranged():
-		chips.append([&"range", "%.0f" % def.attack_range, "SELECTION_CHIP_RANGE"])
-	chips.append([&"speed", "%.1f" % def.speed, "SELECTION_CHIP_SPEED"])
+		var reach: String = "%.0f" % def.attack_range + ("+%.0f" % boost.boost_range if boost.boost_range > 0.0 else "")
+		chips.append([&"range", reach, "SELECTION_CHIP_RANGE"])
+	chips.append([&"speed", "%.1f" % (def.speed * (1.0 + boost.boost_speed)), "SELECTION_CHIP_SPEED"])
+	if def.has_support():
+		var aura: String = "+%d" % def.aura_attack if def.aura_attack > 0 else "+%d%%" % roundi(def.aura_speed * 100.0)
+		chips.append([&"banner", aura, "SELECTION_CHIP_AURA"])
 	if def.carry_capacity > 0:
 		var carried: StringName = entity.work.carry_type if entity.work.carry_amount > 0 else &"carry"
 		chips.append([carried, "%d/%d" % [entity.work.carry_amount, def.carry_capacity], "SELECTION_CHIP_CARRY"])

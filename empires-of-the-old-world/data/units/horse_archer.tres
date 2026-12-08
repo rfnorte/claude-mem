@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UnitDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/unit_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"unit.horse_archer"
+name_key = "UNIT_HORSE_ARCHER"
+tags = Array[StringName]([&"military", &"cavalry", &"ranged", &"mounted_archer"])
+max_hp = 50
+speed = 2.5
+movement_class = &"foot"
+visual_id = &"horse_archer"
+age = 3
+population_cost = 1
+cost = Dictionary[StringName, int]({&"wood": 40, &"gold": 70})
+train_time = 34.0
+attack_melee = 0
+attack_pierce = 5
+armor_melee = 0
+armor_pierce = 1
+attack_bonus = Dictionary[StringName, int]({})
+attack_range = 4.0
+attack_cooldown = 2.0
+attack_windup = 0.5
+projectile_speed = 7.0
+area_radius = 0.0
+sight = 7.0
+auto_attack = true

@@ -11,9 +11,9 @@ signal entity_removed(entity: Entity)
 ## A building was placed, changed stage or completed (views refresh it).
 signal building_changed(building: Building)
 
-## Save versions: v2 (F4) players, buildings, resources, work orders; v3 (F5) combat, queues, projectiles;
-## v4 (F6) civilizations, ages, techs; v5 (F8) match statistics; v6 (F9) mission tags. Older ones load with defaults.
-const SAVE_VERSION: int = 6
+## Save versions: v2 (F4) players, buildings, resources, work orders; v3 (F5) combat, queues, projectiles; v4 (F6)
+## civs, ages, techs; v5 (F8) statistics; v6 (F9) mission tags; v7 (F10) unit boosts. Older ones load with defaults.
+const SAVE_VERSION: int = 7
 const UNIT_DIR: String = "res://data/units"
 const TECH_DIRS: PackedStringArray = ["res://data/ages", "res://data/technologies"]
 const CIV_DIR: String = "res://data/civilizations"

@@ -173,7 +173,7 @@ func _swap_for_reachable(world: World, entity: Entity) -> bool:
 	var combat: Combat = entity.combat
 	if combat.ordered or not entity.def.attacks_units or not _scan_due(world, entity):
 		return false
-	var near: Entity = TargetFinder.nearest_enemy_unit(index, entity, TargetFinder.unit_reach(entity.def))
+	var near: Entity = TargetFinder.nearest_enemy_unit(index, entity, TargetFinder.unit_reach(entity.def, entity.combat.boost_range))
 	if near == null or near.id == combat.target_unit:
 		return false
 	combat.target_unit = near.id
@@ -203,9 +203,11 @@ func _impact(world: World, entity: Entity, unit: Entity, building: Building) -> 
 	if entity.def.is_ranged():
 		resolver.release(world, entity, unit, building)
 	elif unit != null:
-		resolver.strike_unit(world, entity.def, entity.id, entity.owner, unit, DamageCalculator.fury_factor(entity))
+		resolver.strike_unit(world, entity.def, entity.id, entity.owner, unit, DamageCalculator.fury_factor(entity),
+			entity.combat.boost_attack)
 	else:
-		resolver.strike_building(world, entity.def, entity.id, entity.owner, building, DamageCalculator.fury_factor(entity))
+		resolver.strike_building(world, entity.def, entity.id, entity.owner, building,
+			DamageCalculator.fury_factor(entity), entity.combat.boost_attack)
 
 
 ## Walks into reach: next to the target (melee and buildings) or towards it

@@ -73,6 +73,22 @@ extends Resource
 ## False for units that only attack buildings (rams).
 @export var attacks_units: bool = true
 
+@export_group("Support")
+## Radius in cells of the unit's support aura (0 = none). Allied units in it
+## receive the bonuses below; auras of the same kind do not stack (the
+## strongest counts). Applied by the AuraSystem (COMBAT.md §8).
+@export var aura_radius: float = 0.0
+## Tags a unit needs to receive the aura (any of them); empty = every allied unit.
+@export var aura_tags: Array[StringName] = []
+## Extra melee attack of the units in the aura.
+@export var aura_attack: int = 0
+## Extra share of speed of the units in the aura (0.1 = +10%).
+@export var aura_speed: float = 0.0
+## Extra attack range while within fortified_radius cells of one of its owner's
+## completed buildings tagged "fortification".
+@export var fortified_range: float = 0.0
+@export var fortified_radius: float = 0.0
+
 
 func can_attack() -> bool:
 	return attack_melee + attack_pierce > 0
@@ -89,3 +105,7 @@ func line_id() -> StringName:
 
 func gather_factor(resource_type: StringName) -> float:
 	return gather_multiplier * gather_bonus.get(resource_type, 1.0)
+
+
+func has_support() -> bool:
+	return aura_radius > 0.0 and (aura_attack > 0 or aura_speed > 0.0)

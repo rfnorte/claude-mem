@@ -65,8 +65,9 @@ func test_every_military_unit_has_combat_data() -> void:
 		var unit: UnitDef = _unit(def_id)
 		if not unit.tags.has(&"military"):
 			continue
-		assert_true(unit.can_attack(), "%s attacks" % unit.id)
-		assert_true(unit.auto_attack, "%s defends itself" % unit.id)
+		# F10: support units (skald) carry an aura instead of a weapon.
+		assert_true(unit.can_attack() or unit.has_support(), "%s attacks or supports" % unit.id)
+		assert_true(unit.auto_attack or not unit.can_attack(), "%s defends itself" % unit.id)
 		assert_gt(unit.attack_cooldown, unit.attack_windup, "%s: windup inside the cooldown" % unit.id)
 		assert_false(unit.cost.is_empty(), "%s has a cost" % unit.id)
 		assert_true(ResourceStock.is_valid_cost(unit.cost), "%s cost uses known resources" % unit.id)
@@ -93,4 +94,4 @@ func test_every_trained_unit_exists_once() -> void:
 			trained[unit_id] = building.id
 	for unit_id: StringName in from_civ_buildings:
 		assert_true(trained.has(unit_id), "%s is also trained in a common building" % unit_id)
-	assert_eq(trained.size(), 13, "villager + 8 military units + 4 unique units")
+	assert_eq(trained.size(), 18, "villager + 9 military units (F10: horse archer) + 8 unique units")

@@ -14,6 +14,7 @@ build_time = 60.0
 max_hp = 1400
 menu_order = 70
 armor_pierce = 5
+trains = Array[StringName]([&"unit.thunderclap_bomb"])
 researches = Array[StringName]([&"tech.imperial_examination", &"tech.refined_powder", &"tech.forging", &"tech.bellows", &"tech.tempered_arrows", &"tech.piercing_tips", &"tech.mail", &"tech.lamellar", &"tech.horse_armour", &"tech.horse_lamellar", &"tech.quilted_jacket", &"tech.brigandine"])
 work_rate = 1.15
 age = 2

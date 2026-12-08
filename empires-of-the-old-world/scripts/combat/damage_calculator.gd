@@ -9,20 +9,24 @@ extends RefCounted
 const AREA_EDGE_FACTOR: float = 0.5
 
 
+## `extra_melee`: melee attack added by a support aura (Combat.boost_attack); only
+## units with a melee attack benefit.
 static func damage(attacker: UnitDef, armor_melee: int, armor_pierce: int, tags: Array[StringName],
-		multiplier: float = 1.0) -> int:
-	var raw: int = maxi(0, attacker.attack_melee - armor_melee) + maxi(0, attacker.attack_pierce - armor_pierce)
+		multiplier: float = 1.0, extra_melee: int = 0) -> int:
+	var melee: int = attacker.attack_melee + extra_melee if attacker.attack_melee > 0 else 0
+	var raw: int = maxi(0, melee - armor_melee) + maxi(0, attacker.attack_pierce - armor_pierce)
 	for tag: StringName in tags:
 		raw += attacker.attack_bonus.get(tag, 0)
 	return maxi(1, roundi(raw * multiplier))
 
 
-static func against_unit(attacker: UnitDef, target: UnitDef, multiplier: float = 1.0) -> int:
-	return damage(attacker, target.armor_melee, target.armor_pierce, target.tags, multiplier)
+static func against_unit(attacker: UnitDef, target: UnitDef, multiplier: float = 1.0, extra_melee: int = 0) -> int:
+	return damage(attacker, target.armor_melee, target.armor_pierce, target.tags, multiplier, extra_melee)
 
 
-static func against_building(attacker: UnitDef, target: BuildingDef, multiplier: float = 1.0) -> int:
-	return damage(attacker, target.armor_melee, target.armor_pierce, target.tags, multiplier)
+static func against_building(attacker: UnitDef, target: BuildingDef, multiplier: float = 1.0,
+		extra_melee: int = 0) -> int:
+	return damage(attacker, target.armor_melee, target.armor_pierce, target.tags, multiplier, extra_melee)
 
 
 ## Multiplier of a unit's own strikes: 1 + low_hp_attack_bonus below half its
