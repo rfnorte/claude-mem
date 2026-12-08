@@ -93,6 +93,7 @@ func _run() -> void:
 	_expect(GameManager.get_session() == null, "finished session discarded")
 	_expect(_root.get_main_menu().continue_button.disabled, "continue disabled after the match ended")
 
+	await _check_campaign()
 	_finish()
 
 
@@ -250,6 +251,32 @@ func _check_civilizations(session: GameSession) -> void:
 	_expect(player.has_researched(&"tech.iron_axes"), "technology researched from the panel")
 	_expect(world.unit_def_for(GameSession.PLAYER, &"unit.villager").gather_factor(&"wood") > 1.0, "its bonus applies")
 	session.get_selection().model.clear()
+
+
+## F9: a campaign mission starts from the briefing with its objectives and its
+## intro dialogue (pausing the simulation); leaving it returns to the campaigns.
+## Nothing is recorded: the mission is left from the pause menu, not finished.
+func _check_campaign() -> void:
+	var menu: MainMenu = _root.get_main_menu()
+	await _press(menu.campaign_button)
+	_expect(menu.is_campaigns_visible() and menu.campaigns.campaign_buttons.size() == 4, "four campaigns listed")
+	await _press(menu.campaigns.campaign_buttons[0])
+	await _press(menu.campaigns.mission_buttons[0])
+	await _press(menu.campaigns.briefing.start_button)
+	_expect_state(GameStateMachine.State.IN_MATCH, "the briefing starts the mission")
+	var session: GameSession = GameManager.get_session()
+	_expect(session.mission_def != null and session.simulation.mission != null, "the mission runs")
+	session.simulation.step(10)
+	session.flush_events()
+	await _frames(STEP_FRAMES)
+	var overlay: MissionOverlay = session.get_hud().mission_overlay
+	_expect(overlay.visible and not overlay.objectives.get_texts().is_empty(), "objectives shown")
+	_expect(overlay.dialogue.is_open() and session.simulation.paused, "the intro dialogue pauses the mission")
+	await _send_action(&"ui_cancel")
+	_expect(not overlay.dialogue.is_open() and not session.simulation.paused, "Esc closes the dialogue and resumes")
+	await _send_action(&"pause_menu")
+	await _press(_root.get_pause_menu().main_menu_button)
+	_expect(menu.is_campaigns_visible(), "leaving a mission returns to the campaigns")
 
 
 ## Walkable cell of `region` nearest to `near`: an army spawned in a closed

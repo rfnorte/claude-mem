@@ -6,6 +6,16 @@ extends GutTest
 const DIR: String = "user://test_profiles/gut"
 
 var _store: ProfileStore
+var _original_console: bool
+
+
+func before_all() -> void:
+	_original_console = Log.console_enabled
+	Log.console_enabled = false  # damaged profiles are reported as warnings on purpose
+
+
+func after_all() -> void:
+	Log.console_enabled = _original_console
 
 
 func before_each() -> void:

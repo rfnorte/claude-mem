@@ -62,6 +62,11 @@ func get_title_text() -> String:
 	return _title.text
 
 
+## The epilogue key shown (only after a victory), or "".
+func get_epilogue_text() -> String:
+	return _epilogue.text if _epilogue.visible else ""
+
+
 func _objective(row: Dictionary, state: int, primary: bool) -> HBoxContainer:
 	var line: HBoxContainer = HBoxContainer.new()
 	var icon: PixelPicture = PixelPicture.new()

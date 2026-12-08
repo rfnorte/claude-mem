@@ -23,7 +23,15 @@ var player: int = 1
 ## Receives the commands of the mission's actions (the match's command queue).
 var submit: Callable
 ## World of the last tick (set at every tick; actions and conditions use it).
-var world: World = null
+## Held weakly: the runner is one of the world's systems, and a strong
+## reference both ways would keep the whole match alive after it ends.
+var world: World:
+	get:
+		return _world.get_ref() as World if _world != null else null
+	set(value):
+		_world = weakref(value) if value != null else null
+
+var _world: WeakRef = null
 
 
 func _init(mission_def: MissionDef, level: int, submit_command: Callable, human: int = 1) -> void:

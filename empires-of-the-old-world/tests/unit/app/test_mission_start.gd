@@ -92,3 +92,13 @@ func test_mission_runs_and_round_trips() -> void:
 	assert_not_null(restored)
 	assert_eq(restored.world.tags.to_dict(), start.simulation.world.tags.to_dict())
 	assert_eq(restored.mission.state.to_dict(), start.simulation.mission.state.to_dict())
+
+
+func test_a_finished_mission_releases_its_world() -> void:  # regression: runner <-> world reference cycle
+	var start: MissionStart = MissionStart.begin(_mission(), 1, World.load_unit_defs())
+	start.simulation.step(10)
+	var world_ref: WeakRef = weakref(start.simulation.world)
+	assert_not_null(start.simulation.mission.world)
+	start = null
+	var freed: bool = world_ref.get_ref() == null
+	assert_true(freed, "the world is freed with its simulation")
