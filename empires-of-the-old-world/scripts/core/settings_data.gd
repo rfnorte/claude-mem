@@ -20,7 +20,7 @@ const SCHEMA: Dictionary = {
 		"resolution": {"default": Vector2i(1920, 1080), "min": Vector2i(1280, 720), "max": Vector2i(7680, 4320)},
 		"vsync": {"default": true},
 		"max_fps": {"default": 0, "min": 0, "max": 500},
-		"ui_scale": {"default": UI_SCALE_AUTO, "min": 0.0, "max": 2.0},
+		"ui_scale": {"default": UI_SCALE_AUTO, "min": 0.0, "max": 4.0},
 	},
 	"audio": {
 		"master_volume": {"default": 0.8, "min": 0.0, "max": 1.0},

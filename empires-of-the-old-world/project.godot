@@ -52,7 +52,7 @@ window/size/viewport_height=1080
 
 [gui]
 
-theme/custom="res://ui/themes/base_theme.tres"
+theme/custom="res://ui/themes/old_world_theme.tres"
 
 [input]
 

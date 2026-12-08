@@ -2,18 +2,36 @@ extends GutTest
 
 
 func test_auto_ui_scale_thresholds() -> void:
+	assert_eq(DisplayMath.auto_ui_scale(480), 1.0)
 	assert_eq(DisplayMath.auto_ui_scale(720), 1.0)
-	assert_eq(DisplayMath.auto_ui_scale(1080), 1.0)
-	assert_eq(DisplayMath.auto_ui_scale(1440), 1.0)
-	assert_eq(DisplayMath.auto_ui_scale(1620), 1.5)
-	assert_eq(DisplayMath.auto_ui_scale(2160), 2.0)
+	assert_eq(DisplayMath.auto_ui_scale(900), 1.0)
+	assert_eq(DisplayMath.auto_ui_scale(1080), 2.0)
+	assert_eq(DisplayMath.auto_ui_scale(1440), 2.0)
+	assert_eq(DisplayMath.auto_ui_scale(2160), 4.0)
+	assert_eq(DisplayMath.auto_ui_scale(4320), DisplayMath.MAX_UI_SCALE)
+
+
+func test_auto_ui_scale_keeps_the_logical_canvas_in_range() -> void:
+	for height: int in [720, 768, 900, 1080, 1200, 1440, 1600, 2160]:
+		var logical: float = height / DisplayMath.auto_ui_scale(height)
+		assert_between(logical, 540.0, 1079.0, "logical height at %d" % height)
 
 
 func test_effective_ui_scale() -> void:
-	assert_eq(DisplayMath.effective_ui_scale(SettingsData.UI_SCALE_AUTO, 2160), 2.0)
-	assert_eq(DisplayMath.effective_ui_scale(1.25, 720), 1.25)
-	assert_eq(DisplayMath.effective_ui_scale(5.0, 720), DisplayMath.MAX_UI_SCALE)
+	assert_eq(DisplayMath.effective_ui_scale(SettingsData.UI_SCALE_AUTO, 2160), 4.0)
+	assert_eq(DisplayMath.effective_ui_scale(2.0, 1080), 2.0)
+	assert_eq(DisplayMath.effective_ui_scale(1.25, 1080), 1.0, "pre-F8 fractions round to whole steps")
+	assert_eq(DisplayMath.effective_ui_scale(1.5, 1080), 2.0)
+	assert_eq(DisplayMath.effective_ui_scale(4.0, 720), 2.0, "capped by the minimum logical height")
+	assert_eq(DisplayMath.effective_ui_scale(5.0, 2160), DisplayMath.MAX_UI_SCALE)
 	assert_eq(DisplayMath.effective_ui_scale(0.5, 720), DisplayMath.MIN_UI_SCALE)
+
+
+func test_ui_scale_is_always_whole() -> void:
+	for height: int in [600, 720, 1080, 1440, 2160]:
+		for setting: float in [SettingsData.UI_SCALE_AUTO, 1.0, 1.25, 1.75, 2.0, 3.0, 4.0]:
+			var scale: float = DisplayMath.effective_ui_scale(setting, height)
+			assert_eq(scale, roundf(scale), "%s at %d" % [setting, height])
 
 
 func test_world_zoom_is_integer() -> void:

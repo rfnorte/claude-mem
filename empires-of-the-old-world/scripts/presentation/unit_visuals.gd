@@ -27,6 +27,9 @@ const ATLASES: Dictionary[StringName, String] = {
 	&"steppe_rider": "res://assets/placeholders/steppe_rider.png",
 	&"ji_halberdier": "res://assets/placeholders/ji_halberdier.png",
 }
+## F8: visuals whose portrait frames the machine from the ground up at 1×
+## (UIPortraitArt) instead of a doubled bust of the rider or soldier.
+const MACHINE_PORTRAITS: Array[StringName] = [&"ram", &"catapult"]
 const FRAME_SIZE: Vector2i = Vector2i(48, 48)
 ## Pixel of the frame that stands on the logical position.
 const FEET: Vector2i = Vector2i(24, 42)

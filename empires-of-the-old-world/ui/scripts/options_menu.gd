@@ -79,7 +79,7 @@ func _populate_choices() -> void:
 	ui_scale_option.add_item(tr("OPTIONS_UI_SCALE_AUTO"))
 	for step: float in DisplayMath.UI_SCALE_STEPS:
 		_ui_scale_values.append(step)
-		ui_scale_option.add_item("%d%%" % roundi(step * 100.0))
+		ui_scale_option.add_item("×%d" % roundi(step))
 	language_option.clear()
 	_locales = SettingsData.SUPPORTED_LOCALES
 	for locale: String in _locales:

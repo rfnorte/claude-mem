@@ -1,0 +1,17 @@
+[remap]
+
+importer="font_data_bmfont"
+type="FontFile"
+uid="uid://d2if55tawjfpd"
+path="res://.godot/imported/old_world_pixel.fnt-106d5ce186fc4b6744bc103a319b842e.fontdata"
+
+[deps]
+
+source_file="res://assets/ui/fonts/old_world_pixel.fnt"
+dest_files=["res://.godot/imported/old_world_pixel.fnt-106d5ce186fc4b6744bc103a319b842e.fontdata"]
+
+[params]
+
+fallbacks=[]
+compress=true
+scaling_mode=1

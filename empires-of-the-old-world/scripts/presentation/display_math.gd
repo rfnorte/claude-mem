@@ -4,7 +4,9 @@ extends RefCounted
 ##
 ## Strategy (TECHNICAL_ARCHITECTURE §13): the window is not stretched; the world
 ## is drawn at integer camera zoom (crisp pixels at any resolution) and the UI is
-## scaled independently through UIRoot.
+## scaled independently through UIRoot. F8 (ADR-056): the UI art is 1× pixel art,
+## so the UI scale is a whole number too: the logical UI canvas stays between
+## 540 and 1079 px high (960×540 at 1080p and 4K, 1280×720 at 720p and 1440p).
 
 const RESOLUTION_PRESETS: Array[Vector2i] = [
 	Vector2i(1280, 720),
@@ -13,26 +15,28 @@ const RESOLUTION_PRESETS: Array[Vector2i] = [
 	Vector2i(2560, 1440),
 	Vector2i(3840, 2160),
 ]
-const UI_SCALE_STEPS: Array[float] = [1.0, 1.25, 1.5, 1.75, 2.0]
+const UI_SCALE_STEPS: Array[float] = [1.0, 2.0, 3.0, 4.0]
 const MIN_UI_SCALE: float = 1.0
-const MAX_UI_SCALE: float = 2.0
+const MAX_UI_SCALE: float = 4.0
+## Automatic scale: one UI pixel per this many screen rows (rounded down).
+const AUTO_UI_ROWS: int = 540
+## A manual scale never shrinks the logical canvas below this height.
+const MIN_LOGICAL_HEIGHT: int = 360
 
 
-## UI scale chosen automatically from the viewport height.
-## Integer-friendly steps keep pixel fonts crisp on common displays.
+## UI scale chosen automatically from the viewport height (a whole number).
 static func auto_ui_scale(viewport_height: int) -> float:
-	if viewport_height >= 2160:
-		return 2.0
-	if viewport_height >= 1620:
-		return 1.5
-	return 1.0
+	return clampf(float(viewport_height / AUTO_UI_ROWS), MIN_UI_SCALE, MAX_UI_SCALE)
 
 
-## Resolves the "automatic" setting (<= 0) and clamps manual values.
+## Resolves the "automatic" setting (<= 0); manual values are rounded to whole
+## steps (settings saved before F8 held 1.25, 1.5…) and capped so the logical
+## canvas keeps MIN_LOGICAL_HEIGHT.
 static func effective_ui_scale(setting: float, viewport_height: int) -> float:
 	if setting <= 0.0:
 		return auto_ui_scale(viewport_height)
-	return clampf(setting, MIN_UI_SCALE, MAX_UI_SCALE)
+	var ceiling: float = clampf(float(viewport_height / MIN_LOGICAL_HEIGHT), MIN_UI_SCALE, MAX_UI_SCALE)
+	return clampf(roundf(setting), MIN_UI_SCALE, ceiling)
 
 
 ## Default integer zoom for the world camera.
