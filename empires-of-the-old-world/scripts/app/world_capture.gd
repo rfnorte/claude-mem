@@ -7,6 +7,7 @@ extends Node
 ## villagers walking among them, placement ghost valid/invalid, a selected
 ## foundation, villagers gathering with the HUD) and of the units (idle,
 ## selected and walking, a crowd with the navigation overlays), then quits.
+## With `--capture-ai` only the match against the AI is shot (AICapture).
 ## Needs a rendering display (xvfb-run on Linux CI). See tools/capture_world.sh.
 
 const LOG_CATEGORY: StringName = &"capture"
@@ -61,6 +62,10 @@ func _run() -> void:
 	var viewport_size: Vector2i = Vector2i(get_viewport().get_visible_rect().size)
 	session.get_hud().world_debug_panel.set_collapsed(true)
 	var tag: String = "%s_%dx%d" % [MapRequest.template_name(session.map_request.template), viewport_size.x, viewport_size.y]
+	if AICapture.requested(OS.get_cmdline_user_args()):
+		await _capture_ai(session, tag)
+		GameManager.request_quit(0)
+		return
 	for zoom: int in CameraMath.ZOOM_LEVELS:
 		camera.set_zoom_level(zoom)
 		camera.set_map_size(map_size)
@@ -173,6 +178,24 @@ func _capture_combat(session: GameSession, tag: String) -> void:
 		camera.center_on(IsoMath.logic_to_iso(own_barracks.centre() + Vector2(2, 0)))
 		await _shot("%s_production_rally_z3" % tag)
 	controller.model.clear()
+
+
+## F7: the AI's base after 10 minutes and its attack on the idle player (AICapture).
+func _capture_ai(session: GameSession, tag: String) -> void:
+	if session.simulation.ais.is_empty() or session.setup == null:
+		Log.warning(LOG_CATEGORY, "no AI opponent in this match: nothing to capture")
+		return
+	var camera: WorldCamera = session.get_world_view().get_camera()
+	AICapture.advance_to(session, AICapture.BASE_SECONDS)
+	camera.set_zoom_level(2)
+	camera.center_on(IsoMath.logic_to_iso(AICapture.ai_centre(session)))
+	await _shot("%s_ai_base_10min_z2" % tag)
+	camera.set_zoom_level(1)
+	await _shot("%s_ai_base_10min_z1" % tag)
+	AICapture.advance_to(session, AICapture.ATTACK_SECONDS)
+	camera.set_zoom_level(2)
+	camera.center_on(IsoMath.logic_to_iso(session.setup.town_center.centre()))
+	await _shot("%s_ai_attack_21min_z2" % tag)
 
 
 ## F6: the four architectures side by side, the tech tree panel, and the town
