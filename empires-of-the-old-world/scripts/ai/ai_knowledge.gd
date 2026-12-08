@@ -60,6 +60,7 @@ func _init(owner_id: int, map_size: Vector2i) -> void:
 	_sectors = Vector2i(ceili(map_size.x / float(SECTOR)), ceili(map_size.y / float(SECTOR)))
 	_explored.resize(_sectors.x * _sectors.y)
 	_seen_at.resize(_sectors.x * _sectors.y)
+	_seen_at.fill(-1)  # never seen: staler than anything seen at tick 0
 	_near_base.resize(_sectors.x * _sectors.y)
 
 

@@ -268,9 +268,20 @@ func _flee(ctx: AIContext) -> void:
 		ctx.issue(RetreatCommand.new(ctx.player_id, endangered), "%d villagers flee" % endangered.size())
 
 
+## The sources' memory plus the pending log line on moved gatherers (so a
+## loaded match writes the same decision log).
 func to_dict() -> Dictionary:
-	return sources.to_dict()
+	var data: Dictionary = sources.to_dict()
+	data["moves"] = _moves.duplicate()
+	data["moves_at"] = _moves_logged_at
+	return data
 
 
 func load_dict(data: Dictionary) -> void:
 	sources.load_dict(data)
+	_moves.clear()
+	var moves: Dictionary = data.get("moves", {})
+	for key: Variant in moves:
+		var count: int = moves[key]
+		_moves[str(key)] = count
+	_moves_logged_at = data.get("moves_at", 0.0)

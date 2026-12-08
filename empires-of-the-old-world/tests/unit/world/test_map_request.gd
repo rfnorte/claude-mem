@@ -41,3 +41,26 @@ func test_round_trip() -> void:
 	var copy: MapRequest = request.duplicate_request()
 	copy.rng_seed = 1
 	assert_eq(request.rng_seed, 77, "duplicate is independent")
+
+
+func test_ai_difficulty_from_args_and_data() -> void:
+	var request: MapRequest = MapRequest.new()
+	assert_eq(request.ai_difficulty, MapRequest.DEFAULT_AI)
+	assert_true(request.has_ai())
+	assert_eq(request.apply_args(["--ai=hard"]).size(), 0)
+	assert_eq(request.ai_difficulty, &"hard")
+	assert_eq(request.apply_args(["--ai=none"]).size(), 0)
+	assert_false(request.has_ai())
+	assert_eq(request.apply_args(["--ai=godlike"]).size(), 1, "unknown difficulty reported")
+	assert_eq(request.ai_difficulty, MapRequest.AI_NONE, "and ignored")
+	request.ai_difficulty = &"easy"
+	var parsed: Dictionary = JSON.parse_string(JSON.stringify(request.to_dict()))
+	assert_eq(MapRequest.from_dict(parsed).ai_difficulty, &"easy")
+	assert_eq(MapRequest.from_dict({}).ai_difficulty, MapRequest.DEFAULT_AI, "older data: the default AI")
+	assert_eq(MapRequest.from_dict({"ai": "nonsense"}).ai_difficulty, MapRequest.DEFAULT_AI)
+
+
+func test_without_ai_is_a_sandbox() -> void:
+	var request: MapRequest = MapRequest.new().without_ai()
+	assert_false(request.has_ai())
+	assert_false(request.duplicate_request().has_ai(), "the copy keeps it")

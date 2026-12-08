@@ -85,7 +85,8 @@ func describe() -> String:
 func to_dict() -> Dictionary:
 	return {"player": player_id, "difficulty": String(difficulty), "state": ctx.state, "since": state_since,
 		"ratio": attack_ratio, "lost": villagers_lost, "resume": resume_state, "last_threat": last_threat_tick, "expansion_age": expansion_age, "last_villagers": _last_villagers,
-		"rng": ctx.rng.state, "budget": ctx.budget.to_dict(), "knowledge": ctx.knowledge.to_dict(),
+		"rng": str(ctx.rng.state),  # text: JSON numbers lose 64-bit precision
+		"budget": ctx.budget.to_dict(), "knowledge": ctx.knowledge.to_dict(),
 		"economy": economy.to_dict(), "military": military.to_dict(), "scout": scout.to_dict(), "metrics": metrics.to_dict(),
 		"log": Array(ctx.decisions)}
 
@@ -105,7 +106,7 @@ static func from_dict(data: Dictionary, world: World, submit: Callable) -> AIPla
 	ai.last_threat_tick = data.get("last_threat", ai.last_threat_tick)
 	ai.expansion_age = data.get("expansion_age", 0)
 	ai._last_villagers = data.get("last_villagers", 0)
-	ai.ctx.rng.state = data.get("rng", ai.ctx.rng.state)
+	ai.ctx.rng.state = str(data.get("rng", ai.ctx.rng.state)).to_int()
 	var budget: Dictionary = data.get("budget", {})
 	var knowledge: Dictionary = data.get("knowledge", {})
 	var economy_data: Dictionary = data.get("economy", {})
