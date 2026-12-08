@@ -105,8 +105,11 @@ static func _from_peace(situation: AISituation, profile: AIProfileDef, attack_ra
 		return Decision.new(current, "")
 	if age_ready and not situation.aging_up:
 		return Decision.new(State.EXPANSION, "%d villagers: next age" % situation.villagers)
-	if current == State.DEVELOPMENT and situation.seconds >= profile.military_start_seconds \
-			and situation.villagers >= situation.villager_target * ECONOMY_READY:
-		return Decision.new(State.MILITARY_PREP, "economy ready (%d/%d villagers)" % [
-			situation.villagers, situation.villager_target])
+	if current == State.DEVELOPMENT and situation.seconds >= profile.military_start_seconds:
+		if situation.villagers >= situation.villager_target * ECONOMY_READY:
+			return Decision.new(State.MILITARY_PREP, "economy ready (%d/%d villagers)" % [
+				situation.villagers, situation.villager_target])
+		if situation.enemy_strength > situation.army_strength:
+			return Decision.new(State.MILITARY_PREP, "enemy army stronger (%.0f vs %.0f)" % [
+				situation.enemy_strength, situation.army_strength])
 	return Decision.new(current, "")

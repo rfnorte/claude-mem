@@ -62,8 +62,20 @@ func _update_guess(ctx: AIContext, military: AIMilitary) -> void:
 		ctx.note("enemy expected around %s" % military.enemy_guess)
 	elif ctx.knowledge.is_explored(military.enemy_guess):
 		var next: Vector2i = ctx.knowledge.nearest_unexplored(military.enemy_guess)
+		if next == Locomotion.NO_CELL and ctx.knowledge.sees(Vector2(military.enemy_guess), 0.0):
+			next = _hunt(ctx, military.enemy_guess)
 		if next != Locomotion.NO_CELL and next != military.enemy_guess:
 			military.enemy_guess = next
+			ctx.note("hunting the enemy around %s" % next)
+
+
+## Map explored, nothing at the guess: where the enemy was last seen, else the
+## sector out of sight for longest (a beaten enemy's villager rebuilds there).
+func _hunt(ctx: AIContext, guess: Vector2i) -> Vector2i:
+	var last: Vector2i = ctx.knowledge.last_enemy_cell
+	if last != Locomotion.NO_CELL and not ctx.knowledge.sees(Vector2(last), 0.0):
+		return last
+	return ctx.knowledge.stalest_sector(guess)
 
 
 func _start_trip(ctx: AIContext, military: AIMilitary) -> void:

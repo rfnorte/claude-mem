@@ -16,6 +16,8 @@ const SIEGE_RADIUS: float = 12.0
 const WOUNDED_SHARE: float = 0.3
 ## Queue length a production building is kept at.
 const QUEUE_AHEAD: int = 2
+## Profiles planning this deep keep up with the enemy army they have seen.
+const PLANNED_DEFENCE_DEPTH: int = 3
 ## A raid of at most this many soldiers may be fought by villagers
 ## (villagers_defend), VILLAGERS_PER_RAIDER each, those within RAID_RESPONSE_RADIUS cells.
 const RAID_MAX_UNITS: int = 3
@@ -36,6 +38,7 @@ func train(ctx: AIContext) -> void:
 	if player.population_room() <= 0 or not _wants_units(ctx):
 		return
 	var used: int = 0
+	var short: bool = false
 	for building: Building in ctx.census.buildings:
 		if used >= ctx.profile.max_production_buildings or not ctx.budget.can_spend():
 			return
@@ -44,11 +47,13 @@ func train(ctx: AIContext) -> void:
 			continue
 		var unit_id: StringName = AIArmyComposer.choose(ctx, building)
 		if unit_id == &"":
-			if at_war(ctx):  # nothing affordable: the gatherers follow what the army lacks
+			# Nothing affordable here: the gatherers follow what the army lacks (once per think),
+			# and another building may still train something the stock pays for.
+			if not short and at_war(ctx):
 				var wanted: StringName = AIArmyComposer.choose(ctx, building, false)
 				if wanted != &"":
 					ctx.add_shortfall(ctx.unit_cost(wanted))
-				return
+					short = true
 			continue
 		var cost: Dictionary[StringName, int] = ctx.unit_cost(unit_id)
 		if _keeps_reserve(ctx, cost) and ctx.buy(TrainUnitCommand.new(ctx.player_id, building.id, unit_id), cost):
@@ -131,8 +136,12 @@ func load_dict(data: Dictionary) -> void:
 
 # --- Internals -----------------------------------------------------------------------------
 
+## At war always; in peace a standing army (share of the population) and, for a
+## planning profile, an army as strong as the enemy's known one.
 func _wants_units(ctx: AIContext) -> bool:
 	if at_war(ctx):
+		return true
+	if ctx.profile.planning_depth >= PLANNED_DEFENCE_DEPTH and ctx.census.army_strength < ctx.knowledge.enemy_strength:
 		return true
 	return ctx.census.army.size() < roundi(ctx.player().population_used * ctx.profile.standing_army_share)
 
@@ -156,8 +165,9 @@ static func at_war(ctx: AIContext) -> bool:
 
 func _defend(ctx: AIContext) -> void:
 	var armed: PackedInt32Array = _armed(ctx, ctx.knowledge.threats)
+	# No region check at home (raiders reach the base; a check could pay a region rebuild).
 	var target: Entity = _pick_target(ctx, armed if not armed.is_empty() else ctx.knowledge.threats,
-		ctx.census.base_centre(), INF)
+		ctx.census.base_centre(), INF, Locomotion.NO_CELL)
 	if target == null:
 		return
 	if not armed.is_empty() and ctx.profile.villagers_defend and armed.size() <= RAID_MAX_UNITS \
@@ -210,7 +220,8 @@ func _lead(ctx: AIContext, index: int) -> void:
 	if ctx.profile.pull_back_wounded:
 		ids = _pull_back_wounded(ctx, index, ids)
 	var centre: Vector2 = _centre(ctx, ids)
-	var enemy: Entity = _pick_target(ctx, ctx.knowledge.visible_enemies, centre, ENGAGE_RADIUS)
+	var from: Vector2i = ctx.world.get_entity(ids[0]).get_cell()
+	var enemy: Entity = _pick_target(ctx, ctx.knowledge.visible_enemies, centre, ENGAGE_RADIUS, from)
 	if enemy != null:
 		var free: PackedInt32Array = _not_fighting(ctx, ids, enemy.id)
 		if not free.is_empty():
@@ -250,13 +261,18 @@ func _target_building(ctx: AIContext, index: int, centre: Vector2) -> int:
 	return ids[index % ids.size()]
 
 
-## The weakest (focus fire) or the nearest of `candidates` within `radius` of `point`.
-func _pick_target(ctx: AIContext, candidates: PackedInt32Array, point: Vector2, radius: float) -> Entity:
+## The weakest (focus fire) or the nearest of `candidates` within `radius` of
+## `point`; one walled off from `from` (a unit's cell) is skipped, as an order
+## on it would keep the army chasing for ever.
+func _pick_target(ctx: AIContext, candidates: PackedInt32Array, point: Vector2, radius: float,
+		from: Vector2i) -> Entity:
 	var best: Entity = null
 	var best_key: float = INF
 	for unit_id: int in candidates:
 		var entity: Entity = ctx.world.get_entity(unit_id)
 		if entity == null or entity.hp <= 0:
+			continue
+		if from != Locomotion.NO_CELL and not ctx.world.regions.same_region(from, entity.get_cell()):
 			continue
 		var distance: float = entity.position.distance_to(point)
 		if distance > radius:

@@ -31,6 +31,9 @@ var enemy_mix: Dictionary[StringName, float] = {}
 var resource_sites: Dictionary[StringName, PackedInt32Array] = {}
 ## Estimated strength of the enemy army (see unit_strength).
 var enemy_strength: float = 0.0
+## Cell where an enemy was last seen (NO_CELL before the first sighting): the
+## hunt for a beaten enemy's last villager starts there.
+var last_enemy_cell: Vector2i = Locomotion.NO_CELL
 ## Strength of the enemies threatening the base.
 var threat_strength: float = 0.0
 
@@ -44,6 +47,9 @@ var _unseen_sites: PackedInt32Array = PackedInt32Array()
 ## After a load the explored sectors are catalogued again on the next refresh.
 var _pending_catalogue: bool = false
 var _explored: PackedByteArray = PackedByteArray()
+## World tick at which each sector was last within sight (for the hunt).
+var _seen_at: PackedInt32Array = PackedInt32Array()
+var _now: int = 0
 var _near_base: PackedByteArray = PackedByteArray()
 ## Sector index -> observers [x, y, sight², ...] (reused between refreshes).
 var _observers: Dictionary[int, PackedFloat32Array] = {}
@@ -53,6 +59,7 @@ func _init(owner_id: int, map_size: Vector2i) -> void:
 	player_id = owner_id
 	_sectors = Vector2i(ceili(map_size.x / float(SECTOR)), ceili(map_size.y / float(SECTOR)))
 	_explored.resize(_sectors.x * _sectors.y)
+	_seen_at.resize(_sectors.x * _sectors.y)
 	_near_base.resize(_sectors.x * _sectors.y)
 
 
@@ -67,6 +74,7 @@ static func unit_strength(def: UnitDef, hp: int = -1) -> float:
 
 func refresh(world: World, defend_radius: float) -> void:
 	_world = world
+	_now = world.tick_count
 	if _pending_catalogue:
 		_pending_catalogue = false
 		for index: int in _explored.size():
@@ -89,6 +97,7 @@ func refresh(world: World, defend_radius: float) -> void:
 				visible_animals.append(entity.id)
 			continue
 		visible_enemies.append(entity.id)
+		last_enemy_cell = Vector2i(entity.position.floor())
 		var strength: float = unit_strength(entity.def, entity.hp)
 		seen_strength += strength
 		if strength > 0.0:
@@ -144,6 +153,20 @@ func nearest_unexplored(from: Vector2i) -> Vector2i:
 	return best
 
 
+## Centre cell of the sector out of sight for longest (ties: nearest to `from`);
+## where an army hunts once the whole map is explored and no building is known.
+func stalest_sector(from: Vector2i) -> Vector2i:
+	var best: Vector2i = Locomotion.NO_CELL
+	var best_key: Vector2i = Vector2i(1 << 30, 1 << 30)
+	for index: int in _seen_at.size():
+		var centre: Vector2i = Vector2i(index % _sectors.x, index / _sectors.x) * SECTOR + Vector2i(SECTOR / 2, SECTOR / 2)
+		var key: Vector2i = Vector2i(_seen_at[index], (centre - from).length_squared())
+		if key.x < best_key.x or (key.x == best_key.x and key.y < best_key.y):
+			best = centre
+			best_key = key
+	return best
+
+
 ## Remembered enemy building nearest to `from` (0 when none is known).
 func nearest_known_building(from: Vector2) -> int:
 	var best_id: int = 0
@@ -168,7 +191,7 @@ func to_dict() -> Dictionary:
 	for unit_id: StringName in enemy_mix:
 		mix[String(unit_id)] = enemy_mix[unit_id]
 	return {"explored": Marshalls.raw_to_base64(_explored), "buildings": buildings, "mix": mix,
-		"strength": enemy_strength}
+		"strength": enemy_strength, "seen_at": Array(_seen_at), "last_enemy": [last_enemy_cell.x, last_enemy_cell.y]}
 
 
 func load_dict(data: Dictionary) -> void:
@@ -190,6 +213,16 @@ func load_dict(data: Dictionary) -> void:
 		var count: float = mix[key]
 		enemy_mix[StringName(str(key))] = count
 	enemy_strength = data.get("strength", 0.0)
+	var seen_at: Array = data.get("seen_at", [])
+	if seen_at.size() == _seen_at.size():
+		for index: int in seen_at.size():
+			var at: int = seen_at[index]
+			_seen_at[index] = at
+	var last: Array = data.get("last_enemy", [])
+	if last.size() == 2:
+		var x: int = last[0]
+		var y: int = last[1]
+		last_enemy_cell = Vector2i(x, y)
 
 
 # --- Internals -----------------------------------------------------------------------------
@@ -218,6 +251,7 @@ func _add_observer(point: Vector2, sight: float) -> void:
 			if cell.x >= 0 and cell.y >= 0 and cell.x < _sectors.x and cell.y < _sectors.y \
 					and dx * dx + dy * dy <= reach * reach:
 				var sector_index: int = cell.y * _sectors.x + cell.x
+				_seen_at[sector_index] = _now
 				if _explored[sector_index] == 0:
 					_explored[sector_index] = 1
 					_catalogue(cell)
