@@ -30,7 +30,8 @@ static func begin(sim: MatchSimulation, request: MapRequest) -> SessionStart:
 
 
 func _begin_versus_ai(sim: MatchSimulation, request: MapRequest) -> void:
-	var match_start: MatchStart = MatchStart.two_players(sim, PLAYER, ENEMY, request.rng_seed)
+	var match_start: MatchStart = MatchStart.two_players(sim, PLAYER, ENEMY, request.rng_seed,
+		MapGenerator.is_symmetric(request.template))
 	if match_start == null:
 		problem = "no two connected starts on %s; playing without an opponent" % request.describe()
 		return

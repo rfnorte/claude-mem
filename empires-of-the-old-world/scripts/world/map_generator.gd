@@ -8,7 +8,9 @@ extends RefCounted
 ## - TEST_PATTERN: fixed layout with every terrain, every obstacle size ringed by
 ##   trees (depth-sort check), axis markers and corner rocks (orientation check);
 ## - CONTINENTAL: noise-based terrain (lakes, shores, forests, mountains) with
-##   scattered rocks, boulders, outcrops and gold/stone mines.
+##   scattered rocks, boulders, outcrops and gold/stone mines;
+## - the GDD §10 map types (F10): a MapTypeDef from data/maps/templates built
+##   point-symmetric by TypedMapBuilder (fair starts by construction).
 ## Player start positions (town centre, villagers, nearby resources) are added
 ## by the match setup, not here.
 
@@ -38,6 +40,7 @@ const CELLS_PER_BOULDER: int = 1400
 const CELLS_PER_OUTCROP: int = 3500
 const CELLS_PER_GOLD_MINE: int = 1800
 const CELLS_PER_STONE_MINE: int = 2400
+const MAP_TYPE_DIR: String = "res://data/maps/templates"
 
 var _terrain_dir: String
 
@@ -57,7 +60,23 @@ func generate(request: MapRequest) -> WorldMap:
 			_build_test_pattern(world_map)
 		MapRequest.Template.CONTINENTAL:
 			_build_continental(world_map, request.rng_seed)
+		_:
+			var def: MapTypeDef = map_type(request.template)
+			assert(def != null, "no map type for %s" % MapRequest.template_name(request.template))
+			if def != null:
+				TypedMapBuilder.new(world_map, def).build(request.rng_seed)
 	return world_map
+
+
+## True for the point-symmetric map types (the starts can be set up mirrored).
+static func is_symmetric(template: MapRequest.Template) -> bool:
+	return map_type(template) != null
+
+
+## The MapTypeDef of a GDD §10 template; null for the technical templates.
+static func map_type(template: MapRequest.Template) -> MapTypeDef:
+	var path: String = "%s/%s.tres" % [MAP_TYPE_DIR, MapRequest.template_name(template)]
+	return load(path) as MapTypeDef if ResourceLoader.exists(path) else null
 
 
 # --- Test pattern ------------------------------------------------------------------

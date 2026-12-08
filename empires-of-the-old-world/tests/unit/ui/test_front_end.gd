@@ -25,6 +25,18 @@ func test_setup_shows_the_request() -> void:
 	assert_eq(setup.get_player_civ(), &"civ.byzantine", "unknown civilization: the first card")
 
 
+func test_setup_offers_the_map_types_with_their_note() -> void:
+	var setup: BattleSetup = _setup()
+	assert_eq(setup.template_option.item_count, BattleSetup.MENU_TEMPLATES.size(), "5 GDD map types + 2 technical")
+	assert_eq(setup.template_option.get_item_text(0), "MAP_DANUBE_PLAINS", "GDD map types first")
+	watch_signals(setup)
+	setup.template_option.select(1)
+	setup.template_option.item_selected.emit(1)
+	assert_signal_emitted_with_parameters(setup, "map_changed", [MapRequest.Template.FJORDS, 128, 42])
+	assert_string_contains(setup.map_note.text, tr("MAP_FJORDS_DESC"))
+	assert_string_contains(setup.map_note.text, tr("CIV_VIKING"), "the favoured civilization is named")
+
+
 func test_setup_cards_emit_the_civilizations() -> void:
 	var setup: BattleSetup = _setup()
 	watch_signals(setup)

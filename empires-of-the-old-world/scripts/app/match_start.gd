@@ -15,7 +15,10 @@ var cells: Array[Vector2i] = []
 
 
 ## Sets up `first` and `second`; null when the map has no two connected starts.
-static func two_players(sim: MatchSimulation, first: int, second: int, rng_seed: int) -> MatchStart:
+## `mirrored` (F10, point-symmetric map types): the second start is the mirror
+## image of the first (MatchSetup.mirror_of), so both are identical.
+static func two_players(sim: MatchSimulation, first: int, second: int, rng_seed: int,
+		mirrored: bool = false) -> MatchStart:
 	var start: MatchStart = MatchStart.new()
 	start.cells = MatchSetup.start_cells(sim.world)
 	if start.cells.size() < 2:
@@ -23,7 +26,9 @@ static func two_players(sim: MatchSimulation, first: int, second: int, rng_seed:
 	var players: Array[int] = [first, second]
 	for index: int in players.size():
 		var setup: MatchSetup = MatchSetup.new(sim.world, rng_seed + index * SECOND_SEED_OFFSET)
-		if not setup.set_up_player(players[index], start.cells[index]):
+		var placed: bool = setup.mirror_of(players[index], start.setups[0]) if mirrored and index == 1 \
+			else setup.set_up_player(players[index], start.cells[index])
+		if not placed:
 			return null
 		start.setups.append(setup)
 	PopulationSystem.recount(sim.world)
@@ -35,7 +40,7 @@ static func two_players(sim: MatchSimulation, first: int, second: int, rng_seed:
 static func ai_match(request: MapRequest, levels: Array[StringName], civs: Array[StringName]) -> MatchSimulation:
 	var world_map: WorldMap = MapGenerator.new().generate(request)
 	var sim: MatchSimulation = MatchSimulation.create(world_map, World.load_unit_defs())
-	if two_players(sim, 1, 2, request.rng_seed) == null:
+	if two_players(sim, 1, 2, request.rng_seed, MapGenerator.is_symmetric(request.template)) == null:
 		return null
 	for index: int in 2:
 		sim.world.set_civilization(index + 1, civs[index])

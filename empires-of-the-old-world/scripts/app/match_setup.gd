@@ -70,6 +70,31 @@ func set_up_player(player: int, near: Vector2i) -> bool:
 	return true
 
 
+## Sets up `player` as the mirror image (180° about the map centre) of
+## `model`'s start: town centre, villagers, guaranteed resources and animals
+## (F10, point-symmetric map types: both starts are then identical). False
+## when the mirrored town centre does not fit.
+func mirror_of(player: int, model: MatchSetup) -> bool:
+	_world.add_player(player)
+	var size: Vector2i = _world.map.get_size()
+	var def: BuildingDef = model.town_center.def
+	var origin: Vector2i = size - model.town_center.origin - def.footprint
+	if not _site_is_free(_world, Rect2i(origin, def.footprint).grow(MARGIN)):
+		return false
+	town_center = _world.add_building(def, player, origin, true)
+	for villager: Entity in model.villagers:
+		villagers.append(_world.add_unit(villager.def, player, size - Vector2i.ONE - villager.get_cell()))
+	for source_id: int in model.placed_sources:
+		var source: MapObstacle = _world.map.get_obstacle(source_id)
+		var placed: int = _world.map.place_obstacle(source.def.id, size - source.origin - source.def.footprint)
+		if placed != 0:
+			placed_sources.append(placed)
+	for animal: Entity in model.animals:
+		animals.append(_world.add_unit(animal.def, 0, size - Vector2i.ONE - animal.get_cell()))
+	PopulationSystem.recount(_world)
+	return true
+
+
 ## Cells to set up two opponents around (see START_LAYOUTS): each is the
 ## centre of a free town-centre site, both in the same land region. Empty when
 ## no layout fits (tiny or broken maps).

@@ -4,15 +4,23 @@ extends RefCounted
 ## civilizations of the player and of the opponent (ids of data/civilizations;
 ## empty = no civilization). Until the skirmish set-up screen exists (M2) this
 ## is the whole match request.
-## Command line (after `--`): --map-template=flat|test_pattern|continental,
+## Command line (after `--`): --map-template=<TEMPLATE_NAMES entry>,
 ## --map-size=<n> or <w>x<h>, --map-seed=<int>, --civ=<name>|none,
 ## --enemy-civ=<name>|none (name: byzantine, viking, mongol, chinese),
 ## --ai=easy|normal|hard|none (F7: difficulty of the AI opponent; none = no
 ## opponent, the sandbox of the earlier phases).
 
-enum Template { FLAT, TEST_PATTERN, CONTINENTAL }
+## F10: the GDD §10 map types follow the three technical templates; each is a
+## MapTypeDef in data/maps/templates/<name>.tres.
+enum Template { FLAT, TEST_PATTERN, CONTINENTAL, DANUBE_PLAINS, FJORDS, YELLOW_RIVER, ANATOLIAN_HILLS, ARENA }
 
-const TEMPLATE_NAMES: PackedStringArray = ["flat", "test_pattern", "continental"]
+const TEMPLATE_NAMES: PackedStringArray = [
+	"flat", "test_pattern", "continental", "danube_plains", "fjords", "yellow_river", "anatolian_hills", "arena",
+]
+## Free-battle map types (GDD §10), in menu order.
+const MAP_TYPES: Array[Template] = [
+	Template.DANUBE_PLAINS, Template.FJORDS, Template.YELLOW_RIVER, Template.ANATOLIAN_HILLS, Template.ARENA,
+]
 ## GDD §2: Small 96², Medium 128², Large 160². "Test" is for quick debugging.
 const SIZE_PRESETS: Array[int] = [48, 96, 128, 160]
 const DEFAULT_SIZE: int = 128

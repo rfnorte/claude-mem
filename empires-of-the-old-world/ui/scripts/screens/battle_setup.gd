@@ -11,8 +11,13 @@ signal map_changed(template: int, size: int, map_seed: int)
 signal start_requested
 signal back_requested
 
-## Templates offered in the menu (test_pattern stays a command-line debug map).
-const MENU_TEMPLATES: Array[int] = [MapRequest.Template.CONTINENTAL, MapRequest.Template.FLAT]
+## Templates offered in the menu: the GDD §10 map types (F10), then the
+## technical ones (test_pattern stays a command-line debug map).
+const MENU_TEMPLATES: Array[int] = [
+	MapRequest.Template.DANUBE_PLAINS, MapRequest.Template.FJORDS, MapRequest.Template.YELLOW_RIVER,
+	MapRequest.Template.ANATOLIAN_HILLS, MapRequest.Template.ARENA, MapRequest.Template.CONTINENTAL,
+	MapRequest.Template.FLAT,
+]
 const MENU_SIZES: Array[int] = [96, 128, 160]
 const SIZE_KEYS: Dictionary[int, String] = {96: "SETUP_SIZE_SMALL", 128: "SETUP_SIZE_MEDIUM", 160: "SETUP_SIZE_LARGE"}
 const CARD_SIZE: Vector2 = Vector2(96, 64)
@@ -25,6 +30,8 @@ var ai_option: OptionButton = OptionButton.new()
 var template_option: OptionButton = OptionButton.new()
 var size_option: OptionButton = OptionButton.new()
 var seed_edit: LineEdit = LineEdit.new()
+## Description of the selected map type and the civilization it favours.
+var map_note: Label = Label.new()
 
 var _civs: DefCatalog = World.load_civ_defs()
 ## Player cards, in catalog order; enemy options: "" (none) first.
@@ -125,9 +132,15 @@ func _settings_column() -> VBoxContainer:
 	ai_option.item_selected.connect(func(index: int) -> void: ai_changed.emit(_ai_levels[index]))
 	column.add_child(_row("MENU_AI", ai_option))
 	column.add_child(_heading("SETUP_MAP"))
-	template_option.item_selected.connect(func(_index: int) -> void: _emit_map())
+	template_option.item_selected.connect(func(_index: int) -> void:
+		_show_map_note()
+		_emit_map())
 	size_option.item_selected.connect(func(_index: int) -> void: _emit_map())
 	column.add_child(_row("SETUP_MAP_TYPE", template_option))
+	map_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	map_note.custom_minimum_size = Vector2(FIELD_WIDTH * 1.8, 0)
+	map_note.theme_type_variation = UIThemeBuilder.DIM_LABEL
+	column.add_child(map_note)
 	column.add_child(_row("SETUP_MAP_SIZE", size_option))
 	seed_edit.placeholder_text = "SETUP_SEED_RANDOM"
 	seed_edit.max_length = 6
@@ -192,6 +205,7 @@ func set_map(template: int, map_size: int, map_seed: int) -> void:
 	for item: int in _templates:
 		template_option.add_item("MAP_" + MapRequest.template_name(item).to_upper())
 	template_option.select(_templates.find(template))
+	_show_map_note()
 	_sizes.assign(MENU_SIZES)
 	if not _sizes.has(map_size):
 		_sizes.append(map_size)
@@ -243,6 +257,17 @@ func _on_seed_changed(text: String) -> void:
 
 func _emit_civs() -> void:
 	civilizations_changed.emit(_player_civ, _enemy_ids[maxi(enemy_civ_option.selected, 0)])
+
+
+func _show_map_note() -> void:
+	var template: MapRequest.Template = _templates[maxi(template_option.selected, 0)] as MapRequest.Template
+	var def: MapTypeDef = MapGenerator.map_type(template)
+	var key: String = "MAP_%s_DESC" % MapRequest.template_name(template).to_upper()
+	var text: String = tr(key) if def == null else tr(def.description_key)
+	if def != null and not def.favoured_civ.is_empty():
+		var civ: CivilizationDef = _civs.get_by_id(def.favoured_civ) as CivilizationDef
+		text += "\n" + tr("SETUP_MAP_FAVOURS") % tr(civ.name_key)
+	map_note.text = text
 
 
 func _emit_map() -> void:

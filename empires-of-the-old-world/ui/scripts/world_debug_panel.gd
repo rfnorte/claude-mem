@@ -12,7 +12,6 @@ signal spawn_requested(count: int)
 signal army_requested(count: int, enemy: bool)
 signal resources_requested
 
-const TEMPLATE_KEYS: PackedStringArray = ["MAP_TEMPLATE_FLAT", "MAP_TEMPLATE_TEST_PATTERN", "MAP_TEMPLATE_CONTINENTAL"]
 
 var _syncing: bool = false
 
@@ -143,8 +142,8 @@ static func _row_button(row: HBoxContainer, key: String, action: Callable) -> Bu
 
 func _populate_choices() -> void:
 	template_option.clear()
-	for key: String in TEMPLATE_KEYS:
-		template_option.add_item(tr(key))
+	for template_name: String in MapRequest.TEMPLATE_NAMES:  # option index = MapRequest.Template
+		template_option.add_item(tr("MAP_" + template_name.to_upper()))
 	if size_option.item_count == 0:
 		for preset: int in MapRequest.SIZE_PRESETS:
 			size_option.add_item("%d×%d" % [preset, preset])

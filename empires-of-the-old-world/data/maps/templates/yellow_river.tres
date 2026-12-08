@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MapTypeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/map_type_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"map.yellow_river"
+name_key = "MAP_YELLOW_RIVER"
+description_key = "MAP_YELLOW_RIVER_DESC"
+favoured_civ = &"civ.chinese"
+water_below = -0.6
+shore_below = -0.55
+mountain_above = 0.6
+foothill_above = 0.5
+forest_above = 0.35
+dry_below = -0.5
+cells_per_boulder = 2400
+cells_per_outcrop = 5000
+cells_per_gold_mine = 1800
+cells_per_stone_mine = 2400
+river_width = 5
+river_meander = 6.0
+river_wavelength = 56.0
+ford_count = 3
+ford_width = 6
+ford_spacing = 28.0

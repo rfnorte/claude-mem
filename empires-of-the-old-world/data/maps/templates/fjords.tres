@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MapTypeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/map_type_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"map.fjords"
+name_key = "MAP_FJORDS"
+description_key = "MAP_FJORDS_DESC"
+favoured_civ = &"civ.viking"
+elevation_frequency = 0.05
+moisture_frequency = 0.06
+water_below = -0.22
+shore_below = -0.17
+mountain_above = 0.45
+foothill_above = 0.38
+forest_above = -0.12
+dry_below = -0.6
+cells_per_boulder = 1800
+cells_per_outcrop = 4000
+cells_per_gold_mine = 1800
+cells_per_stone_mine = 2400
+passage_width = 4

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MapTypeDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/map_type_def.gd" id="1_def"]
+
+[resource]
+script = ExtResource("1_def")
+id = &"map.danube_plains"
+name_key = "MAP_DANUBE_PLAINS"
+description_key = "MAP_DANUBE_PLAINS_DESC"
+favoured_civ = &"civ.mongol"
+water_below = -0.55
+shore_below = -0.5
+mountain_above = 0.7
+foothill_above = 0.6
+forest_above = 0.45
+dry_below = -0.4
+tree_chance = 0.004
+cells_per_boulder = 2000
+cells_per_outcrop = 5000
+cells_per_gold_mine = 1800
+cells_per_stone_mine = 2400
