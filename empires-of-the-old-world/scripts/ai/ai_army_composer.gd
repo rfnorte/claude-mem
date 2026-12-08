@@ -15,8 +15,10 @@ const SHARE_PENALTY: float = 0.5
 
 
 ## Unit id to train at `building` now ("" when nothing is open or affordable).
-static func choose(ctx: AIContext, building: Building) -> StringName:
-	var options: Array[StringName] = _options(ctx, building)
+## With `affordable` false, the unit it would train with enough resources
+## (what the army then asks the gatherers for).
+static func choose(ctx: AIContext, building: Building, affordable: bool = true) -> StringName:
+	var options: Array[StringName] = _options(ctx, building, affordable)
 	if options.is_empty():
 		return &""
 	if not ctx.profile.uses_counters or ctx.knowledge.enemy_mix.is_empty():
@@ -78,12 +80,13 @@ static func _is_preferred(ctx: AIContext, def: UnitDef) -> bool:
 	return ctx.profile.army_units.has(def.id) or ctx.profile.army_units.has(def.line_id())
 
 
-## Military units `building` trains for the player now and that it can afford.
-static func _options(ctx: AIContext, building: Building) -> Array[StringName]:
+## Military units `building` trains for the player now (and that it can afford).
+static func _options(ctx: AIContext, building: Building, affordable: bool) -> Array[StringName]:
 	var options: Array[StringName] = []
 	var age: int = ctx.player().age
 	for unit_id: StringName in TechTree.trainable_at(ctx.world, building):
 		var def: UnitDef = ctx.world.unit_def_for(ctx.player_id, unit_id)
-		if def != null and def.age <= age and def.tags.has(&"military") and ctx.can_afford(def.cost):
+		if def != null and def.age <= age and def.tags.has(&"military") \
+				and (not affordable or ctx.can_afford(def.cost)):
 			options.append(unit_id)
 	return options

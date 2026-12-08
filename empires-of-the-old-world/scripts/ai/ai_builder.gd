@@ -18,6 +18,8 @@ const DROPOFFS: Dictionary[StringName, StringName] = {
 ## Buildings tried, in order, to meet an age's building requirement.
 const AGE_BUILDINGS: Array[StringName] = [&"building.mill", &"building.lumber_camp", &"building.mining_camp",
 	&"building.barracks", &"building.blacksmith", &"building.archery_range", &"building.stable"]
+## Farms under construction at once (more when several farmers lack one).
+const MAX_FARMS_BUILDING: int = 2
 ## Gatherers of a type sampled to judge the walk to their drop-off.
 const DROPOFF_SAMPLE: int = 5
 ## Rings (cells) searched: near a resource, around mills/town centre for farms, around the base.
@@ -50,7 +52,6 @@ class Wish:
 
 func run(ctx: AIContext) -> void:
 	var wishes: Array[Wish] = plan(ctx)
-	ctx.shortfall.clear()
 	_planned.clear()
 	var reserved: Dictionary[StringName, bool] = {}
 	for wish: Wish in wishes:
@@ -59,7 +60,7 @@ func run(ctx: AIContext) -> void:
 			continue  # would spend what a more important wish is saving
 		if not ctx.can_afford(cost):
 			if ctx.profile.saves_for_priority:
-				_set_shortfall(ctx, cost)
+				ctx.add_shortfall(cost)
 				for resource_type: StringName in cost:
 					reserved[resource_type] = true
 			continue
@@ -73,7 +74,8 @@ func plan(ctx: AIContext) -> Array[Wish]:
 	var at_war: bool = ctx.state in [AIStrategy.State.MILITARY_PREP, AIStrategy.State.ATTACK]
 	_wish_house(ctx, wishes)
 	if ctx.state == AIStrategy.State.DEFENSE:
-		_wish_production(ctx, wishes, true)  # a base under attack still needs somewhere to train what it can pay for
+		if not _has_production(ctx):
+			_wish_production(ctx, wishes, true)  # a base under attack needs somewhere to train
 	else:
 		_wish_build_order(ctx, wishes)
 		_wish_age(ctx, wishes)
@@ -130,7 +132,7 @@ func _wish_age(ctx: AIContext, wishes: Array[Wish]) -> void:
 
 ## Drop-offs near resources gathered far from one, and farms when food runs out.
 func _wish_dropoffs(ctx: AIContext, wishes: Array[Wish]) -> void:
-	if ctx.farms_wanted > 0 and _unfinished(ctx, FARM) == 0:
+	if ctx.farms_wanted > 0 and _unfinished(ctx, FARM) < mini(ctx.farms_wanted, MAX_FARMS_BUILDING):
 		var farm: Wish = Wish.new(BuildOrderStep.Kind.BUILD, FARM, 85, "%d farmers without food" % ctx.farms_wanted)
 		wishes.append(farm)
 	for resource_type: StringName in DROPOFFS:
@@ -155,6 +157,13 @@ func _wish_production(ctx: AIContext, wishes: Array[Wish], at_war: bool) -> void
 				and _possible(ctx, BuildOrderStep.Kind.BUILD, building_id):
 			wishes.append(Wish.new(BuildOrderStep.Kind.BUILD, building_id, 70 if at_war else 45, "army production"))
 			return
+
+
+func _has_production(ctx: AIContext) -> bool:
+	for building_id: StringName in ctx.profile.production_buildings:
+		if ctx.census.count_buildings(building_id) > 0:
+			return true
+	return false
 
 
 func _wish_techs(ctx: AIContext, wishes: Array[Wish], techs: Array[StringName], priority: int) -> void:
@@ -270,14 +279,6 @@ static func _touches(cost: Dictionary[StringName, int], reserved: Dictionary[Str
 		if reserved.has(resource_type):
 			return true
 	return false
-
-
-func _set_shortfall(ctx: AIContext, cost: Dictionary[StringName, int]) -> void:
-	var stock: ResourceStock = ctx.player().stock
-	for resource_type: StringName in cost:
-		var missing: int = cost[resource_type] - stock.amount(resource_type)
-		if missing > 0:
-			ctx.shortfall[resource_type] = ctx.shortfall.get(resource_type, 0) + missing
 
 
 # --- Queries ---------------------------------------------------------------------------------

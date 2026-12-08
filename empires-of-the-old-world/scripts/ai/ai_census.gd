@@ -95,6 +95,18 @@ func take_workers(point: Vector2, count: int) -> PackedInt32Array:
 	return ids
 
 
+## True when `point` is within `distance` cells of a finished own building
+## (a unit there has nowhere closer to retreat to).
+func near_building(point: Vector2, distance: float) -> bool:
+	for building: Building in buildings:
+		if not building.complete or building.def.id == &"building.farm":
+			continue
+		var rect: Rect2 = Rect2(building.rect()).grow(distance)
+		if rect.has_point(point):
+			return true
+	return false
+
+
 func base_centre() -> Vector2:
 	if town_center != null:
 		return town_center.centre()

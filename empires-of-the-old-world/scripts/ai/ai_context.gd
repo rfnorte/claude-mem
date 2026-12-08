@@ -16,7 +16,8 @@ var census: AICensus = AICensus.new()
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Current strategic state (AIStrategy.State).
 var state: int = AIStrategy.State.DEVELOPMENT
-## Resources the top purchase still lacks (adaptive gathering), refreshed by AIBuilder.
+## Resources the top purchases still lack (adaptive gathering): cleared once the
+## economy has used it each decision, then filled by the army and the builder.
 var shortfall: Dictionary[StringName, int] = {}
 ## Food sources missing: set by AIEconomy when idle farmers found no farm.
 var farms_wanted: int = 0
@@ -83,6 +84,15 @@ func buy(command: Command, cost: Dictionary[StringName, int], reason: String = "
 	for resource_type: StringName in cost:
 		committed[resource_type] = committed.get(resource_type, 0) + cost[resource_type]
 	return true
+
+
+## Adds what `cost` lacks beyond the stock to the shortfall.
+func add_shortfall(cost: Dictionary[StringName, int]) -> void:
+	var stock: ResourceStock = player().stock
+	for resource_type: StringName in cost:
+		var missing: int = cost[resource_type] - stock.amount(resource_type)
+		if missing > 0:
+			shortfall[resource_type] = shortfall.get(resource_type, 0) + missing
 
 
 func unit_cost(unit_id: StringName) -> Dictionary[StringName, int]:

@@ -144,7 +144,10 @@ func _progress(sim: MatchSimulation, player_id: int) -> int:
 
 
 func _can_buy_something(sim: MatchSimulation, ai: AIPlayer) -> bool:
-	var stock: ResourceStock = sim.world.get_player(ai.player_id).stock
+	var player: PlayerState = sim.world.get_player(ai.player_id)
+	if player.population_room() <= 0:
+		return false
+	var stock: ResourceStock = player.stock
 	var units: Array[StringName] = [&"unit.villager"]
 	units.append_array(ai.ctx.profile.army_units)
 	for unit_id: StringName in units:

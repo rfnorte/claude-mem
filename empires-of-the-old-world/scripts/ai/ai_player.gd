@@ -145,6 +145,7 @@ func _think() -> void:
 		military.command(ctx)
 	mark = _phase(&"strategy", mark)
 	economy.run(ctx)
+	ctx.shortfall.clear()  # the economy used last decision's; the army and the builder set this one's
 	mark = _phase(&"economy", mark)
 	if AIMilitary.at_war(ctx):
 		military.train(ctx)  # at war the army is bought before buildings and research

@@ -43,8 +43,15 @@ func train(ctx: AIContext) -> void:
 				or building.queue.size() >= QUEUE_AHEAD:
 			continue
 		var unit_id: StringName = AIArmyComposer.choose(ctx, building)
-		if unit_id != &"" and _keeps_reserve(ctx, ctx.unit_cost(unit_id)) \
-				and ctx.buy(TrainUnitCommand.new(ctx.player_id, building.id, unit_id), ctx.unit_cost(unit_id)):
+		if unit_id == &"":
+			if at_war(ctx):  # nothing affordable: the gatherers follow what the army lacks
+				var wanted: StringName = AIArmyComposer.choose(ctx, building, false)
+				if wanted != &"":
+					ctx.add_shortfall(ctx.unit_cost(wanted))
+				return
+			continue
+		var cost: Dictionary[StringName, int] = ctx.unit_cost(unit_id)
+		if _keeps_reserve(ctx, cost) and ctx.buy(TrainUnitCommand.new(ctx.player_id, building.id, unit_id), cost):
 			used += 1
 
 
@@ -266,7 +273,7 @@ func _pull_back_wounded(ctx: AIContext, index: int, ids: PackedInt32Array) -> Pa
 	var wounded: PackedInt32Array = PackedInt32Array()
 	for unit_id: int in ids:
 		var entity: Entity = ctx.world.get_entity(unit_id)
-		if entity.hp < entity.def.max_hp * WOUNDED_SHARE:
+		if entity.hp < entity.def.max_hp * WOUNDED_SHARE and not ctx.census.near_building(entity.position, 2.0):
 			wounded.append(unit_id)
 		else:
 			healthy.append(unit_id)

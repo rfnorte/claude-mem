@@ -22,6 +22,8 @@ const DANGER_RADIUS: float = 6.0
 ## the action budget.
 const BLOCK_SECONDS: float = 120.0
 const FAILURES_TO_BLOCK: int = 2
+## Food gatherers missing before more farms are asked for (hysteresis).
+const FARM_DEFICIT: int = 2
 ## Foundations staffed per decision.
 const FOUNDATIONS_PER_THINK: int = 2
 ## Gatherers are moved between resources at most this often (s): the split
@@ -56,7 +58,9 @@ func run(ctx: AIContext) -> void:
 	_train_villager(ctx)
 	_forget_reached(ctx)
 	_staff_foundations(ctx)
+	ctx.farms_wanted = 0
 	_assign_idle(ctx)
+	_want_farms(ctx)
 
 
 ## Gatherers wanted per resource for the current villagers.
@@ -129,13 +133,12 @@ func _assign_idle(ctx: AIContext) -> void:
 	var current: Dictionary[StringName, int] = {}
 	for resource_type: StringName in RESOURCES:
 		current[resource_type] = ctx.census.gatherer_count(resource_type)
-	ctx.farms_wanted = 0
 	var dangers: PackedVector2Array = _armed_threats(ctx)
 	for villager: Entity in ctx.census.idle_villagers:
 		_note_failure(ctx, villager.id)
 		if not ctx.budget.can_spend():
 			return
-		if _in_danger(villager.position, dangers, DANGER_RADIUS * 2.0):
+		if _wounded(villager) and _in_danger(villager.position, dangers, DANGER_RADIUS * 2.0):
 			continue  # sheltering: back to work once the threat is gone
 		var order: Array[StringName] = RESOURCES.duplicate()
 		order.sort_custom(func(a: StringName, b: StringName) -> bool:
@@ -264,6 +267,19 @@ func _nearest_site(ctx: AIContext, resource_type: StringName) -> int:
 	return best
 
 
+## Farms for the food gatherers the split wants beyond those at work and the
+## farms already free or being built (rebalancing alone never asks for one).
+func _want_farms(ctx: AIContext) -> void:
+	var split: Dictionary[StringName, int] = desired_split(ctx)
+	var spare: int = 0
+	for farm: Building in ctx.census.by_def.get(FARM, []):
+		if not farm.complete or _gatherers.get(farm.id, 0) == 0:
+			spare += 1
+	var lacking: int = split[&"food"] - ctx.census.gatherer_count(&"food") - spare
+	if lacking >= FARM_DEFICIT:
+		ctx.farms_wanted = maxi(ctx.farms_wanted, lacking)
+
+
 ## An own finished farm nobody works (0 when none).
 func _free_farm(ctx: AIContext) -> int:
 	for farm: Building in ctx.census.finished(FARM):
@@ -345,14 +361,29 @@ static func _in_danger(point: Vector2, dangers: PackedVector2Array, radius: floa
 	return false
 
 
-## Working villagers near an armed threat run to the nearest own building (RetreatCommand).
+## A villager below this share of its hit points runs from a nearby threat;
+## the others keep working (or fight a small raid, AIMilitary): sending every
+## villager near a raider home stopped the economy for the whole defence.
+const FLEE_HP_SHARE: float = 0.6
+
+
+## A villager this close (cells) to an own building is already sheltered.
+const SHELTER_DISTANCE: float = 2.0
+
+
+static func _wounded(villager: Entity) -> bool:
+	return villager.hp < villager.def.max_hp * FLEE_HP_SHARE
+
+
+## Wounded working villagers near an armed threat run to the nearest own building (RetreatCommand).
 func _flee(ctx: AIContext) -> void:
 	var dangers: PackedVector2Array = _armed_threats(ctx)
 	var endangered: PackedInt32Array = PackedInt32Array()
 	for villager: Entity in ctx.census.villagers:
 		if villager.state in [Entity.State.RETREATING, Entity.State.IDLE, Entity.State.ATTACKING, Entity.State.CHASING]:
 			continue  # already safe, or fighting a raid (AIMilitary)
-		if _in_danger(villager.position, dangers, DANGER_RADIUS):
+		if _wounded(villager) and _in_danger(villager.position, dangers, DANGER_RADIUS) \
+				and not ctx.census.near_building(villager.position, SHELTER_DISTANCE):
 			endangered.append(villager.id)
 	for villager_id: int in endangered:
 		_sent.erase(villager_id)  # idle after fleeing is no failure to reach a source
