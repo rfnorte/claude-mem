@@ -1,11 +1,13 @@
 class_name MainMenu
 extends Control
 ## Temporary main menu (F0.1): New game, Continue, Options, Quit; (F6) the
-## civilizations of the player and of the opponent for the next new game.
+## civilizations of the player and of the opponent and (F7) the AI opponent's
+## difficulty (or none: the sandbox) for the next new game.
 ## Emits intent signals only; the application shell decides what happens.
 
 signal new_game_requested
 signal civilizations_changed(player_civ: StringName, enemy_civ: StringName)
+signal ai_changed(level: StringName)
 signal continue_requested
 signal options_requested
 signal quit_requested
@@ -20,6 +22,9 @@ signal quit_requested
 var _civ_ids: Array[StringName] = [&""]
 var player_civ_option: OptionButton = null
 var enemy_civ_option: OptionButton = null
+## AI levels in the order of the option list (MapRequest ids; "none" first).
+var _ai_levels: Array[StringName] = [MapRequest.AI_NONE]
+var ai_option: OptionButton = null
 
 
 func _ready() -> void:
@@ -32,6 +37,11 @@ func _ready() -> void:
 	_add_civ_options()
 
 
+## Selects the AI level shown (MapRequest id; unknown -> none).
+func set_ai(level: StringName) -> void:
+	ai_option.select(maxi(_ai_levels.find(level), 0))
+
+
 ## Selects the civilizations shown (ids of data/civilizations; unknown -> none).
 func set_civilizations(player_civ: StringName, enemy_civ: StringName) -> void:
 	player_civ_option.select(maxi(_civ_ids.find(player_civ), 0))
@@ -40,29 +50,36 @@ func set_civilizations(player_civ: StringName, enemy_civ: StringName) -> void:
 
 func _add_civ_options() -> void:
 	var civs: DefCatalog = World.load_civ_defs()
+	var civ_keys: PackedStringArray = ["CIV_NONE"]
 	for civ_id: StringName in civs.ids():
 		_civ_ids.append(civ_id)
+		civ_keys.append((civs.get_by_id(civ_id) as CivilizationDef).name_key)
+	var emit_civs: Callable = func(_index: int) -> void:
+		civilizations_changed.emit(_civ_ids[player_civ_option.selected], _civ_ids[enemy_civ_option.selected])
+	player_civ_option = _option_row("MENU_CIV_PLAYER", civ_keys, emit_civs)
+	enemy_civ_option = _option_row("MENU_CIV_ENEMY", civ_keys, emit_civs)
+	var ai_keys: PackedStringArray = ["AI_NONE"]
+	for level: String in MapRequest.AI_LEVELS:
+		_ai_levels.append(StringName(level))
+		ai_keys.append("AI_" + level.to_upper())
+	ai_option = _option_row("MENU_AI", ai_keys, func(index: int) -> void: ai_changed.emit(_ai_levels[index]))
+
+
+## A labelled option list placed above the New game button.
+func _option_row(label_key: String, item_keys: PackedStringArray, on_selected: Callable) -> OptionButton:
 	var items: Node = new_game_button.get_parent()
-	player_civ_option = _civ_option(civs, "MENU_CIV_PLAYER", items)
-	enemy_civ_option = _civ_option(civs, "MENU_CIV_ENEMY", items)
-	items.move_child(player_civ_option.get_parent(), new_game_button.get_index())
-	items.move_child(enemy_civ_option.get_parent(), new_game_button.get_index())
-
-
-func _civ_option(civs: DefCatalog, label_key: String, items: Node) -> OptionButton:
 	var row: HBoxContainer = HBoxContainer.new()
 	var label: Label = Label.new()
 	label.text = label_key
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
 	var option: OptionButton = OptionButton.new()
-	for civ_id: StringName in _civ_ids:
-		var civ: CivilizationDef = civs.get_by_id(civ_id) as CivilizationDef if not civ_id.is_empty() else null
-		option.add_item(civ.name_key if civ != null else "CIV_NONE")
-	option.item_selected.connect(func(_index: int) -> void:
-		civilizations_changed.emit(_civ_ids[player_civ_option.selected], _civ_ids[enemy_civ_option.selected]))
+	for key: String in item_keys:
+		option.add_item(key)
+	option.item_selected.connect(on_selected)
 	row.add_child(option)
 	items.add_child(row)
+	items.move_child(row, new_game_button.get_index())
 	return option
 
 

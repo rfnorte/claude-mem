@@ -125,6 +125,12 @@ static func parse_ai(text: String, fallback: StringName) -> StringName:
 	return fallback
 
 
+## This request with no AI opponent (the sandbox of F4–F6; tests and tools).
+func without_ai() -> MapRequest:
+	ai_difficulty = AI_NONE
+	return self
+
+
 func has_ai() -> bool:
 	return ai_difficulty != AI_NONE
 

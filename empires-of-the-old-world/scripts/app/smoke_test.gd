@@ -51,6 +51,7 @@ func _run() -> void:
 	await _check_economy(GameManager.get_session())
 	await _check_combat(GameManager.get_session())
 	await _check_civilizations(GameManager.get_session())
+	_check_ai(GameManager.get_session())
 
 	await _send_action(&"pause_menu")
 	_expect_state(GameStateMachine.State.PAUSED, "Esc pauses the match")
@@ -201,6 +202,14 @@ func _check_combat(session: GameSession) -> void:
 
 ## Civilizations and research (F6): the player's civilization and age are shown,
 ## a technology researched from the command panel applies its bonus.
+## F7: a new game is played against the AI of the request, which acts through commands.
+func _check_ai(session: GameSession) -> void:
+	var ais: Array[AIPlayer] = session.simulation.ais
+	_expect(ais.size() == 1 and ais[0].player_id == GameSession.ENEMY, "the opponent is an AI")
+	_expect(not ais.is_empty() and ais[0].ctx.census.town_center != null, "the AI has its own town centre")
+	_expect(not ais.is_empty() and ais[0].ctx.commands_issued > 0, "the AI issued commands")
+
+
 func _check_civilizations(session: GameSession) -> void:
 	var world: World = session.simulation.world
 	var player: PlayerState = world.get_player(GameSession.PLAYER)

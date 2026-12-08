@@ -41,6 +41,8 @@ var _syncing: bool = false
 var own_army_button: Button = null
 var enemy_army_button: Button = null
 var resources_button: Button = null
+## The request shown last (its civilizations and opponent carry over).
+var _shown: MapRequest = MapRequest.new()
 
 
 func _ready() -> void:
@@ -79,6 +81,7 @@ func is_flag_checked(flag: WorldDebugOverlay.Flag) -> bool:
 
 ## Shows the parameters of the current map.
 func set_request(request: MapRequest) -> void:
+	_shown = request.duplicate_request()
 	template_option.select(request.template)
 	var size_index: int = MapRequest.SIZE_PRESETS.find(request.size.x)
 	if request.size.x != request.size.y or size_index < 0:
@@ -107,9 +110,15 @@ func get_nav_stats() -> String:
 
 
 ## Request built from the current control values.
+## The map chosen in the panel, keeping the civilizations and the opponent of
+## the request shown last (set_request).
 func build_request() -> MapRequest:
 	var map_size: Vector2i = size_option.get_item_metadata(size_option.selected)
-	return MapRequest.new(template_option.selected as MapRequest.Template, map_size, int(seed_spin.value))
+	var request: MapRequest = _shown.duplicate_request()
+	request.template = template_option.selected as MapRequest.Template
+	request.size = map_size
+	request.rng_seed = int(seed_spin.value)
+	return request
 
 
 func _add_combat_row() -> void:

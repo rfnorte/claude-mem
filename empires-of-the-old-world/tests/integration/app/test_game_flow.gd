@@ -24,7 +24,7 @@ func before_all() -> void:
 	Log.console_enabled = false  # rejected transitions are logged as warnings on purpose
 	_original_request = GameManager.map_request
 	_original_randomize = GameManager.randomize_map_seed
-	GameManager.map_request = MapRequest.new(MapRequest.Template.TEST_PATTERN, Vector2i(48, 48), 5)
+	GameManager.map_request = MapRequest.new(MapRequest.Template.TEST_PATTERN, Vector2i(48, 48), 5).without_ai()
 	GameManager.randomize_map_seed = false
 
 
@@ -222,7 +222,7 @@ func test_debug_panel_drives_overlay_and_regeneration() -> void:
 	assert_true(overlay.is_flag_enabled(WorldDebugOverlay.Flag.OCCUPANCY))
 	overlay.set_flag(WorldDebugOverlay.Flag.GRID, true)
 	assert_true(panel.is_flag_checked(WorldDebugOverlay.Flag.GRID), "panel mirrors F1")
-	panel.regenerate_requested.emit(MapRequest.new(MapRequest.Template.FLAT, Vector2i(96, 64), 3))
+	panel.regenerate_requested.emit(MapRequest.new(MapRequest.Template.FLAT, Vector2i(96, 64), 3).without_ai())
 	assert_eq(session.world_map.get_size(), Vector2i(96, 64))
 	assert_eq(session.get_world_view().get_terrain_layer().get_used_cells().size(), 96 * 64)
 	var world: World = session.simulation.world

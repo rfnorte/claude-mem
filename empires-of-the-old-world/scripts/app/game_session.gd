@@ -1,19 +1,10 @@
 class_name GameSession
 extends Node2D
-## Root node of a running match.
-##
-## F1: generates the WorldMap from a MapRequest and shows it through the
-## WorldView (terrain, obstacles, camera, cell picking, debug overlays).
-## F1★b: owns the MatchSimulation (World, fixed tick, commands, navigation)
-## and wires unit selection and orders.
-## F4: sets up the player's start (MatchSetup: town centre, villagers, nearby
-## resources), shows resources/population, the command panel (build, gather,
-## stop, cancel) and the messages of refused orders. Everything stops while the
-## tree is paused. The HUD keeps the test buttons that end the match.
-## F5: forwards every simulation event to the WorldView (combat feedback),
-## wires training, rally points and retreat, and the debug test armies.
-## F6: gives both players the civilizations of the request, wires research,
-## the technology tree panel and the research/age/plunder messages.
+## Root node of a running match: generates the WorldMap (F1), owns the
+## MatchSimulation and wires selection and orders (F1★b), shows the HUD of the
+## economy (F4), combat feedback, training and debug armies (F5), research and
+## civilizations (F6). F7: starts against the AI of the request (SessionStart)
+## and turns the end of a conquest into the match outcome.
 
 signal outcome_requested(outcome: MatchOutcome.Value)
 signal map_generated(world_map: WorldMap)
@@ -197,13 +188,15 @@ func get_cell_picker() -> CellPicker:
 func _start_simulation() -> void:
 	simulation = MatchSimulation.create(world_map, _unit_defs)
 	var world: World = simulation.world
-	setup = MatchSetup.new(world, map_request.rng_seed)
+	var start: SessionStart = SessionStart.begin(simulation, map_request)
+	if not start.problem.is_empty():
+		Log.warning(LOG_CATEGORY, start.problem)
+	setup = start.setup
 	var focus: Vector2 = IsoMath.cell_to_iso(nearest_walkable(world_map.get_size() / 2))
-	if setup.set_up_player(PLAYER, world_map.get_size() / 2):
+	if setup != null:
 		focus = IsoMath.logic_to_iso(setup.town_center.centre())
 	else:
 		Log.warning(LOG_CATEGORY, "no site for a town centre on %s; villagers only" % map_request.describe())
-		setup = null
 		simulation.add_player(PLAYER)
 		spawn_villagers(world_map.get_size() / 2, world.rules.start_villagers)
 	_set_civilization(PLAYER, map_request.player_civ)
@@ -229,6 +222,9 @@ func flush_events() -> void:
 		elif MESSAGE_EVENTS.has(type) and player == PLAYER:
 			var reason: String = str(event.get("reason", ""))
 			_hud.show_message(tr("EVENT_" + String(type).to_upper() + ("_" + reason.to_upper() if not reason.is_empty() else "")))
+		if type == &"match_ended" and not simulation.ais.is_empty():  # conquest decides only a match against the AI
+			var winner: int = event.get("winner", 0)
+			outcome_requested.emit(MatchOutcome.Value.VICTORY if winner == PLAYER else MatchOutcome.Value.DEFEAT)
 		if type == &"unit_stuck" or type == &"command_rejected":
 			Log.debug(LOG_CATEGORY, "simulation event %s" % event)
 
@@ -275,7 +271,8 @@ func update_stats() -> void:
 	var max_ms: float = tick["max_ms"]
 	var give_ups: float = stats.get(&"give_ups", 0.0)
 	_hud.world_debug_panel.set_nav_stats(tr("DEBUG_NAV_STATS") % [simulation.world.entity_count(), average_ms, max_ms,
-		nav.paths_computed, nav.requests.size(), nav.path_usec_total / 1000.0 / maxi(nav.paths_computed, 1), give_ups])
+		nav.paths_computed, nav.requests.size(), nav.path_usec_total / 1000.0 / maxi(nav.paths_computed, 1), give_ups]
+		+ "".join(simulation.ais.map(func(ai: AIPlayer) -> String: return "\n" + ai.describe())))
 	_hud.selection_panel.refresh()
 	_hud.resource_bar.refresh()
 	_hud.command_panel.refresh()

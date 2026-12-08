@@ -30,7 +30,7 @@ func after_all() -> void:
 
 
 func before_each() -> void:
-	GameManager.map_request = MapRequest.new(MapRequest.Template.FLAT, Vector2i(48, 48), 5)
+	GameManager.map_request = MapRequest.new(MapRequest.Template.FLAT, Vector2i(48, 48), 5).without_ai()
 	GameManager.reset_to_boot()
 	GameManager.quit_handler = func(_code: int) -> void: pass
 	_root = MAIN_SCENE.instantiate() as GameRoot

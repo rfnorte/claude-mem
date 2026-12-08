@@ -17,7 +17,7 @@ func before_all() -> void:
 	Log.console_enabled = false
 	_original_request = GameManager.map_request
 	_original_randomize = GameManager.randomize_map_seed
-	GameManager.map_request = MapRequest.new(MapRequest.Template.FLAT, Vector2i(48, 48), 5)
+	GameManager.map_request = MapRequest.new(MapRequest.Template.FLAT, Vector2i(48, 48), 5).without_ai()
 	GameManager.randomize_map_seed = false
 
 
@@ -187,7 +187,7 @@ func test_regenerate_rebinds_units_and_pause_freezes_the_simulation() -> void:
 	var session: GameSession = _session()
 	var old_world: World = session.simulation.world
 	session.get_selection().model.set_ids(_first_ids(2))
-	session.regenerate(MapRequest.new(MapRequest.Template.FLAT, Vector2i(32, 32), 9))
+	session.regenerate(MapRequest.new(MapRequest.Template.FLAT, Vector2i(32, 32), 9).without_ai())
 	assert_ne(session.simulation.world, old_world)
 	assert_eq(session.get_world_view().get_entity_layer().get_child_count(),
 		session.simulation.world.entity_count() + session.world_map.obstacle_count(), "old views freed")

@@ -85,6 +85,8 @@ func _wire_screens() -> void:
 	_main_menu.civilizations_changed.connect(func(player_civ: StringName, enemy_civ: StringName) -> void:
 		GameManager.map_request.player_civ = player_civ
 		GameManager.map_request.enemy_civ = enemy_civ)
+	_main_menu.set_ai(GameManager.map_request.ai_difficulty)
+	_main_menu.ai_changed.connect(func(level: StringName) -> void: GameManager.map_request.ai_difficulty = level)
 	_main_menu.continue_requested.connect(GameManager.continue_match)
 	_main_menu.options_requested.connect(_open_options)
 	_main_menu.quit_requested.connect(GameManager.request_quit)

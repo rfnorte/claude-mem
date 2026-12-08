@@ -19,7 +19,7 @@ func before_all() -> void:
 	Log.console_enabled = false
 	_original_request = GameManager.map_request
 	_original_randomize = GameManager.randomize_map_seed
-	GameManager.map_request = MapRequest.new(MapRequest.Template.FLAT, Vector2i(48, 48), 5)
+	GameManager.map_request = MapRequest.new(MapRequest.Template.FLAT, Vector2i(48, 48), 5).without_ai()
 	GameManager.randomize_map_seed = false
 
 
