@@ -1,0 +1,463 @@
+[gd_resource type="Resource" script_class="MissionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/mission_area_def.gd" id="1_ay8d0"]
+[ext_resource type="Script" path="res://scripts/defs/character_def.gd" id="2_viaaf"]
+[ext_resource type="Script" path="res://scripts/defs/dialogue_def.gd" id="3_dl4g4"]
+[ext_resource type="Script" path="res://scripts/defs/dialogue_line_def.gd" id="4_nx0qr"]
+[ext_resource type="Script" path="res://scripts/defs/history_note_def.gd" id="5_6xfg2"]
+[ext_resource type="Resource" path="res://data/campaigns/campaign_legend.tres" id="6_46gtv"]
+[ext_resource type="Script" path="res://scripts/defs/mission_map_def.gd" id="7_bnj5p"]
+[ext_resource type="Script" path="res://scripts/defs/objective_def.gd" id="8_lqukn"]
+[ext_resource type="Script" path="res://scripts/defs/condition_def.gd" id="9_4r3je"]
+[ext_resource type="Script" path="res://scripts/defs/mission_placement_def.gd" id="10_m5en6"]
+[ext_resource type="Script" path="res://scripts/defs/mission_player_def.gd" id="11_6w4y5"]
+[ext_resource type="Script" path="res://scripts/defs/mission_def.gd" id="12_exvsr"]
+[ext_resource type="Script" path="res://scripts/defs/trigger_def.gd" id="13_lpjdh"]
+[ext_resource type="Script" path="res://scripts/defs/action_def.gd" id="14_6qrte"]
+
+[sub_resource type="Resource" id="r17"]
+script = ExtResource("1_ay8d0")
+id = &"steppe"
+rect = Rect2i(4, 24, 16, 16)
+
+[sub_resource type="Resource" id="r18"]
+script = ExtResource("1_ay8d0")
+id = &"pass_mouth"
+rect = Rect2i(38, 26, 8, 12)
+
+[sub_resource type="Resource" id="r19"]
+script = ExtResource("1_ay8d0")
+id = &"valley"
+rect = Rect2i(14, 22, 20, 20)
+
+[sub_resource type="Resource" id="r20"]
+script = ExtResource("1_ay8d0")
+id = &"workshop"
+rect = Rect2i(28, 46, 10, 8)
+
+[sub_resource type="Resource" id="r21"]
+script = ExtResource("1_ay8d0")
+id = &"fort"
+rect = Rect2i(64, 24, 18, 18)
+
+[sub_resource type="Resource" id="r22"]
+script = ExtResource("2_viaaf")
+id = &"subutai"
+name_key = "CHAR_SUBUTAI_NAME"
+role_key = "CHAR_SUBUTAI_ROLE"
+bio_key = "CHAR_SUBUTAI_BIO"
+unit_tag = &"subutai"
+skin = Color(0.78431374, 0.6039216, 0.41568628, 1)
+hair = Color(0.101960786, 0.078431375, 0.0627451, 1)
+beard = 4
+headgear = 6
+garment = Color(0.22745098, 0.3529412, 0.47843137, 1)
+trim = Color(0.78431374, 0.627451, 0.3137255, 1)
+
+[sub_resource type="Resource" id="r23"]
+script = ExtResource("2_viaaf")
+id = &"jebe"
+name_key = "CHAR_JEBE_NAME"
+role_key = "CHAR_JEBE_ROLE"
+bio_key = "CHAR_JEBE_BIO"
+unit_tag = &"jebe"
+skin = Color(0.7529412, 0.5647059, 0.36862746, 1)
+hair = Color(0.1254902, 0.09411765, 0.0627451, 1)
+headgear = 3
+garment = Color(0.3529412, 0.41568628, 0.22745098, 1)
+trim = Color(0.8156863, 0.6901961, 0.3764706, 1)
+
+[sub_resource type="Resource" id="r24"]
+script = ExtResource("2_viaaf")
+id = &"jin_commander"
+name_key = "CHAR_JIN_COMMANDER_NAME"
+role_key = "CHAR_JIN_COMMANDER_ROLE"
+status = 2
+bio_key = "CHAR_JIN_COMMANDER_BIO"
+skin = Color(0.84705883, 0.6901961, 0.5411765, 1)
+hair = Color(0.08627451, 0.07058824, 0.0627451, 1)
+beard = 3
+headgear = 2
+garment = Color(0.2901961, 0.2901961, 0.3529412, 1)
+trim = Color(0.72156864, 0.627451, 0.4392157, 1)
+
+[sub_resource type="Resource" id="r56"]
+script = ExtResource("4_nx0qr")
+text_key = "M_MON2_D_INTRO_1"
+
+[sub_resource type="Resource" id="r57"]
+script = ExtResource("4_nx0qr")
+speaker = &"jebe"
+text_key = "M_MON2_D_INTRO_2"
+
+[sub_resource type="Resource" id="r58"]
+script = ExtResource("4_nx0qr")
+speaker = &"subutai"
+text_key = "M_MON2_D_INTRO_3"
+
+[sub_resource type="Resource" id="r55"]
+script = ExtResource("3_dl4g4")
+id = &"intro"
+pause = true
+lines = Array[ExtResource("4_nx0qr")]([SubResource("r56"), SubResource("r57"), SubResource("r58")])
+
+[sub_resource type="Resource" id="r60"]
+script = ExtResource("4_nx0qr")
+speaker = &"jin_commander"
+text_key = "M_MON2_D_SORTIE"
+
+[sub_resource type="Resource" id="r59"]
+script = ExtResource("3_dl4g4")
+id = &"sortie"
+lines = Array[ExtResource("4_nx0qr")]([SubResource("r60")])
+
+[sub_resource type="Resource" id="r62"]
+script = ExtResource("4_nx0qr")
+speaker = &"jebe"
+text_key = "M_MON2_D_FEINT"
+
+[sub_resource type="Resource" id="r61"]
+script = ExtResource("3_dl4g4")
+id = &"feint"
+lines = Array[ExtResource("4_nx0qr")]([SubResource("r62")])
+
+[sub_resource type="Resource" id="r64"]
+script = ExtResource("4_nx0qr")
+speaker = &"subutai"
+text_key = "M_MON2_D_ENGINEERS"
+
+[sub_resource type="Resource" id="r63"]
+script = ExtResource("3_dl4g4")
+id = &"engineers"
+lines = Array[ExtResource("4_nx0qr")]([SubResource("r64")])
+
+[sub_resource type="Resource" id="r65"]
+script = ExtResource("5_6xfg2")
+id = &"yehuling"
+title_key = "NOTE_MON2_YEHULING_TITLE"
+date_key = "NOTE_MON2_YEHULING_DATE"
+text_key = "NOTE_MON2_YEHULING_TEXT"
+source_key = "NOTE_MON2_YEHULING_SOURCE"
+
+[sub_resource type="Resource" id="r66"]
+script = ExtResource("5_6xfg2")
+id = &"feint"
+status = 1
+title_key = "NOTE_MON2_FEINT_TITLE"
+date_key = "NOTE_MON2_FEINT_DATE"
+text_key = "NOTE_MON2_FEINT_TEXT"
+source_key = "NOTE_MON2_FEINT_SOURCE"
+
+[sub_resource type="Resource" id="r67"]
+script = ExtResource("5_6xfg2")
+id = &"subutai"
+status = 2
+title_key = "NOTE_MON2_SUBUTAI_TITLE"
+date_key = "NOTE_MON2_SUBUTAI_DATE"
+text_key = "NOTE_MON2_SUBUTAI_TEXT"
+source_key = "NOTE_MON2_SUBUTAI_SOURCE"
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("7_bnj5p")
+id = &"map.mongol.2"
+legend = ExtResource("6_46gtv")
+rows = PackedStringArray("........,,..,...............,,....^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.....T...T.T...T...T..", ",.........,.,,,..............,....^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^....T.........T...TT..", ".........,......,...,...,.,.......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.TT....TTT....T.T..TT.", "....,.,,.....,..,,....,...........^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.TT.TT.....T...T....T.", "....,.....,....,..,...,,...,......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.T..T..T....T...T.....", ",...,,,,.................,..,.....^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^..TT....T.T....T...T.T", "....G....,,...,..,..,,,...,.......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^TT.TT.....TTT.T..T....", ".,.,...,....,,........,.,....,....^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^TTT....TTT..T.....T.T.", ".,.....,............,.............^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^TT...T..T.T.T........T", ".,,......,.........,..,...........^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^..T.T.T..TT.......T..T", ".....,..,..,...,,.....,.,.,.......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^T....T......T.T......T", ".....,.,,.,.......,...............^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.T...T.......T.T...TT.", ".,.......,............,....,,,....^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^TT....TTT...TT.....T.T", "......,,,...,,...,,.....,...,.....^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^........T.........T.T.", "...,..,....,.....,................^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^..T.T....TTTTTTT..T..T", "...,,....,.....,.............,....^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.T......T...T...T....T", ".....,...........,,...............^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.T..........T.T...T..T", ".,.......,......,.................^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^T.TT..TT....TTTTT.T.T.", "...,...,,.......,.,,,......,......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^T.T..TT...T......T.T..", ".,......,......,,.,..,............^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.TT.....T.T.........TT", ".....,.,.....,......,...,,.,......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^......................", ".,.....,....,,......,....,,,......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^......................", ",.,.......,.,...,....,....,.......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^......................", ".....,..,......,......,...........^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^......................", ".,.,...,...,.,..,.......................................................................", "..........,.........,,..,,..............................................................", ",..,.,.......,...........,,.,...........................................................", "...,.......,.,,.....,,..................................................................", "..,..,....,.,..,..,.,......,............................................................", "......,,........,.....,.................................................................", "....,..,..,.,.,,....,..,,..,..........,,,,,,,,,,,,,,,,..................................", ".......,....,,...........,...,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,.........................", ",.,.....,,,,..,,,....,,......,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,....................", ".,....,,,........,......,...,,,,,,,,,,,,,...........,,,,,,,,,,,,,,,,....................", ".................,.,,,....,,.................................,,,,,,,....................", "....,,....,............,....,...........................................................", "................,.......,,..............................................................", ",....,,,,..,.,.........,................................................................", "..,.,....,.,.,..,....,..................................................................", ".....,......,,.........,,...............................................................", ".,..,,,.,,.............,,,,.........................................................S...", ",.,.....,........,......,,,.............................................................", "......,.......,....,....,,,,......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^......................", "............,......,......,,,.....^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^......................", ".....,.,,..,..,............,,,..........^^^^^^^^^^^^^^^^^^^^^^^^^^......................", ".,.,...,...,........,.......,,,.........^^^^^^^^^^^^^^^^^^^^^^^^^^......................", ".......,...........,...,,,...,,,T.......^^^^^^^^^^^^^^^^^^^^^^^^^^.T...T.......T.T......", ",.,..,,.......,.....,,..,.....,,,.T..T..^^^^^^^^^^^^^^^^^^^^^^^^^^.T......T......T..T..T", ".,.....,,,......,..............,,.......^^^^^^^^^^^^^^^^^^^^^^^^^^.........T..T..TT....T", ",.........,.,..,....,.,,........T.T.....^^^^^^^^^^^^^^^^^^^^^^^^^^.T.T..T.T....T.T...T.T", ",.,.,..,.....,..,,................T.....^^^^^^^^^^^^^^^^^^^^^^^^^^T...T..T.....T..T..T..", ",.,.....,..,.,................T.........^^^^^^^^^^^^^^^^^^^^^^^^^^........TTT..T.T....T.", ",..,.......,...,,....,...,..............^^^^^^^^^^^^^^^^^^^^^^^^^^.TT....T...T..T.TT....", ".....,.,..........,...,,................^^^^^^^^^^^^^^^^^^^^^^^^^^......T.....T...T...TT", ".,,..........,..,,......................^^^^^^^^^^^^^^^^^^^^^^^^^^T.......T...T..T..T...", ",..,.,........,....,...,................^^^^^^^^^^^^^^^^^^^^^^^^^^TT......T...T..T....T.", "....,.......,......,....,.........^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^TT.......T............", ".,......,.,.,.....,...,,.,........^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^T.T....T......TT..T...", ",.....,....,..,..,..,.............^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...T.....T.T........T.", ".....,....,.,......,......,.......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^...T.T.T..T...T.T..TT.", ".................,..,......,......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^T.T.....T.........T...", ".,............,.......,......,....^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^..T....T..T.....T.T.T.", ",.....,,.......,..........,.......^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^.......T......T..T....", "...........,,,.............,.,....^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^..TTT..T.........T.T..")
+
+[sub_resource type="Resource" id="r26"]
+script = ExtResource("9_4r3je")
+kind = &"tag_destroyed"
+target = &"pass_fort"
+
+[sub_resource type="Resource" id="r27"]
+script = ExtResource("9_4r3je")
+kind = &"tag_destroyed"
+target = &"subutai"
+
+[sub_resource type="Resource" id="r25"]
+script = ExtResource("8_lqukn")
+id = &"take_pass"
+text_key = "M_MON2_OBJ_PASS"
+complete = Array[ExtResource("9_4r3je")]([SubResource("r26")])
+fail = Array[ExtResource("9_4r3je")]([SubResource("r27")])
+
+[sub_resource type="Resource" id="r29"]
+script = ExtResource("9_4r3je")
+kind = &"tag_in_area"
+target = &"garrison"
+area = &"valley"
+value = 2.0
+
+[sub_resource type="Resource" id="r28"]
+script = ExtResource("8_lqukn")
+id = &"feint"
+primary = false
+text_key = "M_MON2_OBJ_FEINT"
+complete = Array[ExtResource("9_4r3je")]([SubResource("r29")])
+
+[sub_resource type="Resource" id="r31"]
+script = ExtResource("9_4r3je")
+kind = &"tag_destroyed"
+target = &"engineers_guard"
+
+[sub_resource type="Resource" id="r30"]
+script = ExtResource("8_lqukn")
+id = &"engineers"
+primary = false
+text_key = "M_MON2_OBJ_ENGINEERS"
+complete = Array[ExtResource("9_4r3je")]([SubResource("r31")])
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("10_m5en6")
+def_id = &"unit.light_cavalry"
+cell = Vector2i(12, 30)
+tag = &"subutai"
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("10_m5en6")
+def_id = &"unit.light_cavalry"
+cell = Vector2i(14, 34)
+tag = &"jebe"
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("10_m5en6")
+def_id = &"unit.horse_archer"
+cell = Vector2i(16, 30)
+count = 8
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("10_m5en6")
+def_id = &"unit.steppe_rider"
+cell = Vector2i(10, 36)
+count = 6
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("10_m5en6")
+def_id = &"unit.knight"
+cell = Vector2i(12, 26)
+count = 5
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("10_m5en6")
+def_id = &"unit.yam_courier"
+cell = Vector2i(8, 32)
+tag = &"courier"
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("10_m5en6")
+def_id = &"unit.crossbowman"
+owner = 2
+cell = Vector2i(48, 30)
+count = 5
+tag = &"garrison"
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("10_m5en6")
+def_id = &"unit.ji_halberdier"
+owner = 2
+cell = Vector2i(46, 34)
+count = 5
+tag = &"garrison"
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("10_m5en6")
+def_id = &"building.barracks"
+owner = 2
+cell = Vector2i(70, 28)
+tag = &"pass_fort"
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("10_m5en6")
+def_id = &"building.archery_range"
+owner = 2
+cell = Vector2i(70, 35)
+tag = &"pass_fort"
+
+[sub_resource type="Resource" id="r14"]
+script = ExtResource("10_m5en6")
+def_id = &"building.house"
+owner = 2
+cell = Vector2i(76, 31)
+
+[sub_resource type="Resource" id="r15"]
+script = ExtResource("10_m5en6")
+def_id = &"unit.crossbowman"
+owner = 2
+cell = Vector2i(66, 32)
+count = 4
+tag = &"fort_guard"
+
+[sub_resource type="Resource" id="r16"]
+script = ExtResource("10_m5en6")
+def_id = &"unit.spearman"
+owner = 2
+cell = Vector2i(32, 50)
+count = 2
+tag = &"engineers_guard"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("11_6w4y5")
+civ = &"civ.mongol"
+name_key = "M_MON2_P1"
+age = 3
+food = 150
+wood = 100
+gold = 100
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("11_6w4y5")
+id = 2
+civ = &"civ.chinese"
+name_key = "M_MON2_P2"
+age = 3
+
+[sub_resource type="Resource" id="r34"]
+script = ExtResource("14_6qrte")
+kind = &"show_dialogue"
+target = &"intro"
+
+[sub_resource type="Resource" id="r35"]
+script = ExtResource("14_6qrte")
+kind = &"history_event"
+target = &"yehuling"
+
+[sub_resource type="Resource" id="r33"]
+script = ExtResource("9_4r3je")
+kind = &"time_elapsed"
+value = 0.0
+
+[sub_resource type="Resource" id="r32"]
+script = ExtResource("13_lpjdh")
+id = &"intro"
+conditions = Array[ExtResource("9_4r3je")]([SubResource("r33")])
+actions = Array[ExtResource("14_6qrte")]([SubResource("r34"), SubResource("r35")])
+
+[sub_resource type="Resource" id="r38"]
+script = ExtResource("14_6qrte")
+kind = &"attack"
+tag = &"garrison"
+
+[sub_resource type="Resource" id="r39"]
+script = ExtResource("14_6qrte")
+kind = &"show_dialogue"
+target = &"sortie"
+
+[sub_resource type="Resource" id="r37"]
+script = ExtResource("9_4r3je")
+kind = &"units_in_area"
+area = &"pass_mouth"
+
+[sub_resource type="Resource" id="r36"]
+script = ExtResource("13_lpjdh")
+id = &"sortie"
+conditions = Array[ExtResource("9_4r3je")]([SubResource("r37")])
+actions = Array[ExtResource("14_6qrte")]([SubResource("r38"), SubResource("r39")])
+
+[sub_resource type="Resource" id="r42"]
+script = ExtResource("14_6qrte")
+kind = &"attack"
+tag = &"garrison"
+
+[sub_resource type="Resource" id="r41"]
+script = ExtResource("9_4r3je")
+kind = &"trigger_fired"
+target = &"sortie"
+
+[sub_resource type="Resource" id="r40"]
+script = ExtResource("13_lpjdh")
+id = &"pursuit"
+conditions = Array[ExtResource("9_4r3je")]([SubResource("r41")])
+actions = Array[ExtResource("14_6qrte")]([SubResource("r42")])
+repeatable = true
+delay = 4.0
+cooldown = 4.0
+
+[sub_resource type="Resource" id="r45"]
+script = ExtResource("14_6qrte")
+kind = &"show_dialogue"
+target = &"feint"
+
+[sub_resource type="Resource" id="r46"]
+script = ExtResource("14_6qrte")
+kind = &"history_event"
+target = &"feint"
+
+[sub_resource type="Resource" id="r47"]
+script = ExtResource("14_6qrte")
+kind = &"spawn_units"
+target = &"unit.horse_archer"
+area = &"valley"
+tag = &"reserve"
+value = 4.0
+
+[sub_resource type="Resource" id="r44"]
+script = ExtResource("9_4r3je")
+kind = &"objective_completed"
+target = &"feint"
+
+[sub_resource type="Resource" id="r43"]
+script = ExtResource("13_lpjdh")
+id = &"feint"
+conditions = Array[ExtResource("9_4r3je")]([SubResource("r44")])
+actions = Array[ExtResource("14_6qrte")]([SubResource("r45"), SubResource("r46"), SubResource("r47")])
+
+[sub_resource type="Resource" id="r50"]
+script = ExtResource("14_6qrte")
+kind = &"spawn_units"
+target = &"unit.catapult"
+area = &"workshop"
+tag = &"engineers"
+value = 2.0
+
+[sub_resource type="Resource" id="r51"]
+script = ExtResource("14_6qrte")
+kind = &"show_dialogue"
+target = &"engineers"
+
+[sub_resource type="Resource" id="r49"]
+script = ExtResource("9_4r3je")
+kind = &"objective_completed"
+target = &"engineers"
+
+[sub_resource type="Resource" id="r48"]
+script = ExtResource("13_lpjdh")
+id = &"engineers"
+conditions = Array[ExtResource("9_4r3je")]([SubResource("r49")])
+actions = Array[ExtResource("14_6qrte")]([SubResource("r50"), SubResource("r51")])
+
+[sub_resource type="Resource" id="r54"]
+script = ExtResource("14_6qrte")
+kind = &"attack"
+tag = &"fort_guard"
+
+[sub_resource type="Resource" id="r53"]
+script = ExtResource("9_4r3je")
+kind = &"units_in_area"
+area = &"fort"
+value = 3.0
+
+[sub_resource type="Resource" id="r52"]
+script = ExtResource("13_lpjdh")
+id = &"fort_alert"
+conditions = Array[ExtResource("9_4r3je")]([SubResource("r53")])
+actions = Array[ExtResource("14_6qrte")]([SubResource("r54")])
+
+[resource]
+script = ExtResource("12_exvsr")
+id = &"mission.mongol.2"
+title_key = "M_MON2_TITLE"
+place_key = "M_MON2_PLACE"
+date_key = "M_MON2_DATE"
+briefing_key = "M_MON2_BRIEFING"
+epilogue_key = "M_MON2_EPILOGUE"
+map = SubResource("r1")
+players = Array[ExtResource("11_6w4y5")]([SubResource("r2"), SubResource("r3")])
+placements = Array[ExtResource("10_m5en6")]([SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16")])
+areas = Array[ExtResource("1_ay8d0")]([SubResource("r17"), SubResource("r18"), SubResource("r19"), SubResource("r20"), SubResource("r21")])
+start_area = &"steppe"
+characters = Array[ExtResource("2_viaaf")]([SubResource("r22"), SubResource("r23"), SubResource("r24")])
+objectives = Array[ExtResource("8_lqukn")]([SubResource("r25"), SubResource("r28"), SubResource("r30")])
+triggers = Array[ExtResource("13_lpjdh")]([SubResource("r32"), SubResource("r36"), SubResource("r40"), SubResource("r43"), SubResource("r48"), SubResource("r52")])
+dialogues = Array[ExtResource("3_dl4g4")]([SubResource("r55"), SubResource("r59"), SubResource("r61"), SubResource("r63")])
+history = Array[ExtResource("5_6xfg2")]([SubResource("r65"), SubResource("r66"), SubResource("r67")])
+codex_unlocks = Array[StringName]([&"codex.mongol.jin_war"])
+spawn_scale = PackedFloat32Array(0.6, 1, 1.4)

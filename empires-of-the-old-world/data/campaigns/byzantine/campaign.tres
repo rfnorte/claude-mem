@@ -1,37 +1,39 @@
 [gd_resource type="Resource" script_class="CampaignDef" format=3]
 
-[ext_resource type="Script" path="res://scripts/defs/chapter_def.gd" id="1_5tbwt"]
-[ext_resource type="Script" path="res://scripts/defs/mission_def.gd" id="2_q513x"]
-[ext_resource type="Resource" path="res://data/campaigns/byzantine/mission_1.tres" id="3_05qms"]
-[ext_resource type="Script" path="res://scripts/defs/campaign_def.gd" id="4_78bs5"]
+[ext_resource type="Script" path="res://scripts/defs/chapter_def.gd" id="1_q513x"]
+[ext_resource type="Script" path="res://scripts/defs/mission_def.gd" id="2_05qms"]
+[ext_resource type="Resource" path="res://data/campaigns/byzantine/mission_1.tres" id="3_78bs5"]
+[ext_resource type="Resource" path="res://data/campaigns/byzantine/mission_2.tres" id="4_1h3bi"]
+[ext_resource type="Script" path="res://scripts/defs/campaign_def.gd" id="5_d4wqu"]
 
 [sub_resource type="Resource" id="r1"]
-script = ExtResource("1_5tbwt")
+script = ExtResource("1_q513x")
 id = &"chapter.byzantine.1"
 title_key = "CAMP_BYZ_CH1_TITLE"
 date_key = "CAMP_BYZ_CH1_DATE"
 summary_key = "CAMP_BYZ_CH1_SUMMARY"
 map_position = Vector2(0.48, 0.58)
-missions = Array[ExtResource("2_q513x")]([ExtResource("3_05qms")])
+missions = Array[ExtResource("2_05qms")]([ExtResource("3_78bs5")])
 
 [sub_resource type="Resource" id="r91"]
-script = ExtResource("1_5tbwt")
+script = ExtResource("1_q513x")
 id = &"chapter.byzantine.2"
 title_key = "CAMP_BYZ_CH2_TITLE"
 date_key = "CAMP_BYZ_CH2_DATE"
 summary_key = "CAMP_BYZ_CH2_SUMMARY"
 map_position = Vector2(0.62, 0.3)
+missions = Array[ExtResource("2_05qms")]([ExtResource("4_1h3bi")])
 
-[sub_resource type="Resource" id="r92"]
-script = ExtResource("1_5tbwt")
+[sub_resource type="Resource" id="r163"]
+script = ExtResource("1_q513x")
 id = &"chapter.byzantine.3"
 title_key = "CAMP_BYZ_CH3_TITLE"
 date_key = "CAMP_BYZ_CH3_DATE"
 summary_key = "CAMP_BYZ_CH3_SUMMARY"
 map_position = Vector2(0.24, 0.26)
 
-[sub_resource type="Resource" id="r93"]
-script = ExtResource("1_5tbwt")
+[sub_resource type="Resource" id="r164"]
+script = ExtResource("1_q513x")
 id = &"chapter.byzantine.4"
 title_key = "CAMP_BYZ_CH4_TITLE"
 date_key = "CAMP_BYZ_CH4_DATE"
@@ -39,7 +41,7 @@ summary_key = "CAMP_BYZ_CH4_SUMMARY"
 map_position = Vector2(0.16, 0.12)
 
 [resource]
-script = ExtResource("4_78bs5")
+script = ExtResource("5_d4wqu")
 id = &"campaign.byzantine"
 civ = &"civ.byzantine"
 order = 1
@@ -51,4 +53,4 @@ map_seed = 976
 map_land = 0.58
 map_labels = PackedStringArray("CAMP_BYZ_MAP_CONSTANTINOPLE", "CAMP_BYZ_MAP_ANATOLIA", "CAMP_BYZ_MAP_BULGARIA")
 map_label_positions = PackedVector2Array(0.36, 0.4, 0.62, 0.66, 0.28, 0.16)
-chapters = Array[ExtResource("1_5tbwt")]([SubResource("r1"), SubResource("r91"), SubResource("r92"), SubResource("r93")])
+chapters = Array[ExtResource("1_q513x")]([SubResource("r1"), SubResource("r91"), SubResource("r163"), SubResource("r164")])

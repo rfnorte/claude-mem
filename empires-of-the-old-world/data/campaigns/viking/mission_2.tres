@@ -1,0 +1,470 @@
+[gd_resource type="Resource" script_class="MissionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/mission_area_def.gd" id="1_twoqq"]
+[ext_resource type="Script" path="res://scripts/defs/character_def.gd" id="2_uevx8"]
+[ext_resource type="Script" path="res://scripts/defs/dialogue_def.gd" id="3_c6by1"]
+[ext_resource type="Script" path="res://scripts/defs/dialogue_line_def.gd" id="4_sjb2h"]
+[ext_resource type="Script" path="res://scripts/defs/history_note_def.gd" id="5_k4e2v"]
+[ext_resource type="Resource" path="res://data/campaigns/campaign_legend.tres" id="6_q886e"]
+[ext_resource type="Script" path="res://scripts/defs/mission_map_def.gd" id="7_vjt60"]
+[ext_resource type="Script" path="res://scripts/defs/objective_def.gd" id="8_yg1vg"]
+[ext_resource type="Script" path="res://scripts/defs/condition_def.gd" id="9_youwk"]
+[ext_resource type="Script" path="res://scripts/defs/mission_placement_def.gd" id="10_g6e4l"]
+[ext_resource type="Script" path="res://scripts/defs/mission_player_def.gd" id="11_3vx8t"]
+[ext_resource type="Script" path="res://scripts/defs/mission_def.gd" id="12_caxau"]
+[ext_resource type="Script" path="res://scripts/defs/trigger_def.gd" id="13_7trer"]
+[ext_resource type="Script" path="res://scripts/defs/action_def.gd" id="14_dm303"]
+
+[sub_resource type="Resource" id="r18"]
+script = ExtResource("1_twoqq")
+id = &"camp"
+rect = Rect2i(8, 40, 18, 16)
+
+[sub_resource type="Resource" id="r19"]
+script = ExtResource("1_twoqq")
+id = &"gate"
+rect = Rect2i(52, 26, 8, 8)
+
+[sub_resource type="Resource" id="r20"]
+script = ExtResource("1_twoqq")
+id = &"town"
+rect = Rect2i(56, 6, 26, 24)
+
+[sub_resource type="Resource" id="r21"]
+script = ExtResource("2_uevx8")
+id = &"harald"
+name_key = "CHAR_HARALD_NAME"
+role_key = "CHAR_HARALD_ROLE"
+bio_key = "CHAR_HARALD_BIO"
+unit_tag = &"harald"
+skin = Color(0.84705883, 0.65882355, 0.5019608, 1)
+hair = Color(0.84705883, 0.6901961, 0.3764706, 1)
+beard = 4
+headgear = 2
+garment = Color(0.47843137, 0.16470589, 0.16470589, 1)
+trim = Color(0.8784314, 0.7529412, 0.3764706, 1)
+
+[sub_resource type="Resource" id="r22"]
+script = ExtResource("2_uevx8")
+id = &"halldor"
+name_key = "CHAR_HALLDOR_NAME"
+role_key = "CHAR_HALLDOR_ROLE"
+bio_key = "CHAR_HALLDOR_BIO"
+unit_tag = &"halldor"
+skin = Color(0.84705883, 0.68235296, 0.5411765, 1)
+hair = Color(0.3529412, 0.22745098, 0.1254902, 1)
+beard = 2
+headgear = 2
+garment = Color(0.22745098, 0.2901961, 0.3529412, 1)
+trim = Color(0.627451, 0.5647059, 0.4392157, 1)
+
+[sub_resource type="Resource" id="r23"]
+script = ExtResource("2_uevx8")
+id = &"maniakes"
+name_key = "CHAR_MANIAKES_NAME"
+role_key = "CHAR_MANIAKES_ROLE"
+bio_key = "CHAR_MANIAKES_BIO"
+skin = Color(0.78431374, 0.59607846, 0.41568628, 1)
+hair = Color(0.1254902, 0.078431375, 0.0627451, 1)
+beard = 3
+headgear = 2
+garment = Color(0.30588236, 0.13333334, 0.4, 1)
+trim = Color(0.8784314, 0.72156864, 0.2901961, 1)
+
+[sub_resource type="Resource" id="r24"]
+script = ExtResource("2_uevx8")
+id = &"captain"
+name_key = "CHAR_TOWN_CAPTAIN_NAME"
+role_key = "CHAR_TOWN_CAPTAIN_ROLE"
+status = 2
+bio_key = "CHAR_TOWN_CAPTAIN_BIO"
+skin = Color(0.72156864, 0.5411765, 0.39215687, 1)
+hair = Color(0.101960786, 0.078431375, 0.0627451, 1)
+headgear = 5
+garment = Color(0.8784314, 0.84705883, 0.7529412, 1)
+trim = Color(0.22745098, 0.41568628, 0.2901961, 1)
+
+[sub_resource type="Resource" id="r56"]
+script = ExtResource("4_sjb2h")
+text_key = "M_VIK2_D_INTRO_1"
+
+[sub_resource type="Resource" id="r57"]
+script = ExtResource("4_sjb2h")
+speaker = &"maniakes"
+text_key = "M_VIK2_D_INTRO_2"
+
+[sub_resource type="Resource" id="r58"]
+script = ExtResource("4_sjb2h")
+speaker = &"harald"
+text_key = "M_VIK2_D_INTRO_3"
+
+[sub_resource type="Resource" id="r59"]
+script = ExtResource("4_sjb2h")
+speaker = &"halldor"
+text_key = "M_VIK2_D_INTRO_4"
+
+[sub_resource type="Resource" id="r55"]
+script = ExtResource("3_c6by1")
+id = &"intro"
+pause = true
+lines = Array[ExtResource("4_sjb2h")]([SubResource("r56"), SubResource("r57"), SubResource("r58"), SubResource("r59")])
+
+[sub_resource type="Resource" id="r61"]
+script = ExtResource("4_sjb2h")
+speaker = &"captain"
+text_key = "M_VIK2_D_RUSE_1"
+
+[sub_resource type="Resource" id="r62"]
+script = ExtResource("4_sjb2h")
+speaker = &"harald"
+text_key = "M_VIK2_D_RUSE_2"
+
+[sub_resource type="Resource" id="r60"]
+script = ExtResource("3_c6by1")
+id = &"ruse"
+pause = true
+lines = Array[ExtResource("4_sjb2h")]([SubResource("r61"), SubResource("r62")])
+
+[sub_resource type="Resource" id="r64"]
+script = ExtResource("4_sjb2h")
+speaker = &"captain"
+text_key = "M_VIK2_D_SORTIE"
+
+[sub_resource type="Resource" id="r63"]
+script = ExtResource("3_c6by1")
+id = &"sortie"
+lines = Array[ExtResource("4_sjb2h")]([SubResource("r64")])
+
+[sub_resource type="Resource" id="r65"]
+script = ExtResource("5_k4e2v")
+id = &"varangians"
+title_key = "NOTE_VIK2_SERVICE_TITLE"
+date_key = "NOTE_VIK2_SERVICE_DATE"
+text_key = "NOTE_VIK2_SERVICE_TEXT"
+source_key = "NOTE_VIK2_SERVICE_SOURCE"
+
+[sub_resource type="Resource" id="r66"]
+script = ExtResource("5_k4e2v")
+id = &"funeral"
+status = 1
+title_key = "NOTE_VIK2_FUNERAL_TITLE"
+date_key = "NOTE_VIK2_FUNERAL_DATE"
+text_key = "NOTE_VIK2_FUNERAL_TEXT"
+source_key = "NOTE_VIK2_FUNERAL_SOURCE"
+
+[sub_resource type="Resource" id="r67"]
+script = ExtResource("5_k4e2v")
+id = &"town"
+status = 2
+title_key = "NOTE_VIK2_TOWN_TITLE"
+date_key = "NOTE_VIK2_TOWN_DATE"
+text_key = "NOTE_VIK2_TOWN_TEXT"
+source_key = "NOTE_VIK2_TOWN_SOURCE"
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("7_vjt60")
+id = &"map.viking.2"
+legend = ExtResource("6_q886e")
+rows = PackedStringArray(",.,.,,...T,T..T...T,.T..,.,.......................,.............,......,...,................,...", ".T.,.,,,...T....T.T...T....................,.................................,..,...,...........", ",...T.,T......T....,,.,,.,,..............,..,....,...............,.......................,......", "........T,..T,TT.,.T,..,.................,.,..,.................,....,....................,.....", "..,.T.....TT.,TT.T...,....,....,...............,.,.........,.................,........S....,,...", "...T,TT...T......T...T.T.,.,.....,............,...........,.....................................", ".....TT.....T.T..,..T........,...........,...........,....................................,..,..", "TT...T,.,....TT.TT,T..T...,.............,.,.............,.........,..,...............,...,..,...", ".T...T....T.,T.TT.T.,,T...........,...........,..,..............,....,.,.............,..........", "TT..,..TTT......T.T.,.TT............,...^.,.........,...............,.......,.............,.....", "...TT.....T.....TT,.....,...........^^^^^^^^^......,......,......,..,.........,...............,.", ".T...T......TT....,TT..T..,........^^^^^^^^^^^.........,...,..................,......,.,........", "..TT.,,....T,T........,,,.........^^^^^^^^^^^^^...,.....,...............................,...,...", "...T.T,.T..T.......TT,TT...,......^^^^^^^^^^^^^,....,................,...,.....................,", "..T..,TT.T..,.,.T...,T.T.,.,.....^^^^^^^^^^^^^^^........................,.,,....,......,........", ".....TTT...,,...T.............,...^^^^^^^^^^^^^......,.........,..,..,.....,..............,.....", ".T....T...T.TTT,TT,.T,T...........^^^^^^^^^^^^^...,.....,...,...,.............,.......,...,.....", ".....,..,TTT.T...T.T.T.........,.,.^^^^^^^^^^^........,........,...................,........,,..", ".T.......T...T....,.,,T...,...,....,^^^^^^^^^...............,...........,......................,", "...TT.,T..TT...,...,,....,..............^...,...,..............,,......................,,.......", "..T.TT....T.T.TT...,.,T............,...,...,.,.,..............,,,...........,...................", "T,TT.T......,TT.,T,...T..,.....,..........,.,.,...,.....,,...,,,......,..,...........,.,.....,,,", "..,,T.,...,T,.......T.,........,...,............,..,......,.,,,.,........................,.....,", "............T,......,.,.................,...,..............,,,.,.....,.,...............,........", "..T..T.....TT.....T...T,,....,....TT..T,..................,,,,.......,,,.........,.............,", ",...T..T..,T...T.TT.......,T......T.TT,...,..............,,,.........,...............,...,......", "T.T...T....T..TTT.T.T.T...,.TTT,T.TTT..TT........,......,,,................,...,,.,..,.,....,..,", ",.T.TT.,.,.T..,...TT,.....TTT...T...T.,..........,.....,,,,......................,.....,........", "T,......TT...T.....T....,.T..,TT..T.....T..T..,.......,,,.,....,..,.........,,......,...,.......", ".......TT...T.....,TTTTT...T.TT...T.T...,T..........,,,,...,.........................,.....,..,.", "......,.......,............TTT..TT.TT,,..,.T...,,.,,,,,....,.,......,...,........,.......,......", "...............,........,...T.,,T.T,.....T.......,,,,,.........,......,,.............,.......,..", ",....,......................,.,....,.TT.T..,...,,,,,.,.....,............,....,...........,,.,...", "..,,............,...........TT..,,.T.TT.,.T..,,,,,..........,........................,....,,..,.", ".....,...,.,..,..........,,TT..TT......T..T,,,,,,...........................,.......,.......,...", "......,...,..................T.TT,......,,,,,,,...........,,.......,........,.............,.....", ",.,.....,.........,.........T...T,......,,,,,.......,.......,..T....T,T.T,T.,.......,,..,.,.....", ",......,..,.,....................,,T.,,,,,,T.....,,......,..T..T..,.T......T.T.,..............,.", ".........,..,........,...,..........,,,,,..,.................T.T.TT,T....,....T......,.....,...,", "......,..,...............,,....,..,,,,,,..,..,......,.....,,..,.............T,...,.,...,......,.", "......,.......................,,,,,,,,......,......,......T..T.T..T..T.........,................", ".,.........,....,.........,...,,,,,,.....,,,....,........,...T..T......T.....,,..,..^,..,.....,.", "...........,,.,.........,...,,,,,,...........,....,......TT.,T..T..T....,.T.,T.,.^^^^^^^......,,", "....,..,..................,,,,,,..,,................,.........T..T...,.T.,.....,^^^^^^^^^.......", "..............,.,.,.....,,,,,,....................,........T..T,...T.T..T,..T..^^^^^^^^^^^......", ".....................,,,,,,,........,.,.,...,..........,.T.....T..T.......T..T.^^^^^^^^^^^..,...", ".............,......,,,,,,...,,.......,........,........T.T...T....T...T,T...T^^^^^^^^^^^^^.....", ",..................,,,,,..........................,.....,T...TTT....T.....,....^^^^^^^^^^^......", ",......,...,...,...,,,....................,................T,.,,.TTT..,T.,T..T.^^^^^^^^^^^......", ".............,,....,..,....,......,..,,...,,..............,...TT,.T.T...T..T.TT.^^^^^^^^^.,...,.", "........,..,...,.,.,..........G....,........,.....,.....,.,,T.,.,..,,,.......T.T.^^^^^^^,..,....", "....,,.....................,....................,..,.,.......T...T.,TT..,...,.T.,...^....,......", ",......,..,......,.,..................,........,....,..,....,..,.,...,.,,............,.....,....", "........,......................,.,......,...,...,.......,.........,...................,..,..,...", ".,...,.........,..,,......,...,.......,...,.................,.........,.,............,...,,.....", "::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::", "::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::", "::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~")
+
+[sub_resource type="Resource" id="r26"]
+script = ExtResource("9_youwk")
+kind = &"tag_destroyed"
+target = &"town"
+
+[sub_resource type="Resource" id="r27"]
+script = ExtResource("9_youwk")
+kind = &"tag_destroyed"
+target = &"harald"
+
+[sub_resource type="Resource" id="r25"]
+script = ExtResource("8_yg1vg")
+id = &"take_town"
+text_key = "M_VIK2_OBJ_TOWN"
+complete = Array[ExtResource("9_youwk")]([SubResource("r26")])
+fail = Array[ExtResource("9_youwk")]([SubResource("r27")])
+
+[sub_resource type="Resource" id="r29"]
+script = ExtResource("9_youwk")
+kind = &"tag_in_area"
+target = &"procession"
+area = &"gate"
+
+[sub_resource type="Resource" id="r28"]
+script = ExtResource("8_yg1vg")
+id = &"ruse"
+primary = false
+text_key = "M_VIK2_OBJ_RUSE"
+complete = Array[ExtResource("9_youwk")]([SubResource("r29")])
+
+[sub_resource type="Resource" id="r31"]
+script = ExtResource("9_youwk")
+kind = &"objective_completed"
+target = &"take_town"
+
+[sub_resource type="Resource" id="r32"]
+script = ExtResource("9_youwk")
+kind = &"tag_alive"
+target = &"skald"
+
+[sub_resource type="Resource" id="r33"]
+script = ExtResource("9_youwk")
+kind = &"tag_destroyed"
+target = &"skald"
+
+[sub_resource type="Resource" id="r30"]
+script = ExtResource("8_yg1vg")
+id = &"skald_lives"
+primary = false
+text_key = "M_VIK2_OBJ_SKALD"
+complete = Array[ExtResource("9_youwk")]([SubResource("r31"), SubResource("r32")])
+fail = Array[ExtResource("9_youwk")]([SubResource("r33")])
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("10_g6e4l")
+def_id = &"unit.ulfhednar"
+cell = Vector2i(14, 46)
+tag = &"harald"
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("10_g6e4l")
+def_id = &"unit.line_soldier"
+cell = Vector2i(16, 49)
+tag = &"halldor"
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("10_g6e4l")
+def_id = &"unit.line_soldier"
+cell = Vector2i(18, 44)
+count = 7
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("10_g6e4l")
+def_id = &"unit.archer"
+cell = Vector2i(12, 50)
+count = 5
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("10_g6e4l")
+def_id = &"unit.skald"
+cell = Vector2i(15, 52)
+tag = &"skald"
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("10_g6e4l")
+def_id = &"unit.militia"
+cell = Vector2i(22, 52)
+count = 4
+tag = &"procession"
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("10_g6e4l")
+def_id = &"building.town_center"
+owner = 2
+cell = Vector2i(68, 16)
+tag = &"town"
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("10_g6e4l")
+def_id = &"building.barracks"
+owner = 2
+cell = Vector2i(60, 10)
+tag = &"town"
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("10_g6e4l")
+def_id = &"building.house"
+owner = 2
+cell = Vector2i(74, 10)
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("10_g6e4l")
+def_id = &"building.house"
+owner = 2
+cell = Vector2i(76, 22)
+
+[sub_resource type="Resource" id="r14"]
+script = ExtResource("10_g6e4l")
+def_id = &"building.house"
+owner = 2
+cell = Vector2i(62, 24)
+
+[sub_resource type="Resource" id="r15"]
+script = ExtResource("10_g6e4l")
+def_id = &"unit.spearman"
+owner = 2
+cell = Vector2i(56, 26)
+count = 5
+tag = &"town_guard"
+
+[sub_resource type="Resource" id="r16"]
+script = ExtResource("10_g6e4l")
+def_id = &"unit.archer"
+owner = 2
+cell = Vector2i(66, 22)
+count = 4
+tag = &"town_guard"
+
+[sub_resource type="Resource" id="r17"]
+script = ExtResource("10_g6e4l")
+def_id = &"unit.knight"
+owner = 2
+cell = Vector2i(72, 28)
+count = 3
+tag = &"riders"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("11_3vx8t")
+civ = &"civ.viking"
+name_key = "M_VIK2_P1"
+age = 3
+food = 150
+wood = 100
+gold = 50
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("11_3vx8t")
+id = 2
+civ = &"civ.byzantine"
+name_key = "M_VIK2_P2"
+age = 3
+
+[sub_resource type="Resource" id="r36"]
+script = ExtResource("14_dm303")
+kind = &"show_dialogue"
+target = &"intro"
+
+[sub_resource type="Resource" id="r37"]
+script = ExtResource("14_dm303")
+kind = &"history_event"
+target = &"varangians"
+
+[sub_resource type="Resource" id="r35"]
+script = ExtResource("9_youwk")
+kind = &"time_elapsed"
+value = 0.0
+
+[sub_resource type="Resource" id="r34"]
+script = ExtResource("13_7trer")
+id = &"intro"
+conditions = Array[ExtResource("9_youwk")]([SubResource("r35")])
+actions = Array[ExtResource("14_dm303")]([SubResource("r36"), SubResource("r37")])
+
+[sub_resource type="Resource" id="r40"]
+script = ExtResource("14_dm303")
+kind = &"show_dialogue"
+target = &"ruse"
+
+[sub_resource type="Resource" id="r41"]
+script = ExtResource("14_dm303")
+kind = &"history_event"
+target = &"funeral"
+
+[sub_resource type="Resource" id="r42"]
+script = ExtResource("14_dm303")
+kind = &"spawn_units"
+target = &"unit.veteran_guard"
+area = &"gate"
+tag = &"coffin_guard"
+value = 6.0
+
+[sub_resource type="Resource" id="r43"]
+script = ExtResource("14_dm303")
+kind = &"focus_camera"
+area = &"gate"
+
+[sub_resource type="Resource" id="r39"]
+script = ExtResource("9_youwk")
+kind = &"objective_completed"
+target = &"ruse"
+
+[sub_resource type="Resource" id="r38"]
+script = ExtResource("13_7trer")
+id = &"ruse"
+conditions = Array[ExtResource("9_youwk")]([SubResource("r39")])
+actions = Array[ExtResource("14_dm303")]([SubResource("r40"), SubResource("r41"), SubResource("r42"), SubResource("r43")])
+
+[sub_resource type="Resource" id="r46"]
+script = ExtResource("14_dm303")
+kind = &"attack"
+tag = &"riders"
+
+[sub_resource type="Resource" id="r47"]
+script = ExtResource("14_dm303")
+kind = &"show_dialogue"
+target = &"sortie"
+
+[sub_resource type="Resource" id="r45"]
+script = ExtResource("9_youwk")
+kind = &"time_elapsed"
+value = 150.0
+
+[sub_resource type="Resource" id="r44"]
+script = ExtResource("13_7trer")
+id = &"sortie"
+conditions = Array[ExtResource("9_youwk")]([SubResource("r45")])
+actions = Array[ExtResource("14_dm303")]([SubResource("r46"), SubResource("r47")])
+
+[sub_resource type="Resource" id="r50"]
+script = ExtResource("14_dm303")
+kind = &"spawn_units"
+player = 2
+target = &"unit.spearman"
+area = &"town"
+tag = &"late_guard"
+value = 4.0
+scaled = true
+
+[sub_resource type="Resource" id="r49"]
+script = ExtResource("9_youwk")
+kind = &"time_elapsed"
+value = 240.0
+
+[sub_resource type="Resource" id="r48"]
+script = ExtResource("13_7trer")
+id = &"reinforcements"
+conditions = Array[ExtResource("9_youwk")]([SubResource("r49")])
+actions = Array[ExtResource("14_dm303")]([SubResource("r50")])
+
+[sub_resource type="Resource" id="r53"]
+script = ExtResource("14_dm303")
+kind = &"attack"
+tag = &"town_guard"
+
+[sub_resource type="Resource" id="r54"]
+script = ExtResource("14_dm303")
+kind = &"attack"
+tag = &"late_guard"
+
+[sub_resource type="Resource" id="r52"]
+script = ExtResource("9_youwk")
+kind = &"units_in_area"
+area = &"town"
+value = 3.0
+
+[sub_resource type="Resource" id="r51"]
+script = ExtResource("13_7trer")
+id = &"walls"
+conditions = Array[ExtResource("9_youwk")]([SubResource("r52")])
+actions = Array[ExtResource("14_dm303")]([SubResource("r53"), SubResource("r54")])
+
+[resource]
+script = ExtResource("12_caxau")
+id = &"mission.viking.2"
+title_key = "M_VIK2_TITLE"
+place_key = "M_VIK2_PLACE"
+date_key = "M_VIK2_DATE"
+briefing_key = "M_VIK2_BRIEFING"
+epilogue_key = "M_VIK2_EPILOGUE"
+map = SubResource("r1")
+players = Array[ExtResource("11_3vx8t")]([SubResource("r2"), SubResource("r3")])
+placements = Array[ExtResource("10_g6e4l")]([SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10"), SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14"), SubResource("r15"), SubResource("r16"), SubResource("r17")])
+areas = Array[ExtResource("1_twoqq")]([SubResource("r18"), SubResource("r19"), SubResource("r20")])
+start_area = &"camp"
+characters = Array[ExtResource("2_uevx8")]([SubResource("r21"), SubResource("r22"), SubResource("r23"), SubResource("r24")])
+objectives = Array[ExtResource("8_yg1vg")]([SubResource("r25"), SubResource("r28"), SubResource("r30")])
+triggers = Array[ExtResource("13_7trer")]([SubResource("r34"), SubResource("r38"), SubResource("r44"), SubResource("r48"), SubResource("r51")])
+dialogues = Array[ExtResource("3_c6by1")]([SubResource("r55"), SubResource("r60"), SubResource("r63")])
+history = Array[ExtResource("5_k4e2v")]([SubResource("r65"), SubResource("r66"), SubResource("r67")])
+codex_unlocks = Array[StringName]([&"codex.viking.miklagard"])
+spawn_scale = PackedFloat32Array(0.6, 1, 1.4)

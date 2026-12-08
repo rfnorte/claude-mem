@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CodexEntryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/codex_entry_def.gd" id="1_jayjx"]
+
+[resource]
+script = ExtResource("1_jayjx")
+id = &"codex.mongol.jin_war"
+civ = &"civ.mongol"
+title_key = "CODEX_JIN_WAR_TITLE"
+body_key = "CODEX_JIN_WAR_BODY"
+source_key = "CODEX_JIN_WAR_SOURCE"

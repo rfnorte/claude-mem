@@ -1,7 +1,9 @@
 extends RefCounted
-## Viking campaign (Harald Hardrada, c. 1015–1066). Chapter I is playable:
-## wounded after Stiklestad (1030), Harald crosses the forests to the Swedish
-## border with Rögnvald Brusason, hidden for a time at a remote farm.
+## Viking campaign (Harald Hardrada, c. 1015–1066). Chapter I: wounded after
+## Stiklestad (1030), Harald crosses the forests to the Swedish border with
+## Rögnvald Brusason, hidden for a time at a remote farm. Chapter II (F10): in
+## Byzantine service in Sicily (c. 1040), Harald takes a walled town with the
+## funeral ruse the sagas tell of him.
 
 const B = preload("res://tools/campaigns/campaign_builder.gd")
 const FACT: HistoryNoteDef.Status = HistoryNoteDef.Status.FACT
@@ -18,7 +20,7 @@ static func build() -> CampaignDef:
 	campaign.map_label_positions = [Vector2(0.30, 0.20), Vector2(0.66, 0.36), Vector2(0.70, 0.82), Vector2(0.10, 0.48)]
 	campaign.chapters = [
 		B.chapter(&"chapter.viking.1", "CAMP_VIK_CH1", Vector2(0.34, 0.30), [mission()]),
-		B.chapter(&"chapter.viking.2", "CAMP_VIK_CH2", Vector2(0.72, 0.74)),
+		B.chapter(&"chapter.viking.2", "CAMP_VIK_CH2", Vector2(0.72, 0.74), [mission_2()]),
 		B.chapter(&"chapter.viking.3", "CAMP_VIK_CH3", Vector2(0.38, 0.16)),
 		B.chapter(&"chapter.viking.4", "CAMP_VIK_CH4", Vector2(0.16, 0.56)),
 	]
@@ -27,7 +29,8 @@ static func build() -> CampaignDef:
 
 static func codex_entries() -> Array[CodexEntryDef]:
 	return [B.codex(&"codex.viking.stiklestad", CIV, "CODEX_STIKLESTAD", FACT),
-		B.codex(&"codex.viking.harald", CIV, "CODEX_HARALD", FACT)]
+		B.codex(&"codex.viking.harald", CIV, "CODEX_HARALD", FACT),
+		B.codex(&"codex.viking.miklagard", CIV, "CODEX_MIKLAGARD", FACT)]
 
 
 static func mission() -> MissionDef:
@@ -106,4 +109,95 @@ static func _map() -> B.Canvas:
 	c.rect(104, 12, 8, 40, "f")
 	c.scatter(104, 12, 8, 40, "F", 0.12, "f")
 	c.object(54, 8, "r", Vector2i(1, 1))
+	return c
+
+
+# --- Chapter II: the funeral of Harald (Sicily, c. 1040) -----------------------------
+
+static func mission_2() -> MissionDef:
+	var m: MissionDef = B.mission(&"mission.viking.2", "M_VIK2")
+	m.map = B.map_def(&"map.viking.2", _map_2())
+	m.players = [B.player(1, CIV, "M_VIK2_P1", &"none", 3, [150, 100, 0, 50]),
+		B.player(2, &"civ.byzantine", "M_VIK2_P2", &"none", 3)]
+	m.placements = [
+		B.place(&"unit.ulfhednar", 1, Vector2i(14, 46), 1, &"harald"),
+		B.place(&"unit.line_soldier", 1, Vector2i(16, 49), 1, &"halldor"),
+		B.place(&"unit.line_soldier", 1, Vector2i(18, 44), 7),
+		B.place(&"unit.archer", 1, Vector2i(12, 50), 5),
+		B.place(&"unit.skald", 1, Vector2i(15, 52), 1, &"skald"),
+		B.place(&"unit.militia", 1, Vector2i(22, 52), 4, &"procession"),
+		B.place(&"building.town_center", 2, Vector2i(68, 16), 1, &"town"),
+		B.place(&"building.barracks", 2, Vector2i(60, 10), 1, &"town"),
+		B.place(&"building.house", 2, Vector2i(74, 10)), B.place(&"building.house", 2, Vector2i(76, 22)),
+		B.place(&"building.house", 2, Vector2i(62, 24)),
+		B.place(&"unit.spearman", 2, Vector2i(56, 26), 5, &"town_guard"),
+		B.place(&"unit.archer", 2, Vector2i(66, 22), 4, &"town_guard"),
+		B.place(&"unit.knight", 2, Vector2i(72, 28), 3, &"riders"),
+	]
+	m.areas = [B.area(&"camp", Rect2i(8, 40, 18, 16)), B.area(&"gate", Rect2i(52, 26, 8, 8)),
+		B.area(&"town", Rect2i(56, 6, 26, 24))]
+	m.start_area = &"camp"
+	m.characters = [
+		B.person(&"harald", "CHAR_HARALD", FACT, &"harald", {"headgear": H.HELMET, "beard": D.MOUSTACHE, "hair": Color("d8b060"),
+			"skin": Color("d8a880"), "garment": Color("7a2a2a"), "trim": Color("e0c060")}),
+		B.person(&"halldor", "CHAR_HALLDOR", FACT, &"halldor", {"headgear": H.HELMET, "beard": D.FULL, "hair": Color("5a3a20"),
+			"skin": Color("d8ae8a"), "garment": Color("3a4a5a"), "trim": Color("a09070")}),
+		B.person(&"maniakes", "CHAR_MANIAKES", FACT, &"", {"headgear": H.HELMET, "beard": D.LONG, "hair": Color("201410"),
+			"skin": Color("c8986a"), "garment": Color("4e2266"), "trim": Color("e0b84a")}),
+		B.person(&"captain", "CHAR_TOWN_CAPTAIN", CREATIVE, &"", {"headgear": H.HOOD, "beard": D.SHORT, "hair": Color("1a1410"),
+			"skin": Color("b88a64"), "garment": Color("e0d8c0"), "trim": Color("3a6a4a")}),
+	]
+	m.objectives = [
+		B.objective(&"take_town", true, "M_VIK2_OBJ_TOWN", [B.cond(&"tag_destroyed", &"town")], [B.cond(&"tag_destroyed", &"harald")]),
+		B.objective(&"ruse", false, "M_VIK2_OBJ_RUSE", [B.cond(&"tag_in_area", &"procession", 1.0, &">=", &"gate")]),
+		B.objective(&"skald_lives", false, "M_VIK2_OBJ_SKALD",
+			[B.cond(&"objective_completed", &"take_town"), B.cond(&"tag_alive", &"skald")], [B.cond(&"tag_destroyed", &"skald")]),
+	]
+	m.triggers = [
+		B.trigger(&"intro", [B.cond(&"time_elapsed", &"", 0.0)], [B.act(&"show_dialogue", &"intro"),
+			B.act(&"history_event", &"varangians")]),
+		B.trigger(&"ruse", [B.cond(&"objective_completed", &"ruse")], [
+			B.act(&"show_dialogue", &"ruse"), B.act(&"history_event", &"funeral"),
+			B.act(&"spawn_units", &"unit.veteran_guard", 6.0, 1, &"gate", &"coffin_guard"),
+			B.act(&"focus_camera", &"", 0.0, 1, &"gate")]),
+		B.trigger(&"sortie", [B.cond(&"time_elapsed", &"", 150.0)], [
+			B.act(&"attack", &"", 0.0, 1, &"", &"riders"), B.act(&"show_dialogue", &"sortie")]),
+		B.trigger(&"reinforcements", [B.cond(&"time_elapsed", &"", 240.0)], [
+			B.act(&"spawn_units", &"unit.spearman", 4.0, 2, &"town", &"late_guard", "", true)]),
+		B.trigger(&"walls", [B.cond(&"units_in_area", &"", 3.0, &">=", &"town")], [
+			B.act(&"attack", &"", 0.0, 1, &"", &"town_guard"), B.act(&"attack", &"", 0.0, 1, &"", &"late_guard")]),
+	]
+	m.dialogues = [
+		B.dialogue(&"intro", true, [["", "M_VIK2_D_INTRO_1"], ["maniakes", "M_VIK2_D_INTRO_2"], ["harald", "M_VIK2_D_INTRO_3"],
+			["halldor", "M_VIK2_D_INTRO_4"]]),
+		B.dialogue(&"ruse", true, [["captain", "M_VIK2_D_RUSE_1"], ["harald", "M_VIK2_D_RUSE_2"]]),
+		B.dialogue(&"sortie", false, [["captain", "M_VIK2_D_SORTIE"]]),
+	]
+	m.history = [B.note(&"varangians", "NOTE_VIK2_SERVICE", FACT), B.note(&"funeral", "NOTE_VIK2_FUNERAL", LEGEND),
+		B.note(&"town", "NOTE_VIK2_TOWN", CREATIVE)]
+	m.codex_unlocks = [&"codex.viking.miklagard"]
+	return m
+
+
+static func _map_2() -> B.Canvas:
+	var c: B.Canvas = B.Canvas.new(Vector2i(96, 64), ".", 1040)
+	c.scatter(0, 0, 96, 64, ",", 0.12)
+	c.rect(0, 58, 96, 6, "~")
+	c.rect(0, 55, 96, 3, ":")
+	c.ellipse(Vector2(40, 14), Vector2(7, 5), "^")
+	c.ellipse(Vector2(84, 46), Vector2(6, 5), "^")
+	c.path(PackedVector2Array([Vector2(20, 48), Vector2(36, 40), Vector2(54, 30), Vector2(64, 20)]), ",", 2)
+	c.scatter(26, 24, 18, 14, "T", 0.3)
+	c.scatter(56, 36, 24, 16, "T", 0.25)
+	c.scatter(0, 0, 24, 30, "T", 0.3)
+	c.object(30, 50, "G", Vector2i(2, 2))
+	c.object(86, 4, "S", Vector2i(2, 1))
+	for y: int in range(4, 36):  # the town, its gate and the camp stay clear
+		for x: int in range(50, 84):
+			if c.get_at(x, y) == "T":
+				c.put(x, y, ".")
+	for y: int in range(38, 55):
+		for x: int in range(6, 28):
+			if c.get_at(x, y) == "T":
+				c.put(x, y, ".")
 	return c

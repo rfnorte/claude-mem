@@ -55,6 +55,16 @@ func army() -> PackedInt32Array:
 	return ids
 
 
+## The army without the units of `tag` (a hero kept out of the fight).
+func army_except(tag: StringName) -> PackedInt32Array:
+	var kept: PackedInt32Array = tagged(tag)
+	var ids: PackedInt32Array = PackedInt32Array()
+	for unit_id: int in army():
+		if not kept.has(unit_id):
+			ids.append(unit_id)
+	return ids
+
+
 func tagged(tag: StringName) -> PackedInt32Array:
 	var ids: PackedInt32Array = PackedInt32Array()
 	for entity: Entity in sim.world.tags.units(sim.world, tag):
@@ -82,17 +92,22 @@ func _fallen(building_id: int) -> bool:
 	return building == null or building.hp() <= 0
 
 
-## Sends the army against every unit of `tag`; true when none is left.
-func destroy_units(tag: StringName, max_seconds: float = 120.0) -> bool:
+## Sends the army (or the units of `spared`'s complement, see army_except) against
+## every unit of `tag`; true when none is left.
+func destroy_units(tag: StringName, max_seconds: float = 120.0, spared: StringName = &"") -> bool:
 	var targets: Array[Entity] = sim.world.tags.units(sim.world, tag)
 	if not targets.is_empty():
-		sim.submit(AttackCommand.new(PLAYER, army(), targets[0].id, 0))
-	return run_until(_hunt.bind(tag), max_seconds)
+		sim.submit(AttackCommand.new(PLAYER, _attackers(spared), targets[0].id, 0))
+	return run_until(_hunt.bind(tag, spared), max_seconds)
 
 
-## True when no unit of `tag` is left; re-targets the army every 2 s meanwhile.
-func _hunt(tag: StringName) -> bool:
+func _attackers(spared: StringName) -> PackedInt32Array:
+	return army() if spared.is_empty() else army_except(spared)
+
+
+## True when no unit of `tag` is left; re-targets the attackers every 2 s meanwhile.
+func _hunt(tag: StringName, spared: StringName) -> bool:
 	var left: Array[Entity] = sim.world.tags.units(sim.world, tag)
 	if not left.is_empty() and sim.world.tick_count % 40 == 0:
-		sim.submit(AttackCommand.new(PLAYER, army(), left[0].id, 0))
+		sim.submit(AttackCommand.new(PLAYER, _attackers(spared), left[0].id, 0))
 	return left.is_empty()

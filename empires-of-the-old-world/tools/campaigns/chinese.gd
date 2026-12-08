@@ -1,7 +1,9 @@
 extends RefCounted
-## Chinese campaign (Yue Fei, 1103–1142). Chapter I is playable: as the Jin
-## take Kaifeng (1127), Yue Fei's company covers the people fleeing south
-## across the river (the evacuation is the game's invention, see the notes).
+## Chinese campaign (Yue Fei, 1103–1142). Chapter I: as the Jin take Kaifeng
+## (1127), Yue Fei's company covers the people fleeing south across the river
+## (the evacuation is the game's invention, see the notes). Chapter II (F10):
+## the Jin withdraw north in 1130; from Niutoushan, Yue Fei harries their rear
+## and retakes Jiankang.
 
 const B = preload("res://tools/campaigns/campaign_builder.gd")
 const FACT: HistoryNoteDef.Status = HistoryNoteDef.Status.FACT
@@ -18,7 +20,7 @@ static func build() -> CampaignDef:
 	campaign.map_label_positions = [Vector2(0.44, 0.34), Vector2(0.70, 0.74), Vector2(0.40, 0.62), Vector2(0.50, 0.10)]
 	campaign.chapters = [
 		B.chapter(&"chapter.chinese.1", "CAMP_CHN_CH1", Vector2(0.46, 0.40), [mission()]),
-		B.chapter(&"chapter.chinese.2", "CAMP_CHN_CH2", Vector2(0.62, 0.66)),
+		B.chapter(&"chapter.chinese.2", "CAMP_CHN_CH2", Vector2(0.62, 0.66), [mission_2()]),
 		B.chapter(&"chapter.chinese.3", "CAMP_CHN_CH3", Vector2(0.36, 0.28)),
 		B.chapter(&"chapter.chinese.4", "CAMP_CHN_CH4", Vector2(0.72, 0.80)),
 	]
@@ -27,7 +29,8 @@ static func build() -> CampaignDef:
 
 static func codex_entries() -> Array[CodexEntryDef]:
 	return [B.codex(&"codex.chinese.jingkang", CIV, "CODEX_JINGKANG", FACT),
-		B.codex(&"codex.chinese.yue_fei", CIV, "CODEX_YUEFEI", FACT)]
+		B.codex(&"codex.chinese.yue_fei", CIV, "CODEX_YUEFEI", FACT),
+		B.codex(&"codex.chinese.huangtiandang", CIV, "CODEX_HUANGTIANDANG", FACT)]
 
 
 static func mission() -> MissionDef:
@@ -126,4 +129,90 @@ static func _map() -> B.Canvas:
 	c.object(46, 28, "S", Vector2i(2, 1))
 	c.rect(24, 6, 20, 20, ".")
 	c.rect(28, 60, 16, 10, ":")
+	return c
+
+
+# --- Chapter II: Niutoushan and Jiankang (1130) -------------------------------------
+
+static func mission_2() -> MissionDef:
+	var m: MissionDef = B.mission(&"mission.chinese.2", "M_CHN2")
+	m.map = B.map_def(&"map.chinese.2", _map_2())
+	m.players = [B.player(1, CIV, "M_CHN2_P1", &"none", 3, [150, 150, 0, 100]),
+		B.player(2, &"civ.mongol", "M_CHN2_P2", &"none", 3)]
+	m.placements = [
+		B.place(&"unit.knight", 1, Vector2i(16, 54), 1, &"yuefei"),
+		B.place(&"unit.crossbowman", 1, Vector2i(18, 50), 8),
+		B.place(&"unit.ji_halberdier", 1, Vector2i(20, 55), 6),
+		B.place(&"unit.thunderclap_bomb", 1, Vector2i(12, 56), 2, &"bombs"),
+		B.place(&"unit.militia", 1, Vector2i(22, 46), 4, &"black_clad"),
+		B.place(&"building.barracks", 2, Vector2i(52, 14), 1, &"jin_camp"),
+		B.place(&"building.siege_workshop", 2, Vector2i(60, 20), 1, &"jin_camp"),
+		B.place(&"building.house", 2, Vector2i(58, 12)), B.place(&"building.house", 2, Vector2i(64, 14)),
+		B.place(&"unit.militia", 2, Vector2i(54, 22), 5, &"camp_guard"),
+		B.place(&"unit.archer", 2, Vector2i(56, 18), 4, &"camp_guard"),
+		B.place(&"unit.knight", 2, Vector2i(62, 26), 1, &"wuzhu"),
+	]
+	m.areas = [B.area(&"niutoushan", Rect2i(8, 44, 18, 16)), B.area(&"camp", Rect2i(48, 8, 22, 22)),
+		B.area(&"camp_road", Rect2i(43, 11, 4, 6)), B.area(&"west_road", Rect2i(22, 6, 6, 6)),
+		B.area(&"ferry", Rect2i(4, 1, 10, 4)), B.area(&"east_hills", Rect2i(72, 36, 6, 6))]
+	m.start_area = &"niutoushan"
+	m.characters = [
+		B.person(&"yuefei", "CHAR_YUEFEI", FACT, &"yuefei", {"headgear": H.WAR_CAP, "beard": D.SHORT,
+			"hair": Color("161210"), "skin": Color("d8b08a"), "garment": Color("8a2a24"), "trim": Color("d0a848")}),
+		B.person(&"han_shizhong", "CHAR_HAN_SHIZHONG", FACT, &"", {"headgear": H.HELMET, "beard": D.FULL, "aged": true,
+			"hair": Color("2a2018"), "skin": Color("d0a880"), "garment": Color("2a3a6a"), "trim": Color("c8a050")}),
+		B.person(&"wuzhu", "CHAR_WUZHU", FACT, &"wuzhu", {"headgear": H.FUR_HAT, "beard": D.MOUSTACHE, "hair": Color("201810"),
+			"skin": Color("c8986a"), "garment": Color("4a4a5a"), "trim": Color("c0a060")}),
+	]
+	m.objectives = [
+		B.objective(&"retake_jiankang", true, "M_CHN2_OBJ_JIANKANG", [B.cond(&"tag_destroyed", &"jin_camp")]),
+		B.objective(&"yuefei_lives", true, "M_CHN2_OBJ_YUEFEI",
+			[B.cond(&"objective_completed", &"retake_jiankang"), B.cond(&"tag_alive", &"yuefei")], [B.cond(&"tag_destroyed", &"yuefei")]),
+		B.objective(&"night_raid", false, "M_CHN2_OBJ_RAID", [B.cond(&"tag_in_area", &"black_clad", 1.0, &">=", &"camp")]),
+		B.objective(&"column", false, "M_CHN2_OBJ_COLUMN", [B.cond(&"tag_destroyed", &"column")],
+			[B.cond(&"tag_in_area", &"column", 1.0, &">=", &"ferry")], false),
+	]
+	m.triggers = [
+		B.trigger(&"intro", [B.cond(&"time_elapsed", &"", 0.0)], [B.act(&"show_dialogue", &"intro"),
+			B.act(&"history_event", &"jiankang")]),
+		B.trigger(&"raid", [B.cond(&"objective_completed", &"night_raid")], [B.act(&"show_dialogue", &"raid"),
+			B.act(&"history_event", &"black_clothes"), B.act(&"move_units", &"", 0.0, 2, &"east_hills", &"camp_guard"),
+			B.act(&"disable_trigger", &"camp_alert")]),
+		B.trigger(&"column", [B.cond(&"time_elapsed", &"", 90.0)], [
+			B.act(&"spawn_units", &"unit.militia", 6.0, 2, &"camp_road", &"column", "", true),
+			B.act(&"reveal_objective", &"column"), B.act(&"show_dialogue", &"column"),
+			B.act(&"focus_camera", &"", 0.0, 1, &"west_road")]),
+		B.trigger(&"column_march", [B.cond(&"trigger_fired", &"column")], [
+			B.act(&"move_units", &"", 0.0, 2, &"ferry", &"column")], 1.0),
+		B.trigger(&"camp_alert", [B.cond(&"units_in_area", &"", 4.0, &">=", &"camp")], [
+			B.act(&"attack", &"", 0.0, 1, &"", &"camp_guard"), B.act(&"attack", &"", 0.0, 1, &"", &"wuzhu")], 2.0),
+	]
+	m.dialogues = [
+		B.dialogue(&"intro", true, [["", "M_CHN2_D_INTRO_1"], ["han_shizhong", "M_CHN2_D_INTRO_2"], ["yuefei", "M_CHN2_D_INTRO_3"]]),
+		B.dialogue(&"raid", false, [["wuzhu", "M_CHN2_D_RAID_1"], ["yuefei", "M_CHN2_D_RAID_2"]]),
+		B.dialogue(&"column", false, [["yuefei", "M_CHN2_D_COLUMN"]]),
+	]
+	m.history = [B.note(&"jiankang", "NOTE_CHN2_JIANKANG", FACT), B.note(&"black_clothes", "NOTE_CHN2_BLACK", LEGEND),
+		B.note(&"bombs", "NOTE_CHN2_BOMBS", CREATIVE)]
+	m.codex_unlocks = [&"codex.chinese.huangtiandang"]
+	return m
+
+
+static func _map_2() -> B.Canvas:
+	var c: B.Canvas = B.Canvas.new(Vector2i(80, 64), ".", 1130)
+	c.scatter(0, 0, 80, 64, ",", 0.08)
+	c.rect(0, 0, 80, 1, "~")
+	c.path(PackedVector2Array([Vector2(0, 3), Vector2(30, 2), Vector2(52, 3), Vector2(79, 2)]), "~", 3)
+	c.rect(4, 1, 10, 4, ":")
+	c.ellipse(Vector2(8, 46), Vector2(5, 6), "^")
+	c.ellipse(Vector2(26, 60), Vector2(6, 3), "^")
+	c.path(PackedVector2Array([Vector2(20, 50), Vector2(34, 40), Vector2(48, 32), Vector2(56, 24)]), ",", 2)
+	c.path(PackedVector2Array([Vector2(46, 14), Vector2(30, 9), Vector2(9, 4)]), ",", 2)
+	c.scatter(10, 20, 26, 20, "T", 0.3)
+	c.scatter(60, 34, 20, 30, "T", 0.25)
+	c.scatter(26, 44, 14, 14, "T", 0.2)
+	c.object(30, 30, "G", Vector2i(2, 2))
+	c.object(70, 6, "S", Vector2i(2, 1))
+	c.rect(48, 8, 22, 22, ".")
+	c.rect(10, 46, 16, 14, ".")
 	return c

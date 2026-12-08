@@ -1,37 +1,39 @@
 [gd_resource type="Resource" script_class="CampaignDef" format=3]
 
-[ext_resource type="Script" path="res://scripts/defs/chapter_def.gd" id="1_ktgu1"]
-[ext_resource type="Script" path="res://scripts/defs/mission_def.gd" id="2_xmrho"]
-[ext_resource type="Resource" path="res://data/campaigns/chinese/mission_1.tres" id="3_3cpli"]
-[ext_resource type="Script" path="res://scripts/defs/campaign_def.gd" id="4_dqqlm"]
+[ext_resource type="Script" path="res://scripts/defs/chapter_def.gd" id="1_xmrho"]
+[ext_resource type="Script" path="res://scripts/defs/mission_def.gd" id="2_3cpli"]
+[ext_resource type="Resource" path="res://data/campaigns/chinese/mission_1.tres" id="3_dqqlm"]
+[ext_resource type="Resource" path="res://data/campaigns/chinese/mission_2.tres" id="4_180lb"]
+[ext_resource type="Script" path="res://scripts/defs/campaign_def.gd" id="5_cr7pk"]
 
 [sub_resource type="Resource" id="r1"]
-script = ExtResource("1_ktgu1")
+script = ExtResource("1_xmrho")
 id = &"chapter.chinese.1"
 title_key = "CAMP_CHN_CH1_TITLE"
 date_key = "CAMP_CHN_CH1_DATE"
 summary_key = "CAMP_CHN_CH1_SUMMARY"
 map_position = Vector2(0.46, 0.4)
-missions = Array[ExtResource("2_xmrho")]([ExtResource("3_3cpli")])
+missions = Array[ExtResource("2_3cpli")]([ExtResource("3_dqqlm")])
 
 [sub_resource type="Resource" id="r108"]
-script = ExtResource("1_ktgu1")
+script = ExtResource("1_xmrho")
 id = &"chapter.chinese.2"
 title_key = "CAMP_CHN_CH2_TITLE"
 date_key = "CAMP_CHN_CH2_DATE"
 summary_key = "CAMP_CHN_CH2_SUMMARY"
 map_position = Vector2(0.62, 0.66)
+missions = Array[ExtResource("2_3cpli")]([ExtResource("4_180lb")])
 
-[sub_resource type="Resource" id="r109"]
-script = ExtResource("1_ktgu1")
+[sub_resource type="Resource" id="r179"]
+script = ExtResource("1_xmrho")
 id = &"chapter.chinese.3"
 title_key = "CAMP_CHN_CH3_TITLE"
 date_key = "CAMP_CHN_CH3_DATE"
 summary_key = "CAMP_CHN_CH3_SUMMARY"
 map_position = Vector2(0.36, 0.28)
 
-[sub_resource type="Resource" id="r110"]
-script = ExtResource("1_ktgu1")
+[sub_resource type="Resource" id="r180"]
+script = ExtResource("1_xmrho")
 id = &"chapter.chinese.4"
 title_key = "CAMP_CHN_CH4_TITLE"
 date_key = "CAMP_CHN_CH4_DATE"
@@ -39,7 +41,7 @@ summary_key = "CAMP_CHN_CH4_SUMMARY"
 map_position = Vector2(0.72, 0.8)
 
 [resource]
-script = ExtResource("4_dqqlm")
+script = ExtResource("5_cr7pk")
 id = &"campaign.chinese"
 civ = &"civ.chinese"
 order = 4
@@ -51,4 +53,4 @@ map_seed = 1127
 map_land = 0.78
 map_labels = PackedStringArray("CAMP_CHN_MAP_KAIFENG", "CAMP_CHN_MAP_LINAN", "CAMP_CHN_MAP_YANGTZE", "CAMP_CHN_MAP_JIN")
 map_label_positions = PackedVector2Array(0.44, 0.34, 0.7, 0.74, 0.4, 0.62, 0.5, 0.1)
-chapters = Array[ExtResource("1_ktgu1")]([SubResource("r1"), SubResource("r108"), SubResource("r109"), SubResource("r110")])
+chapters = Array[ExtResource("1_xmrho")]([SubResource("r1"), SubResource("r108"), SubResource("r179"), SubResource("r180")])

@@ -1,7 +1,7 @@
 extends GutTest
 ## The shipped campaign content (F9, CAMPAIGN.md §6): every campaign validates
 ## with its texts translated in both languages, every civilization has a
-## campaign with a playable first chapter, every text the campaigns show is
+## campaign with playable first and second chapters (F10), every text the campaigns show is
 ## drawable by the pixel font, history notes cover fact, legend and invention,
 ## and the generator reproduces data/ (same content; written elsewhere, only
 ## the paths and the path-derived ids of the cross-file references differ).
@@ -32,17 +32,33 @@ func test_every_campaign_validates_with_texts_in_both_languages() -> void:
 		assert_eq(validator.validate_campaign(campaign), PackedStringArray(), String(campaign.id))
 
 
-func test_each_civilization_has_a_campaign_with_four_chapters_and_a_first_mission() -> void:
+func test_each_civilization_has_a_campaign_with_four_chapters_and_two_playable() -> void:
 	var civs: Array[StringName] = []
 	for campaign: CampaignDef in _catalog.campaigns:
 		civs.append(campaign.civ)
 		assert_eq(campaign.chapters.size(), 4, String(campaign.id))
 		assert_false(campaign.chapters[0].missions.is_empty(), "%s: chapter I is playable" % campaign.id)
-		assert_eq(campaign.get_missions()[0].players[0].civ, campaign.civ, "%s: played with its civilization" % campaign.id)
+		assert_false(campaign.chapters[1].missions.is_empty(), "%s: chapter II is playable" % campaign.id)
+		for mission: MissionDef in campaign.get_missions():
+			assert_eq(mission.players[0].civ, campaign.civ, "%s: played with its civilization" % mission.id)
 	civs.sort()
 	var expected: Array[StringName] = PLAYABLE_CIVS.duplicate()
 	expected.sort()
 	assert_eq(civs, expected)
+
+
+func test_chapter_ii_opens_once_chapter_i_is_won() -> void:
+	for campaign: CampaignDef in _catalog.campaigns:
+		var first: MissionDef = campaign.chapters[0].missions[0]
+		var second: MissionDef = campaign.chapters[1].missions[0]
+		var progress: CampaignProgress = CampaignProgress.new()
+		assert_eq(progress.status(campaign, second.id), CampaignProgress.Status.LOCKED, String(second.id))
+		var won: MissionResult = MissionResult.new()
+		won.mission_id = first.id
+		won.victory = true
+		progress.record(won)
+		assert_eq(progress.status(campaign, second.id), CampaignProgress.Status.AVAILABLE, String(second.id))
+		assert_eq(progress.next_mission(campaign), second)
 
 
 func test_each_mission_separates_fact_legend_and_invention() -> void:
@@ -59,7 +75,7 @@ func test_codex_entries_are_translated_and_unlocked_by_a_mission() -> void:
 	var unlocked: Array[StringName] = []
 	for mission: MissionDef in _catalog.all_missions():
 		unlocked.append_array(mission.codex_unlocks)
-	assert_eq(_catalog.codex.size(), 8)
+	assert_eq(_catalog.codex.size(), 12)
 	for entry_id: StringName in _catalog.codex.ids():
 		var entry: CodexEntryDef = _catalog.codex.get_by_id(entry_id)
 		assert_has(unlocked, entry.id)
