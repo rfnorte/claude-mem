@@ -330,16 +330,27 @@ atalhos consistentes, escala de UI configurável.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ Comida 200 │ Madeira 200 │ Pedra 150 │ Ouro 100 │ Pop 5/10 │ Era I │ 08:14 │ ☰ │
+│ 🍎200 🪵200 🪨150 🪙100 👤3/5      [emblema] Era: Fundação [⌘ árvore]   ⧗ 08:14 [☰] │
+│                         (mensagem de recusa, abana)                      │
+│                      ┌ faixa "Uma nova era · Expansão" ┐                 │
 │                                                                          │
-│                         MUNDO ISOMÉTRICO                                 │
-│  [alertas/eventos à esquerda]                        [objetivos missão]  │
-├────────────────┬───────────────────────────────────────┬─────────────────┤
-│ Retrato +      │ Grelha de comandos 5×3 com atalhos     │ Minimapa        │
-│ estatísticas / │ Fila de produção / progresso           │ (losango iso)   │
-│ grelha seleção │                                        │                 │
-└────────────────┴───────────────────────────────────────┴─────────────────┘
+│                         MUNDO ISOMÉTRICO  (+10 flutuantes nas entregas)  │
+│ [notificações com ícone, desvanecem]                                     │
+│ [aldeões inativos ×N]                                                    │
+├──────────────┬────────────────────────────────────────┬──────────────────┤
+│ Minimapa     │ Retrato ×2 · nome · PV · chips de      │ [fila de produção]│
+│ (losango iso,│ atributos · estado  /  grupo: 16       │ Grelha 5×3 com    │
+│ câmara, pings│ retratos com PV (clique foca)          │ atalhos Q…B       │
+└──────────────┴────────────────────────────────────────┴──────────────────┘
 ```
+**Estado F8 (F1★g):** HUD final implementado (`MatchHud`, ADR-058) — esquema acima. A grelha mostra ordens de aldeão
+(Construir, Recolher, Mover, Recuar, Atacar, Parar), ordens militares, a página de construção (retrato + emblema do edifício na
+arquitetura do jogador, Voltar em B), treino e investigação (custo efetivo, tempo, motivo quando desativada) e a fila com progresso;
+um slot desativado explica-se ao clique ou atalho. Tooltips em cartão de pergaminho (nome, custo com ícones, descrição, motivo,
+atalho). Feedback: textos flutuantes no mundo (entregas, unidade treinada, edifício concluído, tecnologia), números de recursos a
+piscar (verde/vermelho), população a abanar quando cheia, faixa de nova era, alertas "Estamos a ser atacados!" com ping no minimapa,
+transições curtas dos ecrãs. Menu principal, configuração de batalha (cartões de civilização com ficha), pausa, opções e ecrã final
+com estatísticas e gráfico de população. Minimapa ainda sem nevoeiro (T-35).
 
 | Ação | Controlo |
 |---|---|
@@ -352,7 +363,10 @@ atalhos consistentes, escala de UI configurável.
 | Câmara | Bordas, WASD/setas, botão do meio; roda = zoom em níveis inteiros |
 | Grupos de controlo | Ctrl+1–9 atribuir · 1–9 selecionar · duplo toque centra câmara |
 | Aldeão inativo / exército inativo | `.` / `,` |
-| Grelha de comandos | Q W E R T / A S D F G / Z X C V B (remapeável) |
+| Grelha de comandos | Q W E R T / A S D F G / Z X C V B (fixa na F8; remapeável na v1.0 — T-37) |
+| Minimapa | Clique ou arrastar move a câmara |
+| Aldeão inativo (F8) | Botão acima do minimapa (seleciona o seguinte) |
+| Ferramentas de debug (F8) | F10 (painel Mundo, inspeção de células, exércitos de teste, vitória/derrota forçadas) |
 | Pausa / velocidade | Pause / +  − (0.5×–2×, só single-player) |
 | Gravação rápida / carregamento | F5 / F9 |
 

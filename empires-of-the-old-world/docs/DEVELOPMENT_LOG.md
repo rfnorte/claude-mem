@@ -21,6 +21,89 @@ Cada fase concluída **tem** de ter uma entrada (ver `.claude/rules/documentatio
 
 ---
 
+## 2026-12-08 — F1★g Identidade visual e interface (brief "Fase 8 — Visual Identity & UI")
+**Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★f continuam em revisão; esta fase foi construída por cima delas.
+
+**Objetivo:** a interface final do jogo — pixel art 16-bit com identidade medieval europeia e asiática, retro e moderna, hierarquia
+clara e legível em várias resoluções: menu principal, seleção de civilização, configuração de batalha, barra de recursos, minimapa,
+painéis de unidades e edifícios, ordens militares, fila de produção, árvore tecnológica, pausa, configurações, ecrã de vitória e
+derrota; animações e feedback para as ações importantes; sem elementos provisórios na interface final. Mapeamento no ROADMAP: resto da
+F9 (M2) e a pele/legibilidade do M4 antecipados.
+
+**Âmbito executado:**
+- **Arte de UI (ADR-056):** fonte bitmap original *Old World Pixel* (acentos PT, tamanhos 15/30/45), atlas 9-slice (nogueira com placas
+  na cor da civilização, pergaminho, *inset*, botões e slots em 4 estados, barras, fita), 56 ícones 16×16, 89 retratos 32×32, fundo do menu
+  e logótipo — tudo gerado por `tools/generate_ui_art.sh` e verificado por `test_ui_art.gd`; `UIThemeBuilder` gera o tema do projeto;
+  escala da UI inteira (`floor(altura/540)`).
+- **Ecrãs:** menu principal com fundo e logótipo; configuração de batalha (cartões de civilização com emblema e lema, ficha com bónus,
+  exclusivos, lacunas, Paço da Vila na arquitetura e unidade exclusiva; adversário, dificuldade, tipo/tamanho/semente do mapa); pausa e
+  opções no novo tema; ecrã final com duração, lados, tabela de estatísticas e gráfico de população (`MatchStats`, gravação v5 — ADR-057).
+- **HUD (ADR-058):** barra superior (recursos com ícone, população em vermelho quando cheia, emblema + era, botão da árvore tecnológica,
+  relógio, menu); minimapa isométrico (terreno dos dados, edifícios e unidades na cor de equipa, retângulo da câmara, clique/arrastar,
+  pings); botão de aldeões inativos; painel de seleção (retrato ×2, PV, construção, *chips* de atributos, estado; grupo com 16 retratos);
+  grelha 5×3 com atalhos Q…B (ordens de aldeão e militares — Mover/Atacar com modo de alvo —, página de construção com emblemas,
+  treino/investigação com custo efetivo, tempo e motivo), fila com progresso; árvore tecnológica com ícones por tecnologia e era;
+  notificações com ícone; ferramentas de debug numa camada oculta (F10). `HudEvents` tira a apresentação de eventos da sessão.
+- **Feedback e animação:** `UIAnim` (aparecer, *pop*, abanão que acaba sempre no repouso, clarão), textos flutuantes no mundo (`+N` com o
+  ícone do recurso nas entregas — novo evento `resources_deposited` —, unidade treinada, edifício concluído, tecnologia), números de
+  recursos a piscar, população a abanar quando enche, clarão ao premir um slot, slot desativado que se explica, "Recursos insuficientes"
+  como motivo, faixa "Uma nova era", alerta de ataque com ping, transições dos ecrãs, retrato e título do ecrã final com *pop*.
+- **Sem provisórios:** `placeholder_match_hud` e `selection_panel.tscn` removidos; os botões "[Teste]" vitória/derrota só existem na camada
+  F10 de debug.
+- **Desempenho (antes/depois):** *chips* da seleção só reconstruídos quando mudam, variação de tema e imagens dos slots só reatribuídas
+  quando mudam, *tooltip* do retrato não calculado na vista de grupo; minimapa repinta só as células dos objetos alterados.
+
+**Ficheiros criados/alterados:** 195 ficheiros (+8592 / −956) desde `296b106` (fim da F1★f): 88 novos, 5 removidos. Novos:
+`tools/generate_ui_art.{sh,gd}` + `tools/ui_art/`, `assets/ui/*` (fonte, atlas, índices, fundo, logótipo), `ui/themes/old_world_theme.tres`,
+`scripts/presentation/{ui_skin,ui_theme_builder,floating_texts}.gd`, `ui/scripts/widgets/*` (10), `ui/scripts/screens/*`,
+`ui/scripts/match_hud.gd`, `scripts/world/match_stats.gd`, `scripts/app/{hud_events,world_feedback,ui_capture}.gd`, testes em
+`tests/unit/ui/` (4 ficheiros), `test_ui_art.gd`, `test_match_stats.gd`, `tests/performance/bench_hud.gd`. Dados: `icon` em 35 tecnologias,
+3 eras e 15 edifícios. Maior script novo: `command_panel.gd` 371 linhas (T-38).
+
+**Testes:** `tests/tools/run_tests.sh` → 69 scripts, **482/482** testes, 8895 asserções, 102,4 s (F1★f: 437). Novos: arte de UI
+(determinismo, cobertura da fonte, atlas), estatísticas (contagens, linha temporal, round-trip, migração v4 → v5), ecrãs (configuração,
+cartões, ficha, relatório final), HUD (slots/atalhos, construção, fila, tooltips, minimapa incl. repintura por objeto, notificações,
+grupos, alertas, ícones de dados), feedback (9) e layout nas 4 resoluções; cenário de economia verifica `resources_deposited`;
+smoke com passo de HUD (67 verificações). Teste instável corrigido: espera por ticks com `wait_until` em vez de frames fixos.
+**Consola Godot:** `tests/tools/check_console.sh` → import, lint, testes e smoke "all clean" (0 ERROR/WARNING). Lint: 0 violações.
+
+**Métricas** (`bench_hud.gd`, headless, mapa 96², 100 aldeões; "antes" = HUD provisório em `9db03a2`, mesmo script):
+
+| Refresh do HUD (4×/s) | Antes (ms) | F8 inicial (ms) | F8 final (ms) |
+|---|---|---|---|
+| Nada selecionado | 0,010 | 0,022 | 0,021 |
+| 1 aldeão | 0,028 | 0,376 | 0,057 |
+| 100 aldeões | 0,132 | 0,365 | 0,224 |
+| Paço da Vila + fila de 5 | 0,101 | 0,541 | 0,204 |
+| Minimapa: reconstrução 96² | — | 5,9 (até 1×/s ao abater árvores) | 5,9 só ao ligar o mundo |
+| Minimapa: por objeto alterado | — | — | 0,010 |
+
+O HUD final faz mais (retratos, *chips*, minimapa, *tooltips* ricos) e custa ≤ 0,22 ms por refresh (≈ 1,3% de um frame de 16,7 ms,
+4 vezes por segundo). Frame com o HUD em xvfb: 5,4 ms (antes 7,9) — renderização por software, não significativo.
+Evento `resources_deposited`: `bench_economy` (1200 ticks, 500 aldeões) com e sem o evento dentro da mesma dispersão (6,9–8,3 ms/tick
+em corridas repetidas); custo não mensurável.
+**Evidência visual:** `tools/capture_world.sh <dir> 1280x720 1920x1080 2560x1440 3840x2160 -- --capture-ui` → 14 capturas por resolução
+(menu, configuração, partida, aldeões, página de construção, Paço a treinar, uma unidade, feedback a meio, árvore tecnológica, F10,
+pausa, opções, partida aos 9 min, ecrã final), sem erros na consola; revistas a 1080p e por amostragem nas outras.
+
+**Decisões (ADR/D/T):** ADR-056 (escala inteira, fonte e pele próprias geradas), ADR-057 (`MatchStats` no `World`, v5), ADR-058 (HUD em
+código, eventos apresentados pela app, `resources_deposited`, F10, minimapa incremental). Dívida nova: T-35 (minimapa sem nevoeiro), T-36
+(textos flutuantes à escala automática), T-37 (atalhos fixos), T-38 (scripts de UI/app > 300 linhas). Propriedade intelectual: layout
+de género (barra de recursos, grelha de ordens, minimapa) com molduras, ícones, fonte e estilo próprios; nenhum nome novo de unidade,
+edifício ou tecnologia.
+
+**Limitações e riscos:**
+- Minimapa mostra tudo (sem nevoeiro, T-35) — dá informação que a vista do mundo também ainda dá.
+- Atalhos fixos (T-37) e escala dos textos flutuantes independente da opção manual (T-36).
+- Tempos de frame reais por medir em hardware com GPU (só xvfb/software aqui).
+- Sem áudio de interface (fora do âmbito do brief).
+
+**Próximo passo proposto:** aprovação da F1★g; depois, segundo o ROADMAP, fechar M1/M2 — `Vision` por jogador (nevoeiro no mundo e no
+minimapa, T-35) e estabilização do MVP (F10) são os candidatos de maior retorno.
+**Aprovação:** brief "Fase 8 — Visual Identity & UI" do utilizador (vale como aprovação de início); fecho aguarda aprovação.
+
+---
+
 ## 2026-12-08 — F1★f Inteligência artificial (brief "Fase 7 — RTS Artificial Intelligence")
 **Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★e continuam em revisão; esta fase foi construída por cima delas.
 

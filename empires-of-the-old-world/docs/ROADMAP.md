@@ -94,6 +94,15 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 - **Resultado:** ver DEVELOPMENT_LOG 2026-12-08 — F1★f e `docs/systems/AI.md`. Pendente: metas de ritmo do Normal (T-32), equidade das
   posições iniciais (T-30), aldeão encurralado (T-31), diretivas de campanha.
 
+### F1★g — Identidade visual e interface (brief "Fase 8 — Visual Identity & UI") · L · **Em revisão (2026-12-08)**
+- **Mapeamento:** antecipa do **M2** o resto da F9 (menu, ecrã final com estatísticas) e a interface final que o MVP pressupunha; do
+  **M4** a pele, a fonte e a legibilidade em várias resoluções.
+- **Âmbito:** pipeline de arte de UI (fonte bitmap própria, molduras 9-slice, ícones, retratos, tema — ADR-056); menu principal,
+  configuração de batalha com seleção de civilização, pausa, opções, ecrã de vitória/derrota com estatísticas (`MatchStats`, gravação v5
+  — ADR-057); HUD final (barra de recursos, minimapa, painel de unidades/edifícios, grelha de ordens com atalhos, fila de produção,
+  árvore tecnológica, notificações — ADR-058); animações e feedback das ações importantes; layout testado nas 4 resoluções.
+- **Resultado:** ver DEVELOPMENT_LOG 2026-12-08 — F1★g. Pendente: nevoeiro no minimapa (T-35), atalhos remapeáveis (T-37).
+
 ### F0.2 — Spikes técnicos · M · *(S1, S2-estático e S5 já cumpridos na F1★)*
 - **Objetivo:** validar os maiores riscos antes de construir sistemas. Código de spike vive em `scenes/debug/spikes/` + `tests/spikes/` e só é promovido a produção se cumprir as regras de código.
 - **Spikes:** S1 Projeção/picking · S2 Ordenação de edifícios · S3 Cor de equipa/batching · S4 Desempenho 500 agentes (headless + render) · S5 Resoluções/pixel-perfect.
@@ -116,7 +125,7 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 | F6 | Produção | M | F5 | **Antecipada como F1★d (em revisão).** Treino no TC/Quartel, fila (5), rally point, bloqueio por população, painel de comandos/fila |
 | F7 | Combate | M | F6 | **Antecipada como F1★d (em revisão)**, com unidades à distância e de cerco. Ataque corpo-a-corpo, aquisição de alvos, dano, morte, ataque a edifícios, barras de vida |
 | F8 | IA básica | L | F7 | **Antecipada como F1★f (em revisão)**, com 3 dificuldades e 6 estados estratégicos. AIPlayer com Economy/Build/Military/Defense e build order de abertura |
-| F9 | Fluxo de partida e vitória | S | F8 | *Parcial na F1★f:* escolha da IA no menu e vitória/derrota por eliminação. Menu mínimo → partida → vitória/derrota (Conquista, Rendição) → ecrã final com estatísticas → reiniciar |
+| F9 | Fluxo de partida e vitória | S | F8 | *Parcial na F1★f:* escolha da IA no menu e vitória/derrota por eliminação. *F1★g:* menu e configuração de batalha finais, ecrã final com estatísticas e gráfico, Rendição (pausa) e Reiniciar — fluxo completo, falta só fechar com o MVP. Menu mínimo → partida → vitória/derrota (Conquista, Rendição) → ecrã final com estatísticas → reiniciar |
 | F10 | Estabilização do MVP | M | F9 | Benchmarks, correção de bugs, playtest, checklist de aceitação completa |
 
 ### 4.1 Critérios de aceitação do MVP (objetivos e verificáveis)

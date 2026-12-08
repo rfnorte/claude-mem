@@ -18,22 +18,26 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 > **F1★f (inteligência artificial) em revisão**: adversário IA Fácil/Normal/Difícil que joga uma partida completa só com comandos e
 > com nevoeiro (economia, construção, eras, investigação, exército, defesa, exploração, ataques), seis estados estratégicos visíveis no HUD,
 > dificuldade sem vantagens; vitória/derrota por eliminação; soak test de 20 partidas e benchmark de CPU.
+> **F1★g (identidade visual e interface) em revisão**: pele própria em pixel art (fonte bitmap original, molduras, 56 ícones, 89 retratos)
+> à escala inteira; menu, configuração de batalha com fichas das civilizações, pausa, opções, ecrã final com estatísticas; HUD final com
+> minimapa, grelha de ordens com atalhos, fila, notificações e feedback animado; testado em 720p, 1080p, 1440p e 4K.
 
 ## Começar
 1. Instalar **Godot 4.7.2-stable** (e os *export templates* 4.7.2 para gerar builds).
-2. Abrir `project.godot` no editor e correr (F5) — abre o menu temporário (Nova partida, Continuar, Opções, Sair).
-   "Nova partida" gera um mapa continental 128² (painel "Mundo (debug)" para mudar modelo/tamanho/semente; F1–F4 para os overlays).
-   A partida começa com o Paço da Vila, 3 aldeões, recursos e veados por perto: selecione aldeões e use o painel "Comandos"
-   (Construir → escolher edifício → clicar no mapa; Recolher → clicar numa fonte) ou o clique direito contextual. F5–F7 mostram caminhos/reservas/regiões.
-   Combate: no painel "Mundo (debug)", "Exército próprio"/"Exército inimigo" criam exércitos mistos de teste; clique direito num inimigo ataca,
+2. Abrir `project.godot` no editor e correr (F5) — abre o menu principal (Nova partida → configuração de batalha: civilização, adversário,
+   dificuldade, mapa e semente; Continuar, Opções, Sair). F10 mostra as ferramentas de debug (painel "Mundo (debug)" para gerar outro
+   mapa; F1–F4 para os overlays).
+   A partida começa com o Paço da Vila, 3 aldeões, recursos e veados por perto: selecione aldeões (ou o botão de aldeões inativos) e use a
+   grelha de ordens (Q Construir → edifício → clicar no mapa; W Recolher → clicar numa fonte) ou o clique direito contextual. F5–F7 mostram caminhos/reservas/regiões.
+   Combate: no painel "Mundo (debug)" (F10), "Exército próprio"/"Exército inimigo" criam exércitos mistos de teste; clique direito num inimigo ataca,
    R recua; selecione um Quartel concluído para treinar unidades e use o clique direito para o ponto de reunião.
-   Civilizações: escolha a sua e a do adversário no menu (ou `-- --civ=mongol --enemy-civ=chinese`); "Árvore tecnológica" (canto superior
-   direito) mostra bónus, exclusivos, lacunas e tecnologias; selecione o Paço da Vila ou outro edifício para investigar (o tooltip explica o que falta).
+   Civilizações: escolha a sua e a do adversário no menu (ou `-- --civ=mongol --enemy-civ=chinese`); "Árvore tecnológica" (botão junto da
+   era, ao centro da barra superior) mostra bónus, exclusivos, lacunas e tecnologias; selecione o Paço da Vila ou outro edifício para investigar (o tooltip explica o que falta).
    IA: escolha a dificuldade no menu ("Adversário (IA)": Nenhum, Fácil, Normal, Difícil; ou `-- --ai=hard`); o adversário (jogador 2) começa
    no lado oposto do mapa e o estado dele aparece nas estatísticas. A partida acaba quando um dos lados perde todas as unidades e edifícios.
 3. Testes e verificação da consola (Linux/macOS/Git Bash):
    ```bash
-   tests/tools/check_console.sh                 # import + lint + 394 testes + smoke
+   tests/tools/check_console.sh                 # import + lint + 482 testes + smoke
    tools/export.sh windows                      # builds/windows/EmpiresOfTheOldWorld.exe
    ```
    Num terminal Windows: `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`.
@@ -57,7 +61,7 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones M0–M7, fases do MVP, critérios de aceitação, riscos |
 | [docs/DEVELOPMENT_LOG.md](docs/DEVELOPMENT_LOG.md) | Registo de fases e decisões |
 | [CLAUDE.md](CLAUDE.md) · [.claude/rules/](.claude/rules/) | Instruções e regras para desenvolvimento com Claude Code |
-| [CREDITS.md](CREDITS.md) | Licenças de terceiros (Godot, GUT) |
+| [CREDITS.md](CREDITS.md) | Licenças de terceiros (Godot, GUT); fonte e arte de UI próprias |
 
 ## Nota sobre a localização do projeto
 O projeto está temporariamente numa subpasta do repositório `claude-mem` (único repositório disponível na sessão).
