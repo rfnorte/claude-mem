@@ -204,7 +204,7 @@ control_group_9={
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://localization/ui.pt_PT.translation", "res://localization/ui.en.translation")
+locale/translations=PackedStringArray("res://localization/ui.pt_PT.translation", "res://localization/ui.en.translation", "res://localization/campaign.pt_PT.translation", "res://localization/campaign.en.translation")
 
 [rendering]
 

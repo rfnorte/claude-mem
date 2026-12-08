@@ -1,0 +1,437 @@
+[gd_resource type="Resource" script_class="MissionDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/mission_area_def.gd" id="1_3tia2"]
+[ext_resource type="Script" path="res://scripts/defs/character_def.gd" id="2_70xt4"]
+[ext_resource type="Script" path="res://scripts/defs/dialogue_def.gd" id="3_iebnj"]
+[ext_resource type="Script" path="res://scripts/defs/dialogue_line_def.gd" id="4_vm8eq"]
+[ext_resource type="Script" path="res://scripts/defs/history_note_def.gd" id="5_aosnu"]
+[ext_resource type="Resource" path="res://data/campaigns/campaign_legend.tres" id="6_ld2wl"]
+[ext_resource type="Script" path="res://scripts/defs/mission_map_def.gd" id="7_85618"]
+[ext_resource type="Script" path="res://scripts/defs/objective_def.gd" id="8_v3nfa"]
+[ext_resource type="Script" path="res://scripts/defs/condition_def.gd" id="9_3yulm"]
+[ext_resource type="Script" path="res://scripts/defs/mission_placement_def.gd" id="10_m6skt"]
+[ext_resource type="Script" path="res://scripts/defs/mission_player_def.gd" id="11_0rmat"]
+[ext_resource type="Script" path="res://scripts/defs/mission_def.gd" id="12_pn1em"]
+[ext_resource type="Script" path="res://scripts/defs/trigger_def.gd" id="13_0vokj"]
+[ext_resource type="Script" path="res://scripts/defs/action_def.gd" id="14_b1lxj"]
+
+[sub_resource type="Resource" id="r11"]
+script = ExtResource("1_3tia2")
+id = &"battlefield"
+rect = Rect2i(1, 27, 10, 11)
+
+[sub_resource type="Resource" id="r12"]
+script = ExtResource("1_3tia2")
+id = &"farm"
+rect = Rect2i(53, 7, 8, 7)
+
+[sub_resource type="Resource" id="r13"]
+script = ExtResource("1_3tia2")
+id = &"border"
+rect = Rect2i(104, 12, 8, 40)
+
+[sub_resource type="Resource" id="r14"]
+script = ExtResource("1_3tia2")
+id = &"start"
+rect = Rect2i(4, 28, 8, 8)
+
+[sub_resource type="Resource" id="r15"]
+script = ExtResource("2_70xt4")
+id = &"harald"
+name_key = "CHAR_HARALD_NAME"
+role_key = "CHAR_HARALD_ROLE"
+bio_key = "CHAR_HARALD_BIO"
+unit_tag = &"harald"
+skin = Color(0.8784314, 0.72156864, 0.5882353, 1)
+hair = Color(0.84705883, 0.6901961, 0.3764706, 1)
+beard = 0
+garment = Color(0.16470589, 0.2901961, 0.47843137, 1)
+trim = Color(0.78431374, 0.627451, 0.3137255, 1)
+
+[sub_resource type="Resource" id="r16"]
+script = ExtResource("2_70xt4")
+id = &"rognvald"
+name_key = "CHAR_ROGNVALD_NAME"
+role_key = "CHAR_ROGNVALD_ROLE"
+bio_key = "CHAR_ROGNVALD_BIO"
+unit_tag = &"rognvald"
+skin = Color(0.84705883, 0.68235296, 0.5411765, 1)
+hair = Color(0.5411765, 0.3529412, 0.16470589, 1)
+headgear = 2
+garment = Color(0.3529412, 0.22745098, 0.14117648, 1)
+trim = Color(0.627451, 0.5411765, 0.3529412, 1)
+
+[sub_resource type="Resource" id="r17"]
+script = ExtResource("2_70xt4")
+id = &"farmer"
+name_key = "CHAR_FARMER_NAME"
+role_key = "CHAR_FARMER_ROLE"
+status = 1
+bio_key = "CHAR_FARMER_BIO"
+skin = Color(0.8156863, 0.627451, 0.4862745, 1)
+hair = Color(0.41568628, 0.3529412, 0.28235295, 1)
+beard = 2
+headgear = 5
+garment = Color(0.3529412, 0.41568628, 0.22745098, 1)
+trim = Color(0.47843137, 0.41568628, 0.2901961, 1)
+aged = true
+
+[sub_resource type="Resource" id="r18"]
+script = ExtResource("2_70xt4")
+id = &"kalv"
+name_key = "CHAR_KALV_NAME"
+role_key = "CHAR_KALV_ROLE"
+bio_key = "CHAR_KALV_BIO"
+skin = Color(0.84705883, 0.68235296, 0.5411765, 1)
+hair = Color(0.22745098, 0.16470589, 0.101960786, 1)
+beard = 2
+headgear = 2
+garment = Color(0.41568628, 0.16470589, 0.16470589, 1)
+trim = Color(0.6901961, 0.627451, 0.5019608, 1)
+
+[sub_resource type="Resource" id="r49"]
+script = ExtResource("4_vm8eq")
+text_key = "M_VIK1_D_INTRO_1"
+
+[sub_resource type="Resource" id="r50"]
+script = ExtResource("4_vm8eq")
+speaker = &"rognvald"
+text_key = "M_VIK1_D_INTRO_2"
+
+[sub_resource type="Resource" id="r51"]
+script = ExtResource("4_vm8eq")
+speaker = &"harald"
+text_key = "M_VIK1_D_INTRO_3"
+
+[sub_resource type="Resource" id="r48"]
+script = ExtResource("3_iebnj")
+id = &"intro"
+pause = true
+lines = Array[ExtResource("4_vm8eq")]([SubResource("r49"), SubResource("r50"), SubResource("r51")])
+
+[sub_resource type="Resource" id="r53"]
+script = ExtResource("4_vm8eq")
+speaker = &"kalv"
+text_key = "M_VIK1_D_HUNT"
+
+[sub_resource type="Resource" id="r52"]
+script = ExtResource("3_iebnj")
+id = &"hunt"
+lines = Array[ExtResource("4_vm8eq")]([SubResource("r53")])
+
+[sub_resource type="Resource" id="r55"]
+script = ExtResource("4_vm8eq")
+speaker = &"farmer"
+text_key = "M_VIK1_D_FARM_1"
+
+[sub_resource type="Resource" id="r56"]
+script = ExtResource("4_vm8eq")
+speaker = &"harald"
+text_key = "M_VIK1_D_FARM_2"
+
+[sub_resource type="Resource" id="r57"]
+script = ExtResource("4_vm8eq")
+speaker = &"farmer"
+text_key = "M_VIK1_D_FARM_3"
+
+[sub_resource type="Resource" id="r54"]
+script = ExtResource("3_iebnj")
+id = &"farm"
+pause = true
+lines = Array[ExtResource("4_vm8eq")]([SubResource("r55"), SubResource("r56"), SubResource("r57")])
+
+[sub_resource type="Resource" id="r58"]
+script = ExtResource("5_aosnu")
+id = &"stiklestad"
+title_key = "NOTE_VIK1_STIKLESTAD_TITLE"
+date_key = "NOTE_VIK1_STIKLESTAD_DATE"
+text_key = "NOTE_VIK1_STIKLESTAD_TEXT"
+source_key = "NOTE_VIK1_STIKLESTAD_SOURCE"
+
+[sub_resource type="Resource" id="r59"]
+script = ExtResource("5_aosnu")
+id = &"poem"
+status = 1
+title_key = "NOTE_VIK1_POEM_TITLE"
+date_key = "NOTE_VIK1_POEM_DATE"
+text_key = "NOTE_VIK1_POEM_TEXT"
+source_key = "NOTE_VIK1_POEM_SOURCE"
+
+[sub_resource type="Resource" id="r60"]
+script = ExtResource("5_aosnu")
+id = &"escape"
+status = 2
+title_key = "NOTE_VIK1_ESCAPE_TITLE"
+date_key = "NOTE_VIK1_ESCAPE_DATE"
+text_key = "NOTE_VIK1_ESCAPE_TEXT"
+source_key = "NOTE_VIK1_ESCAPE_SOURCE"
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("7_85618")
+id = &"map.viking.1"
+legend = ExtResource("6_ld2wl")
+rows = PackedStringArray("FffFffFFfFfFfFFffFfFfFFFfFfFFFFFFFFfffFFfFffFfFffFFfFffFFfFfFFffFFffFFFffFfFFFFfFffFFffFfFfFFfFFfffffffFFFfFFFFf", "fFfffFfFFfffFFFFFFffFffFFfFFffFfFffFFFfFfffFFFFfffFFfFfFFFffFFfFfffFFfFfFfffFFFfffFF~ffFffFffFFFfFFfFffFfFfFffff", "fffFFffFFFfFFFFFFffFFFFffFfFFfffFfffFFFFffffFfFFFFffFFFfFFfffFFFfFffFffFfFfff~~~~~~~~~~~~~~~fffFffFFFFfffFfFFffF", "fFFFffFFffFffffFfffffFfFFFFFfffffFFFfFfFFffFfFfFfFFFfFFFFfffFfFFFffFFfFfFF~~~~~~~~~~~~~~~~~~~~~FfFFfFfFfFFfFfFFF", "fFfFFfFfFFFffFFffFFFfFFFffFFFfffFFFfffFffFFFfFFffFFFFFFffFFfFfFfFfFffFFfF~~~~~~~~~~~~~~~~~~~~~~~fFFFfffFFFffFFff", "FFfFfFFfFfFffFfFFfFfFFFfFFFfffFffFffFFffFFFFFFfFffFFFFFFffFfffFFFFfFfffF~~~~~~~~~~~~~~~~~~~~~~~~~FFffFFfFffFFFFf", "FfFfFFfFfFfffFFffFFFFFFffFFfffFFFffFFFFFFfffffffFFFFfFFFf.ffffffFFFFFFFFf~~~~~~~~~~~~~~~~~~~~~~~FffFFfFfFffFFFFf", "ffFFFFFFFfFFFfFFfFfFfFFFFFffFFfFFFFfFfFFFFFFfFFFFfffff.......FFFffFfFFFfFf~~~~~~~~~~~~~~~~~~~~~fFFFFFFFffFfffFFF", "ffFffFFFffffFfffFFfffffFFfFfFfFFFFfFFfFfFfFFfFFFFFFF..r........fFFffffffFFfFF~~~~~~~~~~~~~~~FfFffFfFFFFffffFfFFF", "FfFfFffFFFFFFFfFffffFfFFfFFffFFFFfFFffFFFfFfFFfFfFFF...........FFFFffFfFFFfFfFfFFfFF~FFFffffffFFfFFFFFfFFfFFfFFF", "ffffffffFfffFfffFfffFFFfffFFfffFfffFFFffFFFFfFFfFfF...ffffff....FFFffffFFFfffFFFfFfFFFFFffFFFFffFFFFFfFFFFfffFFF", "FFFFFFFFfFFFfffFFfFFFFFFFffFFfFFFfFFFfFFFfFffFffffFFfffffffffffffFFfffffFfFFFFFFffFfFFFFFFFFFFFfFFFffFFFfffFFfFF", "fffFffFffFfFfFfFffFFffFffFFfFFfFfFffFfFFFfFfffFfFfffffffffffffffffffffFFFfFfFFFfFFfFFFffFFFFFFFFFFffffFfffffffff", "FffFfffffFFfFFffFffFFFfFfFffFFfFfFFfFFffFFFFFffffffffffffffffffffffffffffFfFFfFFFFFFFfFfFffFfFFFFffFFFFfffffFfff", "FfFfFFFFfffFFFfFFFFffFfFFfffFffffFfFfFFFfFFFFfffffffffFFf.FfFffffffffffffffFfFFFffFffffFffFFFFFFffFFfffFffffFFff", "FFFffFFFffFFFfffFffFfFFFfFFfFfFFFffFffFFffFfffffffffFFfffffffFFfFfFffffffffffFfFFFffffFFfFFFfffFffFFFFFfffffffff", "FFFFFFfFFFFfFFFFFfFffFFFfffFFffFFfffFfFfffffffffffffFffFffFFFfFfFffffFfffffffffFffFFFfffFFfFFffffffFFffffffffFff", "fFFfFfFFFFFfFFFFFFffFffFFFFFFFffFfFfFfFffffffffffFffFFFFFFffffFFffffffFffffffffffFFFfFffFFFFFFFffFFFFFFfffffffff", "FfffFFffffFfFffffffFFffffFFFFFfFFfffffffffffffFFfffffFFffFfFFfFFFFfFFfFFFFfffffffffffFFfffffffFfFFfFfFFFfffFffFf", "FFfFfFFfffFFffFFFffFfFffFFffFFfFfffffffffff^^ffFFFfFFffFfFFFfFFffffFFFfffFFFfffffffffffFfFFfFfFfFFFfFfFFffffffff", "fFFFFFfffFFffFFfFfFFfFFfFFFFFffFfffffffff^^^^FFFFFfFffFfFFFFffFFFfFfFFFFFffFfFfffffffffFfFfFffFFffFFFfFfFFfFfffF", "FfFfFFfFFfFfFfFffFffFFFFfFFfFFFffffffffffF^^^^FfffFfFFFfffFffFFFffFffffFFffFFFfFffffffffffFffFFffFFfFfffffffffff", "ffFfffFFffFffffFfFfFfFffFFFffFffffffffffFF^^^^FFfFFFfffFFFFFfFffffFFFFFFFfFFFffFFfffffffffffFFfFfFffFFFFffffffff", "FFfFFFFFfFFFFFFfFffffFFFFFffFffffffffFFffF^^^^^FffffFFFfffffffFFFFFfFfFfFffFFFffFFFffffffffffffFfFFFffffffffffff", "FfFfff.FFfFFFffFfFFffffFffFfffffffFFfFFFFfF^^^^ffffFFfFfFffFFfFfFfffFFfffFFffFFFFffffffffffffffffFFFffFffffFFfff", "fFF.......fffFffFFffffFFffffffffFFFffFffFFF^^^^FFffFFFFfFfFfFFfFFFFffFffFFFfFffFfFffffffffffffffffffffFFffFfffff", "ff.........fFFFFFFFFffffffffffffFffffffFfFFf^^^^FFfFFFFFfFFFFFFfFfFFFffFFFFfFFFFffffFfFffffFffffffffffffFfffffff", "F...........FfFFFFFFFFfffffffffFfFfFfffFfFFf^^^^FFfFFfFFfFfFfffffFFFFfFFffFFffFfffFFFffFfFFFfFffffffffffFfFfffFF", ".............fFFffffffffffffFfffFffFfFFFfFfF^^^^fFFfffFFffFFFfFfFFfffFFFFFFFFFFFFFfFFfFfFfFFFfffFFFfffffffFFffff", ".............fFffffffffffffffFfffFffFffFfFF^^^^^FFfffFfffFFFFfFfFfffffFFfFfFfffFFffFffF^^^fFFFFFFFfFFfFffFfffFff", "...........ffffffffffffffFFfFFFFffFFFFfFFFf^^^^FFffFfFFFfFfFfFFFffFFFFFFfffFfffFfFFFFfF^^^^ffFFfFfFfFffffffFffff", ".........fffffffffffffFfFfFffffFFFfFfFFfff^^^^^FfFfFFfFFfFFFfFfFFFfFfFFFfFFfFFFfFFffFFF^^^^ffFFFfffFFffFfFffffff", ".........ffffffffFffFFFFffFfFFFfFFFFFffFf^^^^^FffffFfFFfFfFFFFFFFFFFFfFfFfFFfFFffffFFFF^^^^fFFFFFFFffFfFfffffFff", ".........,,,fffffFFfffFFFfffFFfffFFFFfff^^^^^FFfFffffFFfFFfFfFFFFFFfFFFFfFfFFfFFffFFfFFF^^^^FFFFfffffFFFfffFffff", ".........,,,,,FFFFffffffFfFFfFFFFFFFFFFf^^^^fFffFfFffFFFffFfFfFfFFfFFFfffFFFFfFFfffffFFf^^^^FffFfFFFFfFfffffffff", "..........,,,,,,ffffFFFfFfFffFfFFFFffFF^^^^^FffffFffFfFFfFffFFFFffFffFFfFFfFFFFfFfFFFFFF^^,,,,,,,,,,,,,,ffFFffff", "............,,,,,,FffFFffFFFfFFFfFFFfFf^^^^fFFfffFFfFfFFffFFffFFFFfffFffFFfFffff,,,,,,,,,,,,,,,,,,,,,,,,ffFfffff", "F...........ff,,,,,,ffFfFffffFfFfffFFff^^^FFfffFFFfFffFFfFfFFFFFFFfFffFFFf,,,,,,,,,,,,,,,,,,^fFFFFFFFffFFfffffff", "ff.........ffFFf,,,,,,ffFffFfFfFffffFfffFfFFfFffFFFfffFfFFffFffFffFfFfff,,,,,,,,,,FfffffFF^^^^FFfFFFFFFffffffFff", "fFf.......fFfFFfFF,,,,,,fFffFFFfFFfFFfFfFffFFFFffffFfFfFfFfFFffFFffFFF,,,,,,FFfFFFFFFfFfFf^^^^fFfffFffffffffffff", "fFFFff.FFFFffFfFFfff,,,,,,fFfFfffffFFFfffFfFFffffffFfFfFFffFFfFFFFF,,,,,,ffFFffFfFfFFffFfF^^^^FFFffFfFFFffffffff", "fFfFfFFFfFFFFFFFfFFfff,,,,,,FFffFFfFFFFfFfFFFfFffffFfffFffFfFFFfF,,,,,,ffFFfFFFFfFFFFFFFfF^^^^FFFFFfffFfffffFfff", "FFFfFffFFFFFffFFFFfFFfff,,,,,,fFFFFFfFFFFfFfFFfFfFfFFFFFFfFFfff,,,,,,fffFFFfFFFffFffFfffFF^^^^FfFFFFFFFFffffffFF", "ffffFfFffFFFFFfffFfffffFff,,,,,,,,,,,,FffFffFffFFFFfFFfFffFfF,,,,,,fFfFfFfFFFffFfFFfffFfFF^^^fFfFFfffFfFFFffffff", "FFFffFFFFfFFFfFfFFFffFFFFffF,,,,,,,,,,,,,,,,,,,,,,,,Ffffff,,,,,,FFFfffFFFfFFFFFFfFFFfffFF^^^^FfFffFFffFfffffffff", "ffffffFffffFFFfffFFFFFfFFFfFFfffFFFF,,,,,,,,,,,,,,,,,,,,,,,,,,FFfFfFFFffFfFFFfFffffFFFFFf^^^^FFffFFffFfFffffffff", "FfFfFfFfffFfFfFFfFFFfFFfFFFFfffFFffFFFfFFFfFFFffff,,,,,,,,,,FfFFFfFFFffffffFfFFFFFfffFFFf^^^FFfffFfFFfFfFFffffff", "fFFFFFFFFFFFFFFFFFFfFfFFFFffFFFfFfFFffFfFFffFFFfFfFfffFfffFffFfffffFfFFffFFFffFfffFffffF^^^^fFFfFFfffFfFffffffff", "fFfffFFFFFFFFffFffFffFffFfFfFffFFffFfFffFFfFffFFFfFffFFffFfFfFFFFFFFfFFfffffFFffFFfFFffF^^^^FFFffFFfFfFFFfffffff", "FFffffFfFFFfFFfFfFFfFFFfFFFf~FfFFfffFFffFfFFfFFfFFfffffFFFfffFFffFffFFfFFfFffFFFFfFFffFf^^^fFFFFfFfFFfffffffffff", "FfFfFFfFfFFFfFFFffFFfFF~~~~~~~~~~~fFFFfFFFfFFFFFFfFffFFFfFFFFFFffFFfFFfFFffFffffffFFFFF^^^^FFFfFFfFFFFffffffffff", "ffFffFFFffffffFffFFFf~~~~~~~~~~~~~~~FFffFFFFFFfFFFFFffffFffFfFffFffFFFfFffffFffFffFFfFF^^^^fFFffFfFFFffFffffffff", "fffFfFFFFFFFFFFFffFf~~~~~~~~~~~~~~~~~FfFffFfFffFfffffffFFfffffFFFfffFFfFffffFffFfFffFFF^^^fFfFFFFFfFfFFFfFFFFfFF", "fFffFfFFfFfFFFffFfFf~~~~~~~~~~~~~~~~~FFfFfFFFFFfFffffFFfFFffFFFFFffFFFFFfFFFfffFffFffFf^^^ffFfFFFFFfFFFFfffFfFff", "ffFFffffFfFFfFFFFFf~~~~~~~~~~~~~~~~~~~ffFFFFffffffFFFfFFFFFFFfffFFfffFfFFFFffFfFFffFfffffFFffffffFFFfffFFfFfffff", "FfFFFFFFFFfFFfffFfFf~~~~~~~~~~~~~~~~~FffFffFffFffFfFfFFffFFFffFFffFFfFFfffFFffFFFfFfFfFffFfFFFFffFffFFFFFffFffFf", "fffFFffffffffffFfFfF~~~~~~~~~~~~~~~~~fFFfFFfFFfFFFFFFfffFFfFFFfffFffFfFfFFFfFffffFFfffFfffFFFffFFFFffFFFFfFFffff", "FFFffFffffFfffFfFFfFf~~~~~~~~~~~~~~~FfFfffFfFffFFFFFfFFfFfFFFffFffffFFFFffffFFFFFfFFFFfFFffFfFffFFffFfFFFfFffFFF", "ffFFfFfFffFFFFFFfFfFfFF~~~~~~~~~~~FFffFffFffFFFfffffffFfFFFFFFFFFfFFFffFFFFFfFfFFffffffFFFffFffffFfFfFFFffFfffff", "FfFffFffFffFFFFFfFffFfFfFFff~fffffFffFFFfffFFFfffffFFfFFffFffFfFfFfffFFfFfffffFFfFFFfFFfFfFfFfFFfffFfFffffffffFf", "FfffFFFFfFFfFfffFfffFFFffFffFffffFfFfFFFfFFFFFFffFFFFfffFfFFffffFFFfFFfffFfFfFfFFFFFFFfFfFFfFfFFFFFffFFffFfFfFff", "FfFffFFfffFFFfffFfFfFffFFfffFFFffFFfFFFFFfFFFFfFfFFFffFffFFFfffFFFfFfFffFffFFFfFffffFFfFFfffFffffFFffffFfFFFfFfF", "FFffFFfFFFFFFFfffFfFFFFfffFfffFFFffffFfFfFFfffFfFffffFfFFfFffffFFffFffFfFfFFfFfFffFFfFFFFffFFFFFFFfffFFFFffFfFFf", "fFFffFfFFFfffffFFffFFffFFfFFFfFFFfFfffffFfFfffFFfFFFFfFFFFffFFFfFffFffFfFFFfFFFffffFFFFFffffFfFFfFfFfFfFFffFffff")
+
+[sub_resource type="Resource" id="r20"]
+script = ExtResource("9_3yulm")
+kind = &"tag_in_area"
+target = &"harald"
+area = &"border"
+
+[sub_resource type="Resource" id="r21"]
+script = ExtResource("9_3yulm")
+kind = &"tag_destroyed"
+target = &"harald"
+
+[sub_resource type="Resource" id="r19"]
+script = ExtResource("8_v3nfa")
+id = &"reach_border"
+text_key = "M_VIK1_OBJ_BORDER"
+complete = Array[ExtResource("9_3yulm")]([SubResource("r20")])
+fail = Array[ExtResource("9_3yulm")]([SubResource("r21")])
+
+[sub_resource type="Resource" id="r23"]
+script = ExtResource("9_3yulm")
+kind = &"tag_in_area"
+target = &"harald"
+area = &"farm"
+
+[sub_resource type="Resource" id="r22"]
+script = ExtResource("8_v3nfa")
+id = &"find_farm"
+primary = false
+text_key = "M_VIK1_OBJ_FARM"
+complete = Array[ExtResource("9_3yulm")]([SubResource("r23")])
+
+[sub_resource type="Resource" id="r25"]
+script = ExtResource("9_3yulm")
+kind = &"objective_completed"
+target = &"reach_border"
+
+[sub_resource type="Resource" id="r26"]
+script = ExtResource("9_3yulm")
+kind = &"tag_alive"
+target = &"rognvald"
+
+[sub_resource type="Resource" id="r27"]
+script = ExtResource("9_3yulm")
+kind = &"tag_destroyed"
+target = &"rognvald"
+
+[sub_resource type="Resource" id="r24"]
+script = ExtResource("8_v3nfa")
+id = &"rognvald_lives"
+primary = false
+text_key = "M_VIK1_OBJ_ROGNVALD"
+complete = Array[ExtResource("9_3yulm")]([SubResource("r25"), SubResource("r26")])
+fail = Array[ExtResource("9_3yulm")]([SubResource("r27")])
+
+[sub_resource type="Resource" id="r4"]
+script = ExtResource("10_m6skt")
+def_id = &"unit.ulfhednar"
+cell = Vector2i(7, 31)
+tag = &"harald"
+
+[sub_resource type="Resource" id="r5"]
+script = ExtResource("10_m6skt")
+def_id = &"unit.veteran_guard"
+cell = Vector2i(8, 33)
+tag = &"rognvald"
+
+[sub_resource type="Resource" id="r6"]
+script = ExtResource("10_m6skt")
+def_id = &"unit.militia"
+cell = Vector2i(6, 33)
+count = 2
+
+[sub_resource type="Resource" id="r7"]
+script = ExtResource("10_m6skt")
+def_id = &"unit.spearman"
+owner = 2
+cell = Vector2i(34, 22)
+count = 3
+tag = &"patrol_a"
+
+[sub_resource type="Resource" id="r8"]
+script = ExtResource("10_m6skt")
+def_id = &"unit.archer"
+owner = 2
+cell = Vector2i(76, 18)
+count = 2
+tag = &"patrol_b"
+
+[sub_resource type="Resource" id="r9"]
+script = ExtResource("10_m6skt")
+def_id = &"unit.spearman"
+owner = 2
+cell = Vector2i(80, 22)
+count = 2
+tag = &"patrol_b"
+
+[sub_resource type="Resource" id="r10"]
+script = ExtResource("10_m6skt")
+def_id = &"unit.spearman"
+owner = 2
+cell = Vector2i(60, 46)
+count = 4
+tag = &"patrol_c"
+
+[sub_resource type="Resource" id="r2"]
+script = ExtResource("11_0rmat")
+civ = &"civ.viking"
+name_key = "M_VIK1_P1"
+age = 2
+
+[sub_resource type="Resource" id="r3"]
+script = ExtResource("11_0rmat")
+id = 2
+civ = &"civ.viking"
+name_key = "M_VIK1_P2"
+age = 2
+
+[sub_resource type="Resource" id="r30"]
+script = ExtResource("14_b1lxj")
+kind = &"show_dialogue"
+target = &"intro"
+
+[sub_resource type="Resource" id="r31"]
+script = ExtResource("14_b1lxj")
+kind = &"history_event"
+target = &"stiklestad"
+
+[sub_resource type="Resource" id="r29"]
+script = ExtResource("9_3yulm")
+kind = &"time_elapsed"
+value = 0.0
+
+[sub_resource type="Resource" id="r28"]
+script = ExtResource("13_0vokj")
+id = &"intro"
+conditions = Array[ExtResource("9_3yulm")]([SubResource("r29")])
+actions = Array[ExtResource("14_b1lxj")]([SubResource("r30"), SubResource("r31")])
+
+[sub_resource type="Resource" id="r34"]
+script = ExtResource("14_b1lxj")
+kind = &"show_dialogue"
+target = &"hunt"
+
+[sub_resource type="Resource" id="r33"]
+script = ExtResource("9_3yulm")
+kind = &"time_elapsed"
+value = 25.0
+
+[sub_resource type="Resource" id="r32"]
+script = ExtResource("13_0vokj")
+id = &"hunt_warning"
+conditions = Array[ExtResource("9_3yulm")]([SubResource("r33")])
+actions = Array[ExtResource("14_b1lxj")]([SubResource("r34")])
+
+[sub_resource type="Resource" id="r37"]
+script = ExtResource("14_b1lxj")
+kind = &"spawn_units"
+player = 2
+target = &"unit.scout"
+area = &"battlefield"
+tag = &"pursuers"
+value = 2.0
+scaled = true
+
+[sub_resource type="Resource" id="r38"]
+script = ExtResource("14_b1lxj")
+kind = &"spawn_units"
+player = 2
+target = &"unit.militia"
+area = &"battlefield"
+tag = &"pursuers"
+value = 3.0
+scaled = true
+
+[sub_resource type="Resource" id="r36"]
+script = ExtResource("9_3yulm")
+kind = &"time_elapsed"
+value = 25.0
+
+[sub_resource type="Resource" id="r35"]
+script = ExtResource("13_0vokj")
+id = &"hunt"
+conditions = Array[ExtResource("9_3yulm")]([SubResource("r36")])
+actions = Array[ExtResource("14_b1lxj")]([SubResource("r37"), SubResource("r38")])
+repeatable = true
+cooldown = 60.0
+
+[sub_resource type="Resource" id="r41"]
+script = ExtResource("14_b1lxj")
+kind = &"attack"
+tag = &"pursuers"
+
+[sub_resource type="Resource" id="r40"]
+script = ExtResource("9_3yulm")
+kind = &"tag_alive"
+target = &"pursuers"
+
+[sub_resource type="Resource" id="r39"]
+script = ExtResource("13_0vokj")
+id = &"hunt_attack"
+conditions = Array[ExtResource("9_3yulm")]([SubResource("r40")])
+actions = Array[ExtResource("14_b1lxj")]([SubResource("r41")])
+repeatable = true
+delay = 1.0
+cooldown = 8.0
+
+[sub_resource type="Resource" id="r44"]
+script = ExtResource("14_b1lxj")
+kind = &"show_dialogue"
+target = &"farm"
+
+[sub_resource type="Resource" id="r45"]
+script = ExtResource("14_b1lxj")
+kind = &"history_event"
+target = &"poem"
+
+[sub_resource type="Resource" id="r46"]
+script = ExtResource("14_b1lxj")
+kind = &"spawn_units"
+target = &"unit.scout"
+area = &"farm"
+tag = &"guide"
+value = 1.0
+
+[sub_resource type="Resource" id="r47"]
+script = ExtResource("14_b1lxj")
+kind = &"spawn_units"
+target = &"unit.militia"
+area = &"farm"
+tag = &"farmhands"
+value = 2.0
+
+[sub_resource type="Resource" id="r43"]
+script = ExtResource("9_3yulm")
+kind = &"objective_completed"
+target = &"find_farm"
+
+[sub_resource type="Resource" id="r42"]
+script = ExtResource("13_0vokj")
+id = &"farm"
+conditions = Array[ExtResource("9_3yulm")]([SubResource("r43")])
+actions = Array[ExtResource("14_b1lxj")]([SubResource("r44"), SubResource("r45"), SubResource("r46"), SubResource("r47")])
+
+[resource]
+script = ExtResource("12_pn1em")
+id = &"mission.viking.1"
+title_key = "M_VIK1_TITLE"
+place_key = "M_VIK1_PLACE"
+date_key = "M_VIK1_DATE"
+briefing_key = "M_VIK1_BRIEFING"
+epilogue_key = "M_VIK1_EPILOGUE"
+map = SubResource("r1")
+players = Array[ExtResource("11_0rmat")]([SubResource("r2"), SubResource("r3")])
+placements = Array[ExtResource("10_m6skt")]([SubResource("r4"), SubResource("r5"), SubResource("r6"), SubResource("r7"), SubResource("r8"), SubResource("r9"), SubResource("r10")])
+areas = Array[ExtResource("1_3tia2")]([SubResource("r11"), SubResource("r12"), SubResource("r13"), SubResource("r14")])
+start_area = &"start"
+characters = Array[ExtResource("2_70xt4")]([SubResource("r15"), SubResource("r16"), SubResource("r17"), SubResource("r18")])
+objectives = Array[ExtResource("8_v3nfa")]([SubResource("r19"), SubResource("r22"), SubResource("r24")])
+triggers = Array[ExtResource("13_0vokj")]([SubResource("r28"), SubResource("r32"), SubResource("r35"), SubResource("r39"), SubResource("r42")])
+dialogues = Array[ExtResource("3_iebnj")]([SubResource("r48"), SubResource("r52"), SubResource("r54")])
+history = Array[ExtResource("5_aosnu")]([SubResource("r58"), SubResource("r59"), SubResource("r60")])
+codex_unlocks = Array[StringName]([&"codex.viking.stiklestad", &"codex.viking.harald"])
+spawn_scale = PackedFloat32Array(0.67, 1, 1.67)

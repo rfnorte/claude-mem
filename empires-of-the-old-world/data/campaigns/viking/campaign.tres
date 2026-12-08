@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="CampaignDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/chapter_def.gd" id="1_ua3yl"]
+[ext_resource type="Script" path="res://scripts/defs/mission_def.gd" id="2_4u4ed"]
+[ext_resource type="Resource" path="res://data/campaigns/viking/mission_1.tres" id="3_6ylmo"]
+[ext_resource type="Script" path="res://scripts/defs/campaign_def.gd" id="4_3x8br"]
+
+[sub_resource type="Resource" id="r1"]
+script = ExtResource("1_ua3yl")
+id = &"chapter.viking.1"
+title_key = "CAMP_VIK_CH1_TITLE"
+date_key = "CAMP_VIK_CH1_DATE"
+summary_key = "CAMP_VIK_CH1_SUMMARY"
+map_position = Vector2(0.34, 0.3)
+missions = Array[ExtResource("2_4u4ed")]([ExtResource("3_6ylmo")])
+
+[sub_resource type="Resource" id="r62"]
+script = ExtResource("1_ua3yl")
+id = &"chapter.viking.2"
+title_key = "CAMP_VIK_CH2_TITLE"
+date_key = "CAMP_VIK_CH2_DATE"
+summary_key = "CAMP_VIK_CH2_SUMMARY"
+map_position = Vector2(0.72, 0.74)
+
+[sub_resource type="Resource" id="r63"]
+script = ExtResource("1_ua3yl")
+id = &"chapter.viking.3"
+title_key = "CAMP_VIK_CH3_TITLE"
+date_key = "CAMP_VIK_CH3_DATE"
+summary_key = "CAMP_VIK_CH3_SUMMARY"
+map_position = Vector2(0.38, 0.16)
+
+[sub_resource type="Resource" id="r64"]
+script = ExtResource("1_ua3yl")
+id = &"chapter.viking.4"
+title_key = "CAMP_VIK_CH4_TITLE"
+date_key = "CAMP_VIK_CH4_DATE"
+summary_key = "CAMP_VIK_CH4_SUMMARY"
+map_position = Vector2(0.16, 0.56)
+
+[resource]
+script = ExtResource("4_3x8br")
+id = &"campaign.viking"
+civ = &"civ.viking"
+order = 2
+title_key = "CAMP_VIK_TITLE"
+protagonist_key = "CAMP_VIK_PROTAGONIST"
+date_key = "CAMP_VIK_DATE"
+intro_key = "CAMP_VIK_INTRO"
+map_seed = 1030
+map_land = 0.5
+map_labels = PackedStringArray("CAMP_VIK_MAP_NORWAY", "CAMP_VIK_MAP_KYIV", "CAMP_VIK_MAP_MIKLAGARD", "CAMP_VIK_MAP_ENGLAND")
+map_label_positions = PackedVector2Array(0.3, 0.2, 0.66, 0.36, 0.7, 0.82, 0.1, 0.48)
+chapters = Array[ExtResource("1_ua3yl")]([SubResource("r1"), SubResource("r62"), SubResource("r63"), SubResource("r64")])

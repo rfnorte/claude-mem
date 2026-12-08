@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CodexEntryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/codex_entry_def.gd" id="1_2el1b"]
+
+[resource]
+script = ExtResource("1_2el1b")
+id = &"codex.byzantine.basil_ii"
+civ = &"civ.byzantine"
+title_key = "CODEX_BASIL_TITLE"
+body_key = "CODEX_BASIL_BODY"
+source_key = "CODEX_BASIL_SOURCE"

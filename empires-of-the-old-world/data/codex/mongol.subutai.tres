@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="CodexEntryDef" format=3]
+
+[ext_resource type="Script" path="res://scripts/defs/codex_entry_def.gd" id="1_qf5vw"]
+
+[resource]
+script = ExtResource("1_qf5vw")
+id = &"codex.mongol.subutai"
+civ = &"civ.mongol"
+title_key = "CODEX_SUBUTAI_TITLE"
+body_key = "CODEX_SUBUTAI_BODY"
+source_key = "CODEX_SUBUTAI_SOURCE"
