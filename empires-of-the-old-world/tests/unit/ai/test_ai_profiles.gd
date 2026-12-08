@@ -45,6 +45,25 @@ func test_profiles_name_existing_units_buildings_and_techs() -> void:
 			assert_true(catalog.has_id(step.item), "%s opening: %s" % [profile.id, step.item])
 
 
+## Regression (soak): the age-4 requirement (an age-3 building) was not in the
+## AI's list, so Hard waited for that age for good.
+func test_the_ai_knows_enough_buildings_for_every_age_requirement() -> void:
+	var buildings: DefCatalog = WorldMap.load_object_defs()
+	var techs: DefCatalog = World.load_tech_defs()
+	for tech_id: StringName in techs.ids():
+		var age_def: AgeDef = techs.get_by_id(tech_id) as AgeDef
+		if age_def == null or age_def.required_buildings <= 0:
+			continue
+		var known: int = 0
+		for building_id: StringName in AIBuilder.AGE_BUILDINGS:
+			var def: BuildingDef = buildings.get_by_id(building_id) as BuildingDef
+			assert_not_null(def, String(building_id))
+			if def != null and def.age == age_def.age:
+				known += 1
+		assert_gte(known, age_def.required_buildings, "%s needs %d buildings of age %d" % [
+			tech_id, age_def.required_buildings, age_def.age])
+
+
 func test_harder_profiles_think_faster_and_plan_deeper() -> void:
 	for index: int in range(1, _profiles.size()):
 		var easier: AIProfileDef = _profiles[index - 1]

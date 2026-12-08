@@ -17,7 +17,8 @@ const DROPOFFS: Dictionary[StringName, StringName] = {
 }
 ## Buildings tried, in order, to meet an age's building requirement.
 const AGE_BUILDINGS: Array[StringName] = [&"building.mill", &"building.lumber_camp", &"building.mining_camp",
-	&"building.barracks", &"building.blacksmith", &"building.archery_range", &"building.stable"]
+	&"building.barracks", &"building.blacksmith", &"building.archery_range", &"building.stable",
+	&"building.siege_workshop"]
 ## Farms under construction at once (more when several farmers lack one).
 const MAX_FARMS_BUILDING: int = 2
 ## Gatherers of a type sampled to judge the walk to their drop-off.

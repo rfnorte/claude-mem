@@ -10,10 +10,12 @@ var state_seconds: float = 0.0
 var villagers: int = 0
 var villager_target: int = 0
 var age: int = 1
-## True while the next age is being researched.
 ## Age the AI was in when it entered EXPANSION (EXPANSION ends above it).
 var expansion_age: int = 0
+## True while the next age is being researched.
 var aging_up: bool = false
+## True for a while after an EXPANSION that never got the age research going.
+var age_on_hold: bool = false
 ## Villagers needed for the next age (-1: the profile stops here).
 var age_up_threshold: int = -1
 var army_size: int = 0

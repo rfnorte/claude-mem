@@ -26,6 +26,12 @@ const HEAVY_LOSSES: int = 3
 ## Share of the villager target to keep before preparing an army, and to reach again when recovering.
 const ECONOMY_READY: float = 0.7
 const ECONOMY_REBUILT: float = 0.8
+## EXPANSION waits this long for the age research to start; past it the AI
+## prepares for war and leaves the age alone for AGE_HOLD_SECONDS (an age out
+## of reach — a missing building, a resource never gathered — must not freeze
+## it at peace, saving for good: seen in the soak with Hard stuck at age 3).
+const EXPANSION_PATIENCE_SECONDS: float = 240.0
+const AGE_HOLD_SECONDS: float = 300.0
 
 
 class Decision:
@@ -102,8 +108,10 @@ static func _from_peace(situation: AISituation, profile: AIProfileDef, attack_ra
 	if current == State.EXPANSION:  # held until the age is reached, even if villagers are lost meanwhile
 		if situation.age > situation.expansion_age or situation.age_up_threshold < 0:
 			return Decision.new(State.DEVELOPMENT, "age %d reached" % situation.age)
+		if not situation.aging_up and situation.state_seconds >= EXPANSION_PATIENCE_SECONDS:
+			return Decision.new(State.MILITARY_PREP, "age %d out of reach: on hold" % (situation.age + 1))
 		return Decision.new(current, "")
-	if age_ready and not situation.aging_up:
+	if age_ready and not situation.aging_up and not situation.age_on_hold:
 		return Decision.new(State.EXPANSION, "%d villagers: next age" % situation.villagers)
 	if current == State.DEVELOPMENT and situation.seconds >= profile.military_start_seconds:
 		if situation.villagers >= situation.villager_target * ECONOMY_READY:

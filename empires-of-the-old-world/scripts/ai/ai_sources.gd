@@ -4,7 +4,9 @@ extends RefCounted
 ## of a resource among what the AI knows (its own farms, the sites catalogued
 ## while exploring, AIKnowledge.resource_sites), the gatherers counted on each,
 ## and the sources villagers failed to reach — skipped for BLOCK_SECONDS, then
-## forgotten when it happens again (a site walled in by other obstacles).
+## forgotten when it happens again (a site walled in by other obstacles). An
+## animal a hunter gave up on without hitting it is skipped for BLOCK_SECONDS too
+## (no region query: that could pay a full RegionMap rebuild inside the AI).
 
 const FARM: StringName = &"building.farm"
 ## A source two villagers gave up on (idle again with it not depleted) is
@@ -20,10 +22,12 @@ var _exhausted: Dictionary[StringName, bool] = {}
 ## Sources villagers failed to reach: object id -> tick until which they are
 ## skipped (kept after that: a second block forgets the site).
 var _blocked: Dictionary[int, int] = {}
-## Villager id -> source it was last sent to, and failures seen per source
-## (not saved: after a load a failure is only detected one decision later).
+## Villager id -> source it was last sent to, and failures seen per source.
 var _sent: Dictionary[int, int] = {}
 var _failures: Dictionary[int, int] = {}
+## Villager id -> animal it was sent to hunt; animal id -> tick until which it is skipped.
+var _hunting: Dictionary[int, int] = {}
+var _animals_blocked: Dictionary[int, int] = {}
 
 
 ## Starts a decision: recounts the gatherers and clears the per-decision cache.
@@ -47,6 +51,17 @@ func sent(ids: PackedInt32Array, source: int) -> void:
 func unwatch(ids: PackedInt32Array) -> void:
 	for villager_id: int in ids:
 		_sent.erase(villager_id)
+		_hunting.erase(villager_id)
+
+
+## Records villagers sent to hunt `animal` (watched until they reach it).
+func hunting(ids: PackedInt32Array, animal: int) -> void:
+	for villager_id: int in ids:
+		_hunting[villager_id] = animal
+
+
+func animal_blocked(ctx: AIContext, animal: int) -> bool:
+	return _animals_blocked.get(animal, -1) > ctx.world.tick_count
 
 
 ## Source for one more gatherer of `resource_type` (0 when none is known).
@@ -117,10 +132,15 @@ func forget_reached(ctx: AIContext) -> void:
 		var work: Work = villager.work
 		if work.task != Work.Task.GATHER or work.target_id != source or work.phase != Work.Phase.TO_TARGET:
 			_sent.erase(villager.id)
+	for villager_id: int in _hunting.keys():
+		var hunter: Entity = ctx.world.get_entity(villager_id)
+		if hunter == null or (hunter.state != Entity.State.IDLE and hunter.work.target_unit != _hunting[villager_id]):
+			_hunting.erase(villager_id)  # reached it (now on the carcass) or doing something else
 
 
 ## An idle villager whose last source is still there gave up reaching it.
 func note_failure(ctx: AIContext, villager_id: int) -> void:
+	_note_failed_hunt(ctx, villager_id)
 	var source: int = _sent.get(villager_id, 0)
 	_sent.erase(villager_id)
 	if source == 0 or ctx.world.resource_left(source) <= 0:
@@ -139,6 +159,17 @@ func note_failure(ctx: AIContext, villager_id: int) -> void:
 	ctx.note("source %d unreachable: skipped for %ds" % [source, roundi(BLOCK_SECONDS)])
 
 
+## An idle hunter whose prey is alive and unhurt never got to it.
+func _note_failed_hunt(ctx: AIContext, villager_id: int) -> void:
+	var animal: int = _hunting.get(villager_id, 0)
+	_hunting.erase(villager_id)
+	var prey: Entity = ctx.world.get_entity(animal) if animal != 0 else null
+	if prey == null or prey.hp < prey.def.max_hp or animal_blocked(ctx, animal):
+		return
+	_animals_blocked[animal] = ctx.world.tick_count + roundi(BLOCK_SECONDS / SimClock.TICK_SECONDS)
+	ctx.note("animal %d unreachable: skipped for %ds" % [animal, roundi(BLOCK_SECONDS)])
+
+
 func has_room(ctx: AIContext, source: int) -> bool:
 	if _blocked.get(source, -1) > ctx.world.tick_count:
 		return false
@@ -149,16 +180,30 @@ func has_room(ctx: AIContext, source: int) -> bool:
 
 
 func to_dict() -> Dictionary:
-	var blocked: Array = []
-	for source: int in _blocked:
-		blocked.append([source, _blocked[source]])
-	return {"blocked": blocked}
+	return {"blocked": _pairs(_blocked), "sent": _pairs(_sent), "failures": _pairs(_failures),
+		"hunting": _pairs(_hunting), "animals": _pairs(_animals_blocked)}
 
 
 func load_dict(data: Dictionary) -> void:
-	_blocked.clear()
-	for entry: Variant in data.get("blocked", []):
+	_load_pairs(_blocked, data.get("blocked", []))
+	_load_pairs(_sent, data.get("sent", []))
+	_load_pairs(_failures, data.get("failures", []))
+	_load_pairs(_hunting, data.get("hunting", []))
+	_load_pairs(_animals_blocked, data.get("animals", []))
+
+
+static func _pairs(map: Dictionary[int, int]) -> Array:
+	var rows: Array = []
+	for key: int in map:
+		rows.append([key, map[key]])
+	return rows
+
+
+static func _load_pairs(map: Dictionary[int, int], saved: Variant) -> void:
+	map.clear()
+	var rows: Array = saved
+	for entry: Variant in rows:
 		var row: Array = entry
-		var source: int = row[0]
-		var until: int = row[1]
-		_blocked[source] = until
+		var key: int = row[0]
+		var value: int = row[1]
+		map[key] = value

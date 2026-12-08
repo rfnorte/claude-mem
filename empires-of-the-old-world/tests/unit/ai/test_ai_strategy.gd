@@ -45,11 +45,32 @@ func test_enough_villagers_start_the_next_age() -> void:
 
 func test_expansion_is_held_until_the_age_is_reached_even_after_losses() -> void:
 	var situation: AISituation = _situation(State.EXPANSION)
+	situation.state_seconds = AIStrategy.EXPANSION_PATIENCE_SECONDS - 1.0
 	situation.expansion_age = 1
 	situation.villagers = 3
 	assert_eq(_decide(situation), State.EXPANSION)
+	situation.aging_up = true
+	situation.state_seconds = AIStrategy.EXPANSION_PATIENCE_SECONDS * 3.0
+	assert_eq(_decide(situation), State.EXPANSION, "a long age research keeps it")
 	situation.age = 2
 	assert_eq(_decide(situation), State.DEVELOPMENT)
+
+
+## Regression (soak): Hard sat in EXPANSION at age 3 for 20+ minutes, saving for
+## an age whose building requirement it never met, and never attacked.
+func test_an_age_out_of_reach_puts_expansion_on_hold() -> void:
+	var situation: AISituation = _situation(State.EXPANSION)
+	situation.expansion_age = 1
+	situation.villagers = situation.age_up_threshold
+	situation.state_seconds = AIStrategy.EXPANSION_PATIENCE_SECONDS
+	var decision: AIStrategy.Decision = AIStrategy.decide(situation, _profile, _profile.attack_strength_ratio)
+	assert_eq(decision.state, State.MILITARY_PREP, "prepares for war instead of waiting")
+	assert_string_contains(decision.reason, "on hold")
+	situation.state = State.DEVELOPMENT
+	situation.age_on_hold = true
+	assert_ne(_decide(situation), State.EXPANSION, "does not go straight back while on hold")
+	situation.age_on_hold = false
+	assert_eq(_decide(situation), State.EXPANSION, "tries again once the hold is over")
 
 
 func test_military_preparation_starts_with_a_ready_economy() -> void:

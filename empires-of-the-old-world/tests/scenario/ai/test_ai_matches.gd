@@ -49,6 +49,17 @@ func test_normal_ai_grows_its_economy_houses_and_researches() -> void:
 		assert_gt(ai.ctx.decisions.size(), 0, label + " logs its reasons")
 
 
+## Regression (F7 soak, seed 16): a deer walled off from the base had idle
+## villagers sent to hunt it again and again; the orders spent the whole action
+## budget and the AI built no house for five minutes (15 villagers at 12 min).
+func test_unreachable_animal_does_not_starve_the_action_budget() -> void:
+	var sim: MatchSimulation = _match([&"normal", &"normal"], 16)
+	sim.step(TICKS_PER_MINUTE * 12)
+	var ai: AIPlayer = sim.get_ai(1)
+	assert_gte(ai.ctx.census.villagers.size(), 20)
+	assert_lt(ai.ctx.commands_skipped, 20, "the budget is not drained by futile orders")
+
+
 func test_a_raid_is_answered_and_the_economy_resumes() -> void:
 	var sim: MatchSimulation = _match([&"normal", &"normal"], 2)
 	sim.step(TICKS_PER_MINUTE * 6)

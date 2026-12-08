@@ -7,7 +7,10 @@ extends RefCounted
 ## its own villagers in.
 ## Bounded: every other cell of each ring is a candidate (a footprint is at
 ## least 2 wide, so nothing that fits is skipped for long) and at most
-## MAX_CANDIDATES origins are tested per call.
+## MAX_CANDIDATES of them reach PlacementRules per call. The cheap filters
+## (planned footprints, corridor) do not count: a full inner base must not use
+## up the budget before the outer rings are reached (seen in the soak: a Hard
+## base with ~35 buildings found "no room" for its archery range for 6 minutes).
 
 const MAX_CANDIDATES: int = 360
 ## Free ring (cells) kept around a planned building.
@@ -24,11 +27,13 @@ static func find_origin(world: World, player_id: int, def_id: StringName, anchor
 	var centre: Vector2i = anchor - def.footprint / 2
 	for ring: int in range(min_distance, max_distance + 1):
 		for origin: Vector2i in _ring(centre, ring):
+			if _overlaps(Rect2i(origin, def.footprint).grow(CORRIDOR), planned) \
+					or not _corridor_free(world, Rect2i(origin, def.footprint).grow(CORRIDOR if def.blocks_movement else 0)):
+				continue
 			tested += 1
 			if tested > MAX_CANDIDATES:
 				return Locomotion.NO_CELL
-			if not _overlaps(Rect2i(origin, def.footprint).grow(CORRIDOR), planned) and _corridor_free(world, Rect2i(origin, def.footprint).grow(CORRIDOR if def.blocks_movement else 0)) \
-					and PlacementRules.check(world, player_id, def, origin) == PlacementRules.OK:
+			if PlacementRules.check(world, player_id, def, origin) == PlacementRules.OK:
 				return origin
 	return Locomotion.NO_CELL
 

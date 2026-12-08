@@ -192,7 +192,10 @@ func _send_to(ctx: AIContext, ids: PackedInt32Array, resource_type: StringName) 
 	if resource_type == &"food":
 		var animal: int = _nearest_animal(ctx)
 		if animal != 0:
-			return ctx.issue(GatherCommand.new(ctx.player_id, ids, 0, animal))
+			if not ctx.issue(GatherCommand.new(ctx.player_id, ids, 0, animal)):
+				return false
+			sources.hunting(ids, animal)
+			return true
 	var source: int = sources.find(ctx, resource_type)
 	if source == 0:
 		if resource_type == &"food":
@@ -217,6 +220,9 @@ func _want_farms(ctx: AIContext) -> void:
 		ctx.farms_wanted = maxi(ctx.farms_wanted, lacking)
 
 
+## Nearest huntable animal in sight that no hunter failed to reach lately: one
+## walled off would have villagers sent, give up and be sent again, spending
+## the whole action budget (seen in the soak: no house for 5 minutes).
 func _nearest_animal(ctx: AIContext) -> int:
 	var base: Vector2 = ctx.census.base_centre()
 	var best: int = 0
@@ -224,6 +230,8 @@ func _nearest_animal(ctx: AIContext) -> int:
 	for animal_id: int in ctx.knowledge.visible_animals:
 		var animal: Entity = ctx.world.get_entity(animal_id)
 		if animal == null or animal.hp <= 0:
+			continue
+		if sources.animal_blocked(ctx, animal_id):
 			continue
 		var distance: float = animal.position.distance_squared_to(base)
 		if distance < best_distance:

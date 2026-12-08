@@ -35,6 +35,8 @@ var _think_ticks: int
 var _tactical_ticks: int
 var _offset: int
 var _last_villagers: int = 0
+## Tick until which the next age is left alone (AIStrategy.AGE_HOLD_SECONDS).
+var _age_hold_until: int = 0
 
 
 func _init(world: World, owner_id: int, level: StringName, submit: Callable, rng_seed: int = 1) -> void:
@@ -84,7 +86,8 @@ func describe() -> String:
 
 func to_dict() -> Dictionary:
 	return {"player": player_id, "difficulty": String(difficulty), "state": ctx.state, "since": state_since,
-		"ratio": attack_ratio, "lost": villagers_lost, "resume": resume_state, "last_threat": last_threat_tick, "expansion_age": expansion_age, "last_villagers": _last_villagers,
+		"ratio": attack_ratio, "lost": villagers_lost, "resume": resume_state, "last_threat": last_threat_tick,
+		"expansion_age": expansion_age, "last_villagers": _last_villagers, "age_hold": _age_hold_until,
 		"rng": str(ctx.rng.state),  # text: JSON numbers lose 64-bit precision
 		"budget": ctx.budget.to_dict(), "knowledge": ctx.knowledge.to_dict(),
 		"economy": economy.to_dict(), "military": military.to_dict(), "scout": scout.to_dict(), "metrics": metrics.to_dict(),
@@ -106,6 +109,7 @@ static func from_dict(data: Dictionary, world: World, submit: Callable) -> AIPla
 	ai.last_threat_tick = data.get("last_threat", ai.last_threat_tick)
 	ai.expansion_age = data.get("expansion_age", 0)
 	ai._last_villagers = data.get("last_villagers", 0)
+	ai._age_hold_until = data.get("age_hold", 0)
 	ai.ctx.rng.state = str(data.get("rng", ai.ctx.rng.state)).to_int()
 	var budget: Dictionary = data.get("budget", {})
 	var knowledge: Dictionary = data.get("knowledge", {})
@@ -183,6 +187,8 @@ func _decide() -> void:
 		resume_state = previous
 	elif decision.state == AIStrategy.State.EXPANSION and previous != AIStrategy.State.DEFENSE:
 		expansion_age = ctx.player().age
+	elif previous == AIStrategy.State.EXPANSION and ctx.player().age == expansion_age:
+		_age_hold_until = ctx.world.tick_count + roundi(AIStrategy.AGE_HOLD_SECONDS / SimClock.TICK_SECONDS)
 	ctx.state = decision.state
 	state_since = ctx.world.tick_count
 	metrics.state_changes += 1
@@ -220,6 +226,7 @@ func _situation() -> AISituation:
 	situation.villager_target = ctx.profile.villager_target(player.age)
 	situation.age = player.age
 	situation.expansion_age = expansion_age
+	situation.age_on_hold = ctx.world.tick_count < _age_hold_until
 	var age_tech: StringName = builder.next_age_tech(ctx)
 	situation.aging_up = age_tech != &"" and ctx.census.queued.has(age_tech)
 	situation.age_up_threshold = ctx.profile.age_up_threshold(player.age) if age_tech != &"" else -1
