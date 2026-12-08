@@ -27,6 +27,7 @@ var _name_label: Label = Label.new()
 var _hp_bar: ProgressBar = ProgressBar.new()
 var _hp_label: Label = Label.new()
 var _chips: HBoxContainer = HBoxContainer.new()
+var _chip_signature: Array[Array] = []
 var _status_label: Label = Label.new()
 var _progress_bar: ProgressBar = ProgressBar.new()
 var _group: VBoxContainer = VBoxContainer.new()
@@ -122,7 +123,8 @@ func refresh() -> void:
 		_show_building(building)
 	else:
 		_show_unit(_world.get_entity(_ids[0]))
-	_portrait_frame.tooltip_text = get_details_text()
+	if _single.visible:  # the group view has no portrait (its title carries the group's text)
+		_portrait_frame.tooltip_text = get_details_text()
 
 
 ## Title of the panel: the building's or unit's name, or the group size.
@@ -141,16 +143,17 @@ func _show_unit(entity: Entity) -> void:
 	_name_label.text = tr(def.name_key)
 	_set_hp(entity.hp, def.max_hp)
 	_progress_bar.visible = false
-	_clear_chips()
+	var chips: Array[Array] = []
 	if def.can_attack():
-		_add_chip(&"arrow" if def.is_ranged() else &"sword", str(maxi(def.attack_melee, def.attack_pierce)), "SELECTION_CHIP_ATTACK")
-	_add_chip(&"shield", "%d/%d" % [def.armor_melee, def.armor_pierce], "SELECTION_CHIP_ARMOR")
+		chips.append([&"arrow" if def.is_ranged() else &"sword", str(maxi(def.attack_melee, def.attack_pierce)), "SELECTION_CHIP_ATTACK"])
+	chips.append([&"shield", "%d/%d" % [def.armor_melee, def.armor_pierce], "SELECTION_CHIP_ARMOR"])
 	if def.is_ranged():
-		_add_chip(&"range", "%.0f" % def.attack_range, "SELECTION_CHIP_RANGE")
-	_add_chip(&"speed", "%.1f" % def.speed, "SELECTION_CHIP_SPEED")
+		chips.append([&"range", "%.0f" % def.attack_range, "SELECTION_CHIP_RANGE"])
+	chips.append([&"speed", "%.1f" % def.speed, "SELECTION_CHIP_SPEED"])
 	if def.carry_capacity > 0:
 		var carried: StringName = entity.work.carry_type if entity.work.carry_amount > 0 else &"carry"
-		_add_chip(carried, "%d/%d" % [entity.work.carry_amount, def.carry_capacity], "SELECTION_CHIP_CARRY")
+		chips.append([carried, "%d/%d" % [entity.work.carry_amount, def.carry_capacity], "SELECTION_CHIP_CARRY"])
+	_set_chips(chips)
 	var state: String = tr("UNIT_STATE_" + Entity.STATE_NAMES[entity.state].to_upper())
 	var task: String = tr("WORK_TASK_" + Work.TASK_NAMES[entity.work.task].to_upper()) if entity.work.task != 0 else ""
 	_status_label.text = state if task.is_empty() else "%s · %s" % [state, task]
@@ -166,14 +169,14 @@ func _show_building(building: Building) -> void:
 	_set_hp(building.hp(), def.max_hp)
 	_progress_bar.visible = not building.complete
 	_progress_bar.value = building.progress * 100.0
-	_clear_chips()
-	_add_chip(&"shield", "%d/%d" % [def.armor_melee, def.armor_pierce], "SELECTION_CHIP_ARMOR")
+	var chips: Array[Array] = [[&"shield", "%d/%d" % [def.armor_melee, def.armor_pierce], "SELECTION_CHIP_ARMOR"]]
 	if def.population > 0:
-		_add_chip(&"population", "+%d" % def.population, "SELECTION_CHIP_POPULATION")
+		chips.append([&"population", "+%d" % def.population, "SELECTION_CHIP_POPULATION"])
 	for resource_type: StringName in def.dropoff_types:
-		_add_chip(resource_type, "", "SELECTION_CHIP_DROPOFF")
+		chips.append([resource_type, "", "SELECTION_CHIP_DROPOFF"])
 	if def.is_resource():
-		_add_chip(def.resource_type, str(_world.resource_left(building.id)), "SELECTION_CHIP_LEFT")
+		chips.append([def.resource_type, str(_world.resource_left(building.id)), "SELECTION_CHIP_LEFT"])
+	_set_chips(chips)
 	var stage_key: String = "BUILDING_STAGE_" + Building.STAGE_NAMES[building.stage()].to_upper()
 	_status_label.text = tr(stage_key) if not building.complete else (tr("SELECTION_QUEUE") % building.queue.size() \
 		if not building.queue.is_empty() else "")
@@ -198,14 +201,26 @@ func _show_group() -> void:
 func _set_hp(hp: int, max_hp: int) -> void:
 	_hp_bar.max_value = maxi(max_hp, 1)
 	_hp_bar.value = hp
-	_hp_bar.theme_type_variation = UIThemeBuilder.GREEN_BAR if float(hp) / maxi(max_hp, 1) > LOW_HP else UIThemeBuilder.RED_BAR
+	var variation: StringName = UIThemeBuilder.GREEN_BAR if float(hp) / maxi(max_hp, 1) > LOW_HP else UIThemeBuilder.RED_BAR
+	if _hp_bar.theme_type_variation != variation:  # changing it restyles the bar: only when it changes
+		_hp_bar.theme_type_variation = variation
 	_hp_label.text = "%d/%d" % [hp, max_hp]
 
 
-func _clear_chips() -> void:
+## Shows `chips` ([icon id, text, tooltip key] each), rebuilding the row only
+## when they changed since the last refresh (the panel refreshes 4 times a second).
+func _set_chips(chips: Array[Array]) -> void:
+	if chips == _chip_signature:
+		return
+	_chip_signature = chips
 	for child: Node in _chips.get_children():
 		_chips.remove_child(child)
 		child.queue_free()
+	for chip: Array in chips:
+		var icon_id: StringName = chip[0]
+		var text: String = chip[1]
+		var tooltip_key: String = chip[2]
+		_add_chip(icon_id, text, tooltip_key)
 
 
 func _add_chip(icon_id: StringName, text: String, tooltip_key: String) -> void:

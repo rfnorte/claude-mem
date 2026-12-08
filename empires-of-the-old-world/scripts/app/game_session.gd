@@ -20,8 +20,6 @@ const ARMY: Array[StringName] = [&"unit.militia", &"unit.spearman", &"unit.arche
 ## Debug army of the enemy: this many cells east of the view centre.
 const ENEMY_OFFSET: Vector2i = Vector2i(12, 0)
 const DEBUG_RESOURCES: int = 1000
-## Events after which the minimap's terrain picture is rebuilt (map objects changed).
-const MAP_EVENTS: Array[StringName] = [&"resource_depleted", &"animal_harvested"]
 
 var elapsed_seconds: float = 0.0
 var world_map: WorldMap = null
@@ -225,8 +223,6 @@ func flush_events() -> void:
 		_world_view.handle_event(event)
 		_hud_events.present(_hud, simulation.world, event)
 		_world_feedback.present(_world_view.get_floating_texts(), simulation.world, event)
-		if MAP_EVENTS.has(type):
-			_hud.minimap.mark_dirty()
 		if type == &"match_ended" and not simulation.ais.is_empty():  # conquest decides only a match against the AI
 			var winner: int = event.get("winner", 0)
 			outcome_requested.emit(MatchOutcome.Value.VICTORY if winner == PLAYER else MatchOutcome.Value.DEFEAT)

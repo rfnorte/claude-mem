@@ -47,6 +47,7 @@ func _run() -> void:
 	await _frames(10)
 	_expect(GameManager.get_session().elapsed_seconds > 0.0, "game time advances while playing")
 	await _check_world(GameManager.get_session())
+	await _check_hud(GameManager.get_session())
 	await _check_units(GameManager.get_session())
 	await _check_economy(GameManager.get_session())
 	await _check_combat(GameManager.get_session())
@@ -200,8 +201,24 @@ func _check_combat(session: GameSession) -> void:
 	session.get_selection().model.clear()
 
 
-## Civilizations and research (F6): the player's civilization and age are shown,
-## a technology researched from the command panel applies its bonus.
+## F8: the final HUD is in place: minimap drawn, idle villagers one click away
+## with their orders in the grid, debug tools hidden behind F10.
+func _check_hud(session: GameSession) -> void:
+	var hud: MatchHud = session.get_hud()
+	session.update_stats()
+	_expect(hud.minimap.has_terrain(), "minimap shows the map")
+	_expect(hud.idle_button.visible, "idle villagers button shown at the start")
+	await _press(hud.idle_button)
+	_expect(session.get_selection().model.get_ids().size() == 1, "idle button selects a villager")
+	_expect(hud.command_panel.get_button_texts().has(tr("COMMAND_BUILD")), "villager orders in the grid")
+	_expect(not hud.is_debug_visible(), "debug tools hidden")
+	await _send_action(&"toggle_debug_tools")
+	_expect(hud.is_debug_visible(), "F10 shows the debug tools")
+	await _send_action(&"toggle_debug_tools")
+	_expect(not hud.is_debug_visible(), "F10 hides them again")
+	session.get_selection().model.clear()
+
+
 ## F7: a new game is played against the AI of the request, which acts through commands.
 func _check_ai(session: GameSession) -> void:
 	var ais: Array[AIPlayer] = session.simulation.ais
@@ -210,6 +227,8 @@ func _check_ai(session: GameSession) -> void:
 	_expect(not ais.is_empty() and ais[0].ctx.commands_issued > 0, "the AI issued commands")
 
 
+## Civilizations and research (F6): the player's civilization and age are shown,
+## a technology researched from the command panel applies its bonus.
 func _check_civilizations(session: GameSession) -> void:
 	var world: World = session.simulation.world
 	var player: PlayerState = world.get_player(GameSession.PLAYER)

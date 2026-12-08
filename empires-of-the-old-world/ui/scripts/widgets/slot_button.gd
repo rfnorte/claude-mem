@@ -27,17 +27,23 @@ var hotkey: Key = KEY_NONE
 ## 0..1 draws a bar along the bottom; < 0 none.
 var progress: float = -1.0:
 	set(fraction):
+		if fraction == progress:
+			return
 		progress = fraction
 		_overlay.queue_redraw()
 var progress_colour: Color = UISkin.INK_GOLD
 ## Small icon in the bottom-right corner (what a building is for).
 var badge: Texture2D = null:
 	set(texture):
+		if texture == badge:
+			return
 		badge = texture
 		_overlay.queue_redraw()
 ## Drawn in the bottom-right corner when > 1 (e.g. queued units of one kind).
 var count: int = 0:
 	set(amount):
+		if amount == count:
+			return
 		count = amount
 		_overlay.queue_redraw()
 
@@ -66,6 +72,8 @@ func _init() -> void:
 
 ## Shows `texture` at `factor` (16-pixel icons at 2, 32-pixel portraits at 1).
 func set_picture(texture: Texture2D, factor: int = 1, picture_material: Material = null) -> void:
+	if texture == _picture.texture and factor == _picture.factor and picture_material == _picture.material:
+		return  # panels refresh 4 times a second: nothing to relayout
 	_picture.texture = texture
 	_picture.factor = factor
 	_picture.material = picture_material

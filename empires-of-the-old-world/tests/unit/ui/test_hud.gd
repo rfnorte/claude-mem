@@ -170,3 +170,20 @@ func test_every_technology_and_building_icon_is_in_the_atlas() -> void:
 		var building: BuildingDef = objects.get_by_id(object_id) as BuildingDef
 		if building != null and building.player_buildable:
 			assert_true(UIAtlas.has_icon(building.icon), "%s: icon %s exists" % [object_id, building.icon])
+
+
+func test_minimap_repaints_only_the_cells_of_a_removed_object() -> void:
+	var sim: MatchSimulation = EconomyFixture.simulation()
+	var minimap: Minimap = Minimap.new()
+	add_child_autofree(minimap)
+	minimap.size = Vector2(176, 96)
+	minimap.set_world(sim.world)
+	var cell: Vector2i = Vector2i(20, 20)
+	var ground: Color = minimap.get_cell_colour(cell)
+	var tree: int = sim.world.map.place_obstacle(EconomyFixture.TREE, cell)
+	var tree_colour: Color = sim.world.map.get_obstacle(tree).def.map_color
+	var shown: Color = minimap.get_cell_colour(cell)
+	assert_lt(maxf(absf(shown.r - tree_colour.r), maxf(absf(shown.g - tree_colour.g), absf(shown.b - tree_colour.b))),
+		0.01, "a new tree shows at once (8 bits per channel)")
+	sim.world.map.remove_obstacle(tree)
+	assert_eq(minimap.get_cell_colour(cell), ground, "a felled tree gives its cell back to the terrain")

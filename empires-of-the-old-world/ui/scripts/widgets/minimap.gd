@@ -1,8 +1,9 @@
 class_name Minimap
 extends Control
 ## Isometric minimap (GDD §13, F8): the map as a diamond like the world view,
-## terrain and resources from their defs' map_color (one pixel per cell, rebuilt
-## when map objects change), buildings and units in team colours, the camera's
+## terrain and resources from their defs' map_color (one pixel per cell, drawn
+## once; a felled tree or a new carcass repaints only its cells, uploaded at most
+## once a frame), buildings and units in team colours, the camera's
 ## view as a rectangle and short pings (attacks, completed buildings). Left click
 ## or drag moves the camera there (jump_requested, in world iso pixels).
 ## There is no fog of war yet: everything is shown.
@@ -14,8 +15,6 @@ const PING_RADIUS: float = 9.0
 const UNIT_SIZE: float = 2.5
 const CAMERA_COLOUR: Color = Color(1.0, 0.95, 0.8)
 const BACKGROUND: Color = Color(0.05, 0.04, 0.03)
-## Seconds between rebuilds of the terrain picture while objects change.
-const REBUILD_SECONDS: float = 1.0
 
 var _world: World = null
 var _camera: WorldCamera = null
@@ -24,8 +23,9 @@ var _image: Image = null
 var _map_size: Vector2i = Vector2i.ONE
 var _transform: Transform2D = Transform2D.IDENTITY
 var _camera_rect: Rect2 = Rect2()
+## The terrain image changed since the texture was last uploaded.
 var _dirty: bool = false
-var _rebuild_timer: float = 0.0
+var _map: WorldMap = null
 ## Each ping: [logic position, colour, seconds left].
 var _pings: Array[Array] = []
 var _dragging: bool = false
@@ -38,6 +38,7 @@ func _ready() -> void:
 
 
 func set_world(world: World, camera: WorldCamera = null) -> void:
+	_watch_map(world.map if world != null else null)
 	_world = world
 	_camera = camera
 	_pings.clear()
@@ -47,14 +48,24 @@ func set_world(world: World, camera: WorldCamera = null) -> void:
 	queue_redraw()
 
 
-## Map objects changed (a tree felled, a mine emptied): rebuild the terrain soon.
+## Redraws the whole terrain picture (e.g. after the map was regenerated in place).
 func mark_dirty() -> void:
-	_dirty = true
+	_rebuild_terrain()
 
 
 func ping(cell: Vector2i, colour: Color) -> void:
 	_pings.append([Vector2(cell) + Vector2(0.5, 0.5), colour, PING_SECONDS])
 	queue_redraw()
+
+
+## Whether the terrain picture has been drawn (a world is set).
+func has_terrain() -> bool:
+	return _terrain != null
+
+
+## Colour shown for `cell` in the terrain picture (tests).
+func get_cell_colour(cell: Vector2i) -> Color:
+	return _image.get_pixelv(cell) if _image != null else Color.BLACK
 
 
 func ping_count() -> int:
@@ -73,9 +84,9 @@ func local_to_logic(local: Vector2) -> Vector2:
 func _process(delta: float) -> void:
 	if _world == null:
 		return
-	_rebuild_timer -= delta
-	if _dirty and _rebuild_timer <= 0.0:
-		_rebuild_terrain()
+	if _dirty and _terrain != null:
+		_terrain.update(_image)
+		_dirty = false
 	var view: Rect2 = _camera.get_visible_world_rect() if _camera != null else Rect2()
 	var changed: bool = view != _camera_rect or not _pings.is_empty()
 	_camera_rect = view
@@ -162,7 +173,6 @@ func _update_transform() -> void:
 
 func _rebuild_terrain() -> void:
 	_dirty = false
-	_rebuild_timer = REBUILD_SECONDS
 	if _world == null:
 		_terrain = null
 		return
@@ -173,7 +183,7 @@ func _rebuild_terrain() -> void:
 		for x: int in _map_size.x:
 			_image.set_pixel(x, y, map.get_terrain(Vector2i(x, y)).map_color)
 	for obstacle: MapObstacle in map.get_obstacles():
-		if _world.get_building(obstacle.id) != null:
+		if obstacle.def is BuildingDef:  # drawn over the terrain in team colours
 			continue
 		for cell: Vector2i in MapObstacle.footprint_cells(obstacle.origin, obstacle.def.footprint):
 			if map.in_bounds(cell):
@@ -182,3 +192,32 @@ func _rebuild_terrain() -> void:
 		_terrain = ImageTexture.create_from_image(_image)
 	else:
 		_terrain.update(_image)
+
+
+func _watch_map(map: WorldMap) -> void:
+	if _map != null and _map.obstacle_removed.is_connected(_paint_obstacle):
+		_map.obstacle_added.disconnect(_paint_obstacle)
+		_map.obstacle_removed.disconnect(_paint_obstacle)
+		_map.terrain_changed.disconnect(_paint_cell)
+	_map = map
+	if _map != null:
+		_map.obstacle_added.connect(_paint_obstacle)
+		_map.obstacle_removed.connect(_paint_obstacle)
+		_map.terrain_changed.connect(_paint_cell)
+
+
+## An object appeared or went away: repaint just its cells.
+func _paint_obstacle(obstacle: MapObstacle) -> void:
+	if obstacle.def is BuildingDef:
+		return
+	for cell: Vector2i in MapObstacle.footprint_cells(obstacle.origin, obstacle.def.footprint):
+		_paint_cell(cell)
+
+
+func _paint_cell(cell: Vector2i) -> void:
+	if _image == null or not _map.in_bounds(cell) or cell.x >= _image.get_width() or cell.y >= _image.get_height():
+		return
+	var occupant: MapObstacle = _map.get_obstacle_at(cell)
+	var shown: bool = occupant != null and not occupant.def is BuildingDef
+	_image.set_pixelv(cell, occupant.def.map_color if shown else _map.get_terrain(cell).map_color)
+	_dirty = true
