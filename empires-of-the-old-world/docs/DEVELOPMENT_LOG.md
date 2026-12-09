@@ -97,7 +97,7 @@ críticos ou bloqueadores.
 - pico da IA Difícil: 30,2 → 17,5 ms;
 - combate com 500: p95 10,4 ms, sem alteração.
 - Resultados das simulações idênticos (mesmos recursos, mesmos vencedores aos mesmos minutos).
-- Sessões longas: {SOAK}
+- Sessões longas: 6 × 60 min com 0 defeitos, 15 avisos, objetos +0 por partida, pior tick 106,7 → 37,1 ms e vencedores iguais aos de antes; sessão gráfica de 30 min: {GS}
 
 **Decisões (ADR/D/T):**
 - ADR-070, ADR-071 e ADR-072.

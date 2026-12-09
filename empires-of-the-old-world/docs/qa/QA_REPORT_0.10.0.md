@@ -33,7 +33,7 @@ A 0.10.0 **não** é o jogo completo do GDD: as lacunas estão na §8.
 | Integração | `tests/integration/` (57 app + 9 apresentação): fluxo completo, opções, créditos, campanha, investigação, gravar/carregar pela UI | incluídos acima, verdes |
 | Regressão | Suite completa a cada mudança; fotografia de balanceamento; gravação de exemplo v7; paridade de dados no pacote (novo: `export_parity.gd`); teste de propriedade do `RegionMap` (novo) | verdes; paridade 138 recursos, 0 diferem |
 | Navegação | 14 testes unitários e 15 cenários (ilhas, cercos, congestionamento, edifícios a meio do caminho); RegionMap incremental com 600 edições aleatórias contra o recálculo total; invariante de unidades paradas nas sessões longas | verdes; 0 unidades presas ≥ 90 s; 2 avisos de congestionamento (D-03) |
-| IA | 35 testes unitários e 7 cenários; soak de 6 × 60 min com 6 mapas e 6 pares de dificuldade; `bench_ai` | {SOAK_AI} |
+| IA | 35 testes unitários e 7 cenários; soak de 6 × 60 min com 6 mapas e 6 pares de dificuldade; `bench_ai` | 6/6 sessões sem defeitos; 4 vitórias por conquista (37–55 min); 2 sessões chegam aos 60 min sem vencedor; 15 avisos de IA calada/congestionamento analisados (D-03, D-04) |
 | Gravação | 12 unitários de persistência e 6 cenários: corrupção, `.bak`/`.bad`, migração v1→v7, continuação a meio; `bench_save`; autosave a cada 5 min durante a sessão gráfica | verdes; autosaves de 10–11 ms na sessão gráfica |
 | Performance | `bench_units`, `bench_economy`, `bench_combat`, `bench_ai`, `bench_hud`, `bench_unit_view`, `bench_world`, `bench_regions` (novo); perfil por sistema dos picos de tick | ver §5 |
 | Resolução | Capturas da UI em 1280×720, 1920×1080, 2560×1440 e 3840×2160: 17 ecrãs por resolução, incluindo créditos e opções novas | sem cortes nem sobreposições; opções cabem a 720p |
@@ -42,7 +42,7 @@ A 0.10.0 **não** é o jogo completo do GDD: as lacunas estão na §8.
 ## 3. Verificações pedidas
 | Verificação | Instrumento | Resultado |
 |---|---|---|
-| Memory leaks | Objetos antes e depois de cada partida (soak); nós, órfãos e objetos por início de partida (sessão gráfica); `check_console.sh` falha com "leaked" | {LEAKS} |
+| Memory leaks | Objetos antes e depois de cada partida (soak); nós, órfãos e objetos por início de partida (sessão gráfica); `check_console.sh` falha com "leaked" | 0 fugas: objetos +0 após cada uma das 6 partidas (1727); memória estática estável (43–50 MiB aos 60 min); 0 órfãos na sessão gráfica; nenhum "leaked" na consola |
 | Erros de scripts | `check_console.sh`: import, lint, suite e smoke, falha com qualquer ERROR ou WARNING; consola das sessões longas | 0 |
 | Falhas de carregamento | Paridade de dados projeto ↔ pacote (novo) e smoke do pacote release; testes de gravação corrompida e migração | **D-01** encontrado e corrigido; agora 0 |
 | Comportamentos anormais da IA | `QAInvariants`: IA calada ≥ 120 s, com contexto (decisão, stock, aldeões inativos) | 0 IA bloqueada (com aldeões inativos); avisos de IA Fácil a poupar para a era (D-04) |
@@ -58,7 +58,7 @@ A 0.10.0 **não** é o jogo completo do GDD: as lacunas estão na §8.
 | D-02 | Maior | Engasgos de 46–107 ms, um a cada poucos segundos, mesmo com 12 unidades: o `RegionMap` recalculava o mapa inteiro sempre que uma árvore era abatida ou uma fundação colocada | **Corrigido** | `RegionMap` incremental com cache (ADR-071); 3 testes novos, incluindo o de propriedade; `bench_regions.gd`; picos > 20 ms em 25 min passaram de 163 para 0 e de 133 para 0 |
 | D-03 | Menor | Unidades 30–35 s à espera atrás de aliadas paradas a combater num corredor de 1 célula (fiordes, continental); resolvem-se sozinhas | Aberto (T-50) | aviso `congestion` nas sessões longas |
 | D-04 | Menor | A IA Fácil fica 120 s ou mais sem comandos enquanto poupa para a era, sem aldeões inativos; o jogador vê um adversário parado | Aberto (T-52), por desenho | aviso `ai_silent`; `ai_stalled` (com inativos) é defeito e não ocorreu |
-| D-05 | Menor | Cenário sintético "250 unidades dispersas": p95 de 9,3 ms, acima do orçamento VS de 8 ms; nas partidas reais o tick médio é ≤ 3,5 ms | Aberto (T-51) | `bench_units` |
+| D-05 | Menor | Cenário sintético "250 unidades dispersas": p95 de 9,3 ms, acima do orçamento VS de 8 ms; nas partidas reais o tick médio é ≤ 3,5 ms. Picos isolados de 21–37 ms em fim de partida com exércitos grandes: 3 janelas de 5 min em 6 h, cerca de 1 fotograma perdido cada | Aberto (T-51) | `bench_units` |
 
 Defeitos conhecidos de fases anteriores, sem alteração: T-39..T-49 (ROADMAP e TECHNICAL_ARCHITECTURE §15).
 
@@ -83,7 +83,23 @@ recolhidos e os mesmos vencedores aos mesmos minutos. A otimização não mudou 
 
 ## 6. Sessões prolongadas
 ### 6.1 Headless, 6 × 60 min IA vs IA (`run_long_sessions.gd`, mapas 128²)
-{SOAK_TABLE}
+| # | Mapa | Dificuldades | Vencedor | Defeitos | Avisos | Tick médio / pior aos 60 min (ms) | Memória estática aos 60 min (MiB) | Objetos após a partida |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Danúbio | Normal × Normal | P2 aos 49:24 | 0 | 1 `ai_silent` | 2,36 / 12,4 | 45,0 | +0 |
+| 2 | Fiordes | Difícil × Fácil | — (60 min) | 0 | 1 `congestion`, 1 `ai_silent` | 1,56 / 11,8 | 50,1 | +0 |
+| 3 | Rio Amarelo | Difícil × Difícil | P1 aos 54:56 | 0 | 2 `ai_silent` | 3,19 / 15,0 | 45,9 | +0 |
+| 4 | Colinas da Anatólia | Fácil × Normal | P1 aos 51:46 | 0 | 3 `ai_silent` | 0,89 / 5,0 | 43,3 | +0 |
+| 5 | Arena | Normal × Difícil | P1 aos 37:52 | 0 | 2 `ai_silent` | 2,39 / 24,6 | 47,2 | +0 |
+| 6 | Continental | Fácil × Fácil | — (60 min) | 0 | 4 `ai_silent`, 1 `congestion` | 1,15 / 6,4 | 44,6 | +0 |
+
+**Totais:** 6 sessões de 60 min (6 h de jogo simulado) em 535 s; 0 sessões falhadas, 0 defeitos e 15 avisos.
+Os vencedores e os minutos de vitória são iguais aos da corrida anterior à otimização: o determinismo foi preservado.
+
+**Antes vs depois:**
+- pior tick em 6 h: 106,7 → 37,1 ms;
+- janelas de 5 min com pior tick acima de 20 ms: 3 em 72, todas em fim de partida com exércitos grandes (sessões 4 e 5): 37,1, 20,8 e 24,6 ms;
+- objetos após cada partida: 1727 (+0);
+- os 2 `stuck_unit` da corrida anterior eram congestionamentos: com o limiar de 90 s não houve nenhum.
 
 ### 6.2 Sessão gráfica, 30 min reais a ×3 (`--qa-session=30 --qa-speed=3`, 1920×1080, xvfb)
 {GS_TABLE}
