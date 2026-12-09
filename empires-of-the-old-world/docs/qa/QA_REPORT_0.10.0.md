@@ -102,7 +102,29 @@ Os vencedores e os minutos de vitória são iguais aos da corrida anterior à ot
 - os 2 `stuck_unit` da corrida anterior eram congestionamentos: com o limiar de 90 s não houve nenhum.
 
 ### 6.2 Sessão gráfica, 30 min reais a ×3 (`--qa-session=30 --qa-speed=3`, 1920×1080, xvfb)
-{GS_TABLE}
+Segunda corrida, já com a medição estabilizada (ver §6.3); a primeira corrida deu os mesmos valores de FPS, memória e nós.
+
+| Min real | Partida | Min de jogo | Entidades | FPS | Pior fotograma (ms) | Memória estática (MiB) | Vídeo (MiB) | Nós | Órfãos |
+|---|---|---|---|---|---|---|---|---|---|
+| 2 | 1 | 6,0 | 28 | 44 | 149,4* | 84,6 | 63,1 | 5095 | 0 |
+| 10 | 1 | 29,9 | 105 | 34 | 48,7 | 87,9 | 67,3 | 5385 | 0 |
+| 12 | 1 | 35,9 | 92 | 33 | 48,0 | 87,9 | 68,0 | 5239 | 0 |
+| 14 | 2 | 1,6 | 16 | 48 | 147,4* | 85,4 | 63,1 | 5084 | 0 |
+| 24 | 2 | 31,6 | 96 | 38 | 44,5 | 88,9 | 67,3 | 5410 | 0 |
+| 28 | 3 | 3,3 | 19 | 44 | 144,1* | 85,6 | 63,1 | 5095 | 0 |
+| 30 | 3 | 9,3 | 41 | 40 | 145,6* | 86,4 | 63,1 | 5236 | 0 |
+
+\* Janela que inclui a criação de uma partida (geração do mapa e construção da vista, cerca de 150 ms uma vez) ou o arranque.
+
+**Veredicto:** 3 partidas completas até à vitória; objetos no início de cada partida 3200 → 3389 → 3389 (**+0** a partir do 2.º início);
+0 órfãos; nós entre 5084 e 5410, sem tendência; memória estática entre 84,6 e 88,9 MiB, que volta ao mesmo nível a cada partida;
+autosaves de 10–16 ms; **PASSED**.
+
+**Leitura dos FPS:** 33–48 FPS em llvmpipe, renderização por software no CPU, a 1920×1080 com o jogo a ×3. Não representam uma GPU real.
+O orçamento de 60 FPS é verificado na máquina Windows (§7).
+
+**Consola:** 3 linhas de aviso, todas do ambiente xvfb: V-Sync não suportado e sem dispositivo de áudio ALSA, com recurso ao *driver* nulo.
+Nenhum ERROR ou WARNING do jogo.
 
 ### 6.3 Ciclo de partidas: 12 partidas encadeadas (`--qa-session=12 --qa-speed=8 --qa-match=1`)
 A primeira sessão gráfica de 30 min terminou **FAILED** pelo critério de fugas: objetos no início de cada partida 3200 → 3397 → 3513
