@@ -50,14 +50,14 @@ func _run() -> void:
 	await _shot("campaign_%s_04_codex" % tag)
 	var index: int = 4
 	for campaign: CampaignDef in service.catalog.campaigns:
-		var mission: MissionDef = campaign.get_missions()[0]
 		var short: String = String(campaign.civ).trim_prefix("civ.")
-		index += 1
-		await _mission_shots(mission, "campaign_%s_%02d_%s" % [tag, index, short])
+		for number: int in campaign.get_missions().size():
+			index += 1
+			await _mission_shots(campaign.get_missions()[number], "campaign_%s_%02d_%s_%d" % [tag, index, short, number + 1])
 	var session: GameSession = GameManager.get_session()
 	session.simulation.mission.end(MissionState.Outcome.VICTORY, "MISSION_REASON_OBJECTIVES")
 	session.flush_events()
-	await _shot("campaign_%s_10_result" % tag)
+	await _shot("campaign_%s_%02d_result" % [tag, index + 1])
 	for file_name: String in DirAccess.get_files_at(PROFILE_DIR):
 		DirAccess.remove_absolute(PROFILE_DIR.path_join(file_name))
 	GameManager.request_quit(0)

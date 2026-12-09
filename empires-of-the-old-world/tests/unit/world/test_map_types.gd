@@ -118,7 +118,7 @@ func test_arena_bases_are_ringed_by_forest() -> void:
 		var cell: Vector2i = Vector2i((start + Vector2.from_angle(TAU * i / samples) * radius).round())
 		if world_map.get_terrain_id(cell) == MapGenerator.FOREST:
 			forest += 1
-	assert_gt(forest, samples * 0.85, "a closed ring except for the passage")
+	assert_gt(float(forest), samples * 0.85, "a closed ring except for the passage")
 	assert_lt(forest, samples, "the passage opens it")
 
 

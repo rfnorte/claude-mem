@@ -4,7 +4,7 @@ extends Node
 ## shoots the main menu, the battle set-up, the match HUD (villagers and their
 ## orders, the build page, the village hall training, one unit, feedback
 ## mid-animation, the technology
-## tree, the debug tools), the pause menu, the options and the end screen with statistics (after some minutes of play
+## tree, the debug tools), the pause menu, the save screen (F10), the options and the end screen with statistics (after some minutes of play
 ## against the AI), then quits. Run at several resolutions by
 ## tools/capture_world.sh to check layout and legibility (ADR-056).
 
@@ -43,6 +43,7 @@ func _run() -> void:
 	await _hud_shots(session, tag)
 	GameManager.pause_match()
 	await _shot("ui_%s_09_pause" % tag)
+	await _save_screen_shot(tag)
 	_root.get_pause_menu().options_requested.emit()
 	await _shot("ui_%s_10_options" % tag)
 	_root.get_options_menu().close()
@@ -85,6 +86,16 @@ func _hud_shots(session: GameSession, tag: String) -> void:
 	await _shot("ui_%s_08b_debug_tools" % tag)
 	hud.set_debug_visible(false)
 	model.clear()
+
+
+## The save screen (F10) with a named manual save and a quick save in the list.
+func _save_screen_shot(tag: String) -> void:
+	GameManager.save_game(SaveSlots.manual_slot(1), "QA %s" % tag)
+	GameManager.quick_save()
+	_root.open_saves(SaveLoadMenu.Mode.SAVE)
+	_root.get_save_menu().select_slot(SaveSlots.manual_slot(1))
+	await _shot("ui_%s_09b_save_screen" % tag)
+	_root.get_save_menu().close()
 
 
 ## Feedback caught mid-animation: deliveries rising over the villagers, the

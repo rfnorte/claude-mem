@@ -2,13 +2,15 @@ class_name CivCapture
 extends RefCounted
 ## F6 visual QA scene for WorldCapture: one row per civilization (owners 1–4),
 ## each with a barracks, a house, its own buildings (drawn in its architecture)
-## and a few of its unique units in front. Pure set-up; WorldCapture shoots it.
+## and its unique units and a horse archer in front. Pure set-up; WorldCapture shoots it.
 
 const CIVS: Array[StringName] = [&"civ.byzantine", &"civ.viking", &"civ.mongol", &"civ.chinese"]
 const AREA: Vector2i = Vector2i(20, 22)
 const ROW_STEP: int = 5
 const UNITS_PER_ROW: int = 4
 const COMMON: Array[StringName] = [&"building.barracks", &"building.house"]
+## A common unit shown after the unique ones (F10: the new horse archer line).
+const SHOWN_COMMON_UNIT: StringName = &"unit.horse_archer"
 
 
 ## Builds the rows near `near`; returns the top-left cell of the area, or
@@ -43,6 +45,8 @@ static func _build_row(session: GameSession, owner_id: int, row: Vector2i) -> vo
 			continue
 		world.add_building(def, owner_id, row + Vector2i(x, 0), true)
 		x += def.footprint.x + 1
+	var units: Array[StringName] = civ.unique_units.duplicate()
+	units.append(SHOWN_COMMON_UNIT)
 	for index: int in UNITS_PER_ROW:
-		var unit_id: StringName = civ.unique_units[index % civ.unique_units.size()]
+		var unit_id: StringName = units[index % units.size()]
 		session.simulation.spawn_units(unit_id, owner_id, row + Vector2i(x + index, 1), 1)

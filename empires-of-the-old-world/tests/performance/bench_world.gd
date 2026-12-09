@@ -3,6 +3,7 @@ extends SceneTree
 ##   godot --headless --path . -s res://tests/performance/bench_world.gd        # CPU only
 ##   xvfb-run -a godot --path . --resolution 1920x1080 -s res://tests/performance/bench_world.gd -- --frames=240
 ## Frame times are only meaningful on real hardware (CI uses software rendering).
+## A second table times the generation of every map template (F10 map types).
 
 const VIEW_SCENE: String = "res://scenes/game/world_view.tscn"
 const SIZES: Array[int] = [48, 96, 128, 160, 256]
@@ -48,7 +49,21 @@ func _run() -> void:
 		print("| %d² | %d | %.1f | %.1f | %d | %s | %s |" % [map_size, world_map.obstacle_count(),
 			(generated - started) / 1000.0, (built - build_started) / 1000.0, nodes, frame_z1, frame_z2])
 		view.free()
+	_time_templates(generator)
 	quit(0)
+
+
+## Generation time (ms) of every template at three sizes.
+func _time_templates(generator: MapGenerator) -> void:
+	print("| Tipo de mapa | 128² (ms) | 160² (ms) | 256² (ms) |")
+	print("|---|---|---|---|")
+	for template: MapRequest.Template in MapRequest.MAP_TYPES + [MapRequest.Template.CONTINENTAL]:
+		var cells: PackedStringArray = []
+		for map_size: int in [128, 160, 256]:
+			var started: int = Time.get_ticks_usec()
+			generator.generate(MapRequest.new(template, Vector2i(map_size, map_size), SEED))
+			cells.append("%.1f" % ((Time.get_ticks_usec() - started) / 1000.0))
+		print("| %s | %s |" % [MapRequest.TEMPLATE_NAMES[template], " | ".join(cells)])
 
 
 func _average_frame_ms() -> float:
