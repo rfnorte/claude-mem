@@ -7,7 +7,8 @@ extends Node
 ## main menu. Afterwards it only reacts to EventBus notifications to show the
 ## screen that matches the current game state.
 ## `-- --smoke-test` attaches SmokeTest, which drives the whole flow and quits;
-## `-- --capture=<dir>` attaches WorldCapture (screenshots for visual QA).
+## `-- --capture=<dir>` attaches WorldCapture (screenshots for visual QA);
+## `-- --qa-session=<minutes>` attaches QASession (long AI vs AI session, F11).
 
 const LOG_CATEGORY: StringName = &"boot"
 const SMOKE_TEST_ARG: String = "--smoke-test"
@@ -44,6 +45,8 @@ func _ready() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.has(SMOKE_TEST_ARG):
 		add_child(SmokeTest.new(self))
+	elif QASession.requested_minutes(args) > 0.0:
+		add_child(QASession.new(QASession.requested_minutes(args)))
 	elif not WorldCapture.requested_dir(args).is_empty() and CampaignCapture.requested(args):
 		add_child(CampaignCapture.new(WorldCapture.requested_dir(args), self))
 	elif not WorldCapture.requested_dir(args).is_empty() and UICapture.requested(args):
@@ -110,6 +113,7 @@ func _wire_screens() -> void:
 	_main_menu.map_changed.connect(_on_map_changed)
 	_main_menu.continue_requested.connect(GameManager.continue_match)
 	_main_menu.options_requested.connect(_open_options)
+	_main_menu.credits_shown.connect(_fill_credits)
 	_main_menu.quit_requested.connect(GameManager.request_quit)
 	_main_menu.campaigns_requested.connect(open_campaigns)
 	_main_menu.mission_requested.connect(GameManager.start_mission)
@@ -234,3 +238,9 @@ func _focus_current_screen() -> void:
 		_pause_menu.focus_default_button()
 	elif _game_over_screen.visible:
 		_game_over_screen.focus_default_button()
+
+
+## The engine's third-party notices, read once when the credits first open.
+func _fill_credits() -> void:
+	if not _main_menu.credits.is_filled():
+		_main_menu.credits.set_notices(LicenseNotices.engine_license(), LicenseNotices.components(), LicenseNotices.license_texts())

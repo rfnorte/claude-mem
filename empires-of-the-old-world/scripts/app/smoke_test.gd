@@ -40,6 +40,10 @@ func _run() -> void:
 	_expect(_root.get_options_menu().visible, "options open from main menu")
 	await _press(_root.get_options_menu().back_button)
 	_expect(not _root.get_options_menu().visible, "options closed")
+	await _press(_root.get_main_menu().credits_button)
+	_expect(_root.get_main_menu().credits.component_text().contains("FreeType"), "credits list the engine's third-party notices")
+	await _press(_root.get_main_menu().credits.back_button)
+	_expect(not _root.get_main_menu().is_credits_visible(), "credits closed")
 
 	await _press(_root.get_main_menu().new_game_button)
 	_expect_state(GameStateMachine.State.IN_MATCH, "new game starts a match")

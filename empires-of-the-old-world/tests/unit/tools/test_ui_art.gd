@@ -61,6 +61,25 @@ func test_frames_backdrop_and_logo_match_the_generator() -> void:
 	assert_true(UIBackdropArt.build_logo(font_source).get_data() == _load_png(UISkin.LOGO_PATH).get_data(), "logo.png up to date")
 
 
+## F11: the game icon, its .ico and the boot splash are generated and wired.
+func test_icon_ico_and_splash_match_the_generator_and_the_project() -> void:
+	var icons: Array[Image] = UIReleaseArt.build_icons()
+	assert_eq(icons.size(), UIReleaseArt.ICON_SIZES.size())
+	assert_true(icons[icons.size() - 1].get_data() == _load_png(UIReleaseArt.ICON_PATH).get_data(), "icon.png up to date")
+	var ico: PackedByteArray = FileAccess.get_file_as_bytes(UIReleaseArt.ICO_PATH)
+	assert_true(ico == UIReleaseArt.build_ico(icons), "icon.ico up to date")
+	assert_eq(ico.decode_u16(2), 1, "an icon resource")
+	assert_eq(ico.decode_u16(4), UIReleaseArt.ICON_SIZES.size(), "one entry per size")
+	var font_source: String = FileAccess.get_file_as_string(UIFontArt.SOURCE_PATH)
+	var splash: Image = UIReleaseArt.build_splash(UIBackdropArt.build_logo(font_source))
+	assert_true(splash.get_data() == _load_png(UIReleaseArt.SPLASH_PATH).get_data(), "splash.png up to date")
+	assert_eq(str(ProjectSettings.get_setting("application/config/icon")), UIReleaseArt.ICON_PATH)
+	assert_eq(str(ProjectSettings.get_setting("application/config/windows_native_icon")), UIReleaseArt.ICO_PATH)
+	assert_eq(str(ProjectSettings.get_setting("application/boot_splash/image")), UIReleaseArt.SPLASH_PATH)
+	var filtered: bool = ProjectSettings.get_setting("application/boot_splash/use_filter")
+	assert_false(filtered, "pixel art stays sharp")
+
+
 func test_portraits_cover_every_unit_and_building_in_every_architecture() -> void:
 	var built: Dictionary = UIPortraitArt.build()
 	var image: Image = built["image"]

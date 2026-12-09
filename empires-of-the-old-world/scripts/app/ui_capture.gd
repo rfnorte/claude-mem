@@ -1,7 +1,7 @@
 class_name UICapture
 extends Node
 ## F8 visual QA of the interface (`<game> -- --capture=<dir> --capture-ui`):
-## shoots the main menu, the battle set-up, the match HUD (villagers and their
+## shoots the main menu, the credits (F11), the battle set-up, the match HUD (villagers and their
 ## orders, the build page, the village hall training, one unit, feedback
 ## mid-animation, the technology
 ## tree, the debug tools), the pause menu, the save screen (F10), the options and the end screen with statistics (after some minutes of play
@@ -34,6 +34,8 @@ func _ready() -> void:
 func _run() -> void:
 	var tag: String = "%dx%d" % [int(get_viewport().get_visible_rect().size.x), int(get_viewport().get_visible_rect().size.y)]
 	await _shot("ui_%s_01_main_menu" % tag)
+	_root.get_main_menu().show_credits()
+	await _shot("ui_%s_01b_credits" % tag)
 	_root.get_main_menu().show_setup()
 	await _shot("ui_%s_02_battle_setup" % tag)
 	_root.get_main_menu().new_game_requested.emit()

@@ -58,6 +58,19 @@ func test_boot_enters_main_menu() -> void:
 	assert_true(_root.get_main_menu().continue_button.disabled, "nothing to continue at boot")
 
 
+func test_credits_page_shows_engine_notices_and_returns_home() -> void:
+	var menu: MainMenu = _root.get_main_menu()
+	menu.credits_button.pressed.emit()
+	assert_true(menu.is_credits_visible())
+	assert_false(menu.is_setup_visible())
+	assert_true(menu.credits.is_filled(), "the engine notices are filled when the page opens")
+	assert_string_contains(menu.credits.component_text(), "Godot Engine")
+	assert_string_contains(menu.credits.component_text(), "FreeType")
+	menu.credits.back_button.pressed.emit()
+	assert_false(menu.is_credits_visible())
+	assert_eq(GameManager.get_state(), S.MAIN_MENU)
+
+
 func test_new_game_starts_match_and_time_advances() -> void:
 	_root.get_main_menu().new_game_button.pressed.emit()
 	assert_eq(GameManager.get_state(), S.IN_MATCH)
@@ -174,6 +187,27 @@ func test_options_back_discards_changes() -> void:
 	_root.get_options_menu().music_slider.value = 0.05
 	_root.get_options_menu().back_button.pressed.emit()
 	assert_eq(Settings.data.get_volume("music_volume"), before)
+
+
+## F11: frame limit, edge scrolling and camera speed are offered and reach the
+## engine and the running match's camera when applied.
+func test_frame_limit_and_camera_options_apply_to_the_match() -> void:
+	_root.get_main_menu().new_game_button.pressed.emit()
+	GameManager.pause_match()
+	_root.get_pause_menu().options_requested.emit()
+	var options: OptionsMenu = _root.get_options_menu()
+	assert_true(options.visible)
+	options.max_fps_option.select(OptionsMenu.MAX_FPS_VALUES.find(60))
+	options.edge_scroll_check.button_pressed = false
+	options.pan_speed_option.select(OptionsMenu.PAN_SPEEDS.find(2.0))
+	options.apply_button.pressed.emit()
+	assert_eq(Engine.max_fps, 60)
+	var camera: WorldCamera = GameManager.get_session().get_world_view().get_camera()
+	assert_false(camera.edge_scroll_enabled)
+	assert_almost_eq(camera.pan_speed, 2.0, 0.001)
+	Settings.data = _original_settings.duplicate_data()
+	Settings.apply_all()
+	assert_eq(Engine.max_fps, _original_settings.get_max_fps(), "restored")
 
 
 func test_ui_scale_reaches_every_ui_root() -> void:

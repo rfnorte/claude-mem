@@ -3,7 +3,7 @@ extends Control
 ## Main menu (F8, GDD §13): the illustrated backdrop and the logo, the main
 ## choices (campaign, free battle, continue, options, quit), the battle set-up
 ## page (BattleSetup: civilizations, opponent, map) and the campaigns page
-## (CampaignScreen, F9). Emits intent signals only; the application shell
+## (CampaignScreen, F9) and the credits page (CreditsScreen, F11). Emits intent signals only; the application shell
 ## decides what happens.
 
 signal new_game_requested
@@ -16,6 +16,8 @@ signal options_requested
 signal quit_requested
 signal campaigns_requested
 signal mission_requested(mission_id: StringName, difficulty: int)
+## The credits page opened (the shell fills its notices if needed).
+signal credits_shown
 
 const BUTTON_SIZE: Vector2 = Vector2(200, 26)
 const LOGO_SCALE: int = 2
@@ -25,15 +27,18 @@ var battle_button: Button = Button.new()
 var continue_button: Button = Button.new()
 var load_button: Button = Button.new()
 var options_button: Button = Button.new()
+var credits_button: Button = Button.new()
 var quit_button: Button = Button.new()
 var setup: BattleSetup = BattleSetup.new()
 ## Starts the battle (on the set-up page).
 var new_game_button: Button = setup.start_button
 var campaigns: CampaignScreen = CampaignScreen.new()
+var credits: CreditsScreen = CreditsScreen.new()
 
 var _home: VBoxContainer = VBoxContainer.new()
 var _setup_page: CenterContainer = CenterContainer.new()
 var _campaign_page: CenterContainer = CenterContainer.new()
+var _credits_page: CenterContainer = CenterContainer.new()
 var _version_label: Label = Label.new()
 
 
@@ -46,6 +51,7 @@ func _ready() -> void:
 	_build_home()
 	_build_setup()
 	_build_campaigns()
+	_build_credits()
 	_version_label.theme_type_variation = UIThemeBuilder.DIM_LABEL
 	_version_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_version_label.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
@@ -76,7 +82,8 @@ func _build_home() -> void:
 		[campaign_button, "MENU_CAMPAIGN", &"banner", campaigns_requested.emit],
 		[battle_button, "MENU_NEW_GAME", &"sword", show_setup], [continue_button, "MENU_CONTINUE", &"time", continue_requested.emit],
 		[load_button, "MENU_LOAD", &"book", load_requested.emit],
-		[options_button, "MENU_OPTIONS", &"menu", options_requested.emit], [quit_button, "MENU_QUIT", &"cancel", quit_requested.emit],
+		[options_button, "MENU_OPTIONS", &"menu", options_requested.emit],
+		[credits_button, "MENU_CREDITS", &"star", show_credits], [quit_button, "MENU_QUIT", &"cancel", quit_requested.emit],
 	]
 	for entry: Array in entries:
 		var button: Button = entry[0]
@@ -113,29 +120,48 @@ func _build_campaigns() -> void:
 	campaigns.mission_requested.connect(mission_requested.emit)
 
 
+func _build_credits() -> void:
+	_credits_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_credits_page)
+	credits.custom_minimum_size = Vector2(880, 470)
+	_credits_page.add_child(credits)
+	credits.back_requested.connect(show_home)
+
+
 func show_home() -> void:
-	_home.visible = true
-	_setup_page.visible = false
-	_campaign_page.visible = false
+	_show_page(_home)
 	UIAnim.fade_in(_home)
 	focus_default_button()
 
 
 func show_setup() -> void:
-	_home.visible = false
-	_setup_page.visible = true
-	_campaign_page.visible = false
+	_show_page(_setup_page)
 	UIAnim.fade_in(_setup_page)
 	setup.focus_default()
 
 
 ## The campaigns page (the shell fills it first with set_campaigns).
 func show_campaigns() -> void:
-	_home.visible = false
-	_setup_page.visible = false
-	_campaign_page.visible = true
+	_show_page(_campaign_page)
 	UIAnim.fade_in(_campaign_page)
 	campaigns.focus_default()
+
+
+## The credits page (game credits and the engine's third-party notices).
+func show_credits() -> void:
+	_show_page(_credits_page)
+	UIAnim.fade_in(_credits_page)
+	credits_shown.emit()
+	credits.open()
+
+
+func is_credits_visible() -> bool:
+	return _credits_page.visible
+
+
+func _show_page(page: Control) -> void:
+	for candidate: Control in [_home, _setup_page, _campaign_page, _credits_page]:
+		candidate.visible = candidate == page
 
 
 func is_campaigns_visible() -> bool:
@@ -173,6 +199,8 @@ func focus_default_button() -> void:
 		setup.focus_default()
 	elif is_campaigns_visible():
 		campaigns.focus_default()
+	elif is_credits_visible():
+		credits.back_button.grab_focus()
 	elif not continue_button.disabled:
 		continue_button.grab_focus()
 	else:
