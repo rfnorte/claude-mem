@@ -21,6 +21,19 @@ export_one() {
 	ls -l "$(dirname "$output")"
 }
 
+# Every data resource must load from the build with the values it has in the
+# project (F11: the text -> binary export conversion emptied packed arrays).
+parity() {
+	local pack="$1" reference log; reference="$(mktemp --suffix=.json)"; log="$(mktemp)"
+	echo "== export parity: $pack"
+	"$GODOT_BIN" --headless --path . -s res://tests/tools/export_parity.gd -- --write="$reference" >/dev/null 2>&1
+	"$GODOT_BIN" --headless --main-pack "$pack" -s "$PWD/tests/tools/export_parity.gd" -- --check="$reference" >"$log" 2>&1
+	local status=$?
+	grep "export_parity" "$log"
+	rm -f "$reference" "$log"
+	if [ $status -ne 0 ]; then echo "   parity FAILED (exit $status)"; failed=1; fi
+}
+
 smoke() {
 	echo "== smoke: $*"
 	local log; log="$(mktemp)"
@@ -35,6 +48,7 @@ smoke() {
 
 if [ "$TARGET" = "windows" ] || [ "$TARGET" = "all" ]; then
 	if export_one "Windows Desktop" builds/windows/EmpiresOfTheOldWorld.exe; then
+		parity builds/windows/EmpiresOfTheOldWorld.exe
 		smoke "$GODOT_BIN" --main-pack builds/windows/EmpiresOfTheOldWorld.exe
 		if [ "${WINE_SMOKE:-0}" = "1" ]; then
 			smoke wine builds/windows/EmpiresOfTheOldWorld.console.exe
@@ -43,6 +57,7 @@ if [ "$TARGET" = "windows" ] || [ "$TARGET" = "all" ]; then
 fi
 if [ "$TARGET" = "linux" ] || [ "$TARGET" = "all" ]; then
 	if export_one "Linux" builds/linux/EmpiresOfTheOldWorld.x86_64; then
+		parity builds/linux/EmpiresOfTheOldWorld.x86_64
 		smoke builds/linux/EmpiresOfTheOldWorld.x86_64
 	fi
 fi
