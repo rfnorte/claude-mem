@@ -61,7 +61,7 @@ godot --headless --path . -s res://tests/performance/bench_campaign.gd -- [--sec
 godot --headless --path . -s res://tests/performance/bench_save.gd -- [--minutes=0,10,20 --size=160 --repeats=3]   # gravar/carregar a meio de uma partida IA vs IA (ms, KiB, hash)
 godot --headless --path . -s res://tests/tools/make_save_fixture.gd   # gera a gravação de exemplo do esquema atual em tests/fixtures/saves/ (só ao mudar o formato)
 godot --headless --path . -s res://tests/ai_soak/run_long_sessions.gd -- [--matches=6 --minutes=60 --size=128 --seed=1]   # sessões longas IA vs IA + invariantes de QA (falha com defeitos ou fugas)
-xvfb-run -a godot --path . --rendering-driver opengl3 -- --qa-session=30 [--qa-sample=2 --qa-speed=3]   # sessão gráfica longa no jogo real (FPS, memória, nós, órfãos)
+xvfb-run -a godot --path . --rendering-driver opengl3 -- --qa-session=30 [--qa-sample=2 --qa-speed=3 --qa-match=<min>]   # sessão gráfica longa no jogo real (FPS, memória, nós, órfãos)
 godot --headless --path . -s res://tests/performance/bench_regions.gd   # custo do RegionMap (recálculo total e atualização incremental)
 tools/package_windows.sh                                       # ZIP portátil Windows (export release + paridade + smoke + LEIA-ME + licenças + SHA-256) em builds/release/
 ```
@@ -69,7 +69,7 @@ Argumentos do jogo (depois de `--`): `--smoke-test`, `--settings=<caminho>`, `--
 `--map-template=flat|test_pattern|continental|danube_plains|fjords|yellow_river|anatolian_hills|arena`, `--map-size=<n>|<w>x<h>`, `--map-seed=<n>`, `--capture=<pasta>` (com `--capture-ui`: ecrãs e HUD),
 `--civ=<byzantine|viking|mongol|chinese|none>`, `--enemy-civ=<…>` (por defeito Bizantinos contra Vikings), `--ai=<easy|normal|hard|none>` (adversário IA; por defeito normal; none = sandbox).
 `--profile=<id>` (perfil de campanha em `user://profiles/<id>`), `--saves=<pasta>` (gravações de partida; por defeito `user://saves`), `--capture-campaign` (com `--capture=<pasta>`: ecrãs de campanha e de cada missão),
-`--qa-session=<min>` (sessão longa IA vs IA com amostras de FPS/memória/nós; `--qa-sample=<min>`, `--qa-speed=<x>`).
+`--qa-session=<min>` (sessão longa IA vs IA com amostras de FPS/memória/nós; `--qa-sample=<min>`, `--qa-speed=<x>`, `--qa-match=<min>` termina cada partida pelo ecrã de fim ao fim de N min reais).
 No jogo: setas/bordas/botão do meio movem a câmara, roda ou `+`/`−` faz zoom (1–4), F1–F4 alternam os overlays de debug do mundo.
 Unidades: clique/caixa selecionam (Shift alterna, duplo clique = mesmo tipo visível), clique direito contextual (recolher, caçar, construir, entregar, mover; Shift = em fila), `S` para,
 Ctrl+1–9 grava grupo, 1–9 chama (duas vezes centra), Shift+F5 caminhos · Shift+F6 reservas · Shift+F7 regiões.

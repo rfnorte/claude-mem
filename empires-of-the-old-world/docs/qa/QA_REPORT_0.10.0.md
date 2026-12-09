@@ -104,6 +104,24 @@ Os vencedores e os minutos de vitória são iguais aos da corrida anterior à ot
 ### 6.2 Sessão gráfica, 30 min reais a ×3 (`--qa-session=30 --qa-speed=3`, 1920×1080, xvfb)
 {GS_TABLE}
 
+### 6.3 Ciclo de partidas: 12 partidas encadeadas (`--qa-session=12 --qa-speed=8 --qa-match=1`)
+A primeira sessão gráfica de 30 min terminou **FAILED** pelo critério de fugas: objetos no início de cada partida 3200 → 3397 → 3513
+(+313 contra a folga de 200), com 0 órfãos e nós e memória estáveis entre partidas.
+
+**Investigação:**
+- a medição era feita no mesmo fotograma em que o jogo voltava ao menu, com nós ainda por libertar (`queue_free`);
+- a primeira partida deixa estado que é reutilizado e não cresce: a tabela do relatório no ecrã de fim de partida (cerca de 58 nós),
+  substituída em cada partida.
+
+**Correção da ferramenta (não do jogo):**
+- o início de cada partida é medido 10 fotogramas depois de chegar ao menu, com o detalhe de objetos, nós e recursos;
+- o crescimento conta a partir do 2.º início;
+- são precisos pelo menos 3 inícios para haver veredicto;
+- `--qa-match` encurta as partidas para exercitar muitos ciclos de criação e destruição.
+
+**Resultado:** 12 partidas, passando pelo ecrã de fim e pelo menu; em cada início, a partir do 2.º, 3338 objetos, 539 nós e
+462 recursos (**+0**); 0 órfãos; **PASSED**.
+
 ## 7. Verificação manual em Windows (obrigatória antes de distribuir)
 Numa máquina Windows 10/11 x64 (idealmente o PC de referência, TECHNICAL_ARCHITECTURE §12.1):
 1. Verificar o ZIP: `certutil -hashfile EmpiresOfTheOldWorld-0.10.0-windows-x64.zip SHA256` = valor do `.sha256`.
