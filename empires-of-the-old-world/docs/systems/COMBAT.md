@@ -89,7 +89,22 @@ Inativa ─(scan 5 Hz)─► Alvo ─► Perseguição (Navigator) ─► Em alc
 | Bloqueio | Sem população ou sem espaço → espera terminada; evento `production_blocked {reason}` **uma vez** por espera |
 | Comandos | `TrainUnitCommand`, `CancelTrainCommand` (por posição na fila), `SetRallyPointCommand` |
 
-Edifícios: Quartel (infantaria), Campo de tiro (arqueiros), Estábulo (cavalaria), Oficina de cerco (aríete, catapulta) — GAME_BALANCE §3.3.
+Edifícios: Quartel (infantaria), Campo de tiro (arqueiros e, desde a F10, arqueiro montado e toxotes), Estábulo (cavalaria), Oficina de
+cerco (aríete, catapulta) — GAME_BALANCE §3.3–3.4. As unidades exclusivas treinam-se também num edifício comum (Escaldo no Quartel, Estafeta
+no Estábulo, Bomba trovão na Oficina), para que a civilização as tenha sem o edifício exclusivo.
+
+### 8.1 Unidades de apoio e reforços (F10, ADR-068)
+| Campo da `UnitDef` (grupo *Support*) | Efeito | Exemplo |
+|---|---|---|
+| `aura_radius`, `aura_tags`, `aura_attack` | Aliados com uma das tags (todas se vazio) a ≤ raio: +N ataque corpo a corpo | Escaldo: 4 células, infantaria, +1 |
+| `aura_radius`, `aura_speed` | Aliados a ≤ raio: velocidade × (1 + N) | Estafeta do *yam*: 4 células, +10% |
+| `fortified_range`, `fortified_radius` | A própria unidade: +N alcance a ≤ raio de um edifício próprio concluído com a tag `fortification` | Toxotes: +1 a 4 células |
+
+- O `AuraSystem` corre depois do `CombatSystem` a cada 4 ticks: repõe os reforços e aplica o **máximo** de cada fonte (não acumula).
+- Os reforços vivem no `Combat` da unidade (`boost_attack`, `boost_speed`, `boost_range`, gravação v7) e entram no `DamageCalculator`
+  (`extra_melee`), no `TargetFinder` (`unit_reach`/`building_reach` com bónus) e no `MovementSystem`.
+- Uma unidade sem ataque (`auto_attack = false`, `attacks_units = false`) não adquire alvos nem é escolhida pela IA (T-44).
+- O painel de seleção mostra "+N" no ataque, no alcance e na velocidade, e um *chip* de aura para as unidades de apoio.
 
 ## 9. Interface e legibilidade
 | Elemento | Comportamento |
@@ -117,7 +132,8 @@ Edifícios: Quartel (infantaria), Campo de tiro (arqueiros), Estábulo (cavalari
 - Posturas (Agressiva, Defensiva, Manter posição, Passiva) e ataque-movimento.
 - Edifícios defensivos, guarnição, fogo em edifícios danificados, muralhas.
 - Pontuação de alvos por prioridade de classe em dados; mira antecipada por tecnologia.
-- Catálogo fechado de efeitos especiais (`EffectDef`): `aura_stat`, `low_hp_bonus`, `loot_on_destroy`, `area_vs_tag`, `range_near_tag`.
+- Catálogo fechado de efeitos especiais (`EffectDef`): `low_hp_bonus`, `loot_on_destroy`, `area_vs_tag`. (`aura_stat` e `range_near_tag`
+  ficaram como campos de dados da `UnitDef` na F10 — §8.1.)
   Novos efeitos exigem revisão técnica; não se escreve código por civilização.
 - Animações de ataque/morte desenhadas (hoje: investida e corpo rodado).
 

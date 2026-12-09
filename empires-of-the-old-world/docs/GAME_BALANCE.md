@@ -138,6 +138,20 @@ Mudanças face à proposta, todas medidas no teste de counters com dados reais:
 | Cavaleiro da estepe | Mongol | III · Campo de tiro | 60 M · 60 O | 30 s | 60 | 7 p | 0/1 | 4 | 2,7 | Arqueiro montado (tags `cavalry`, `ranged`) |
 | Alabardeiro ji | Chinesa | III · Quartel | 45 C · 30 M · 15 O | 20 s | 60 | 7 m | 1/0 | 0 | 1,5 | +18 cavalaria, +4 arq. montado (alcance 1,5 adiado — CIVILIZATIONS §8) |
 
+### 3.4 Arqueiro montado e unidades especiais (**F10**; valores provisórios — afinados no M4)
+| Unidade | Civ. | Era · onde | Custo | Treino | HP | Ataque | Arm. m/p | Alc. | Vel. | Particularidade |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Arqueiro montado (`horse_archer`) | Todas exceto Chinesa | III · Campo de tiro | 40 M · 70 O | 34 s | 50 | 5 p | 0/1 | 4 | 2,5 | Linha comum; tags `cavalry`, `ranged`, `mounted_archer` |
+| Arqueiro montado veterano | idem | IV · (melhoria) | 40 M · 70 O | 34 s | 60 | 6 p | 1/1 | 4 | 2,5 | Tecnologia "Arqueiro montado veterano": 250 C · 200 O, 50 s, Era IV, Campo de tiro |
+| Toxotes | Bizantina | III · Campo de tiro | 30 M · 45 O | 27 s | 35 | 5 p | 0/1 | 5 | 1,6 | +2 vs infantaria; **+1 alcance** a ≤ 4 células de uma fortificação própria |
+| Escaldo (`skald`) | Viking | II · Quartel / Salão do Jarl | 60 C · 40 O | 24 s | 55 | — | 1/1 | — | 1,8 | Não ataca; **aura**: infantaria aliada a ≤ 4 células +1 ataque corpo a corpo |
+| Estafeta do *yam* (`yam_courier`) | Mongol | II · Estábulo / Ordu | 70 C · 20 O | 26 s | 55 | 3 m | 0/2 | 0 | 2,8 | Visão 11; **aura**: aliados a ≤ 4 células +10% velocidade |
+| Bomba trovão (`thunderclap_bomb`) | Chinesa | III · Oficina de cerco / Academia Hanlin | 110 M · 120 O | 40 s | 55 | 24 m | 0/5 | 6 (mín. 2) | 0,9 | Área 1,75; +18 edifícios, +6 infantaria; tags `siege`, `gunpowder` |
+
+Regras das auras (ADR-068): recalculadas a cada 4 ticks; de várias fontes aplica-se a **maior**, nunca a soma; o reforço de ataque só se soma
+a unidades com ataque corpo a corpo. A lacuna chinesa passou de "Dardeiro veterano" para "Arqueiro montado veterano" (a linha comum agora existe,
+como o GDD pedia).
+
 ## 4. Matriz de counters (intenção de design)
 Valores = vantagem esperada em combate de **custo igual** (✔✔ forte · ✔ ligeira · ≈ neutra · ✖ desvantagem).
 

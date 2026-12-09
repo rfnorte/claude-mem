@@ -167,20 +167,33 @@ A regra mantém-se — lógica que duas missões precisem passa a condição/aç
 | `test_conditions`, `test_mission_runner`, `test_mission_validator`, `test_scenario_commands`, `test_entity_tags` | comportamento exato de cada condição e ação, triggers (delay, repetição, enable/disable), vitória/derrota, validação, comandos de cenário |
 | `test_mission_runner` (round-trip) | gravar/carregar com triggers pendentes → continuação idêntica; save de outra missão recusado |
 | `test_campaign_progress`, `test_profile_store` | desbloqueios, melhores resultados, round-trip, perfil corrompido isolado |
-| `tests/scenario/campaign/test_mission_<civ>` | **happy path** por missão com comandos gravados (`MissionPlaythrough`): 0 problemas na preparação e vitória pelos objetivos principais (a missão chinesa verifica também os secundários) |
+| `tests/scenario/campaign/test_mission_<civ>[_2]` | **happy path** por missão (8) com comandos gravados (`MissionPlaythrough`): 0 problemas na preparação e vitória pelos objetivos principais; as missões II verificam também a mecânica própria (ardil, falsa retirada, emboscada) e mantêm o herói fora do combate (`army_except`) |
+| `test_campaign_content` (F10) | capítulos I e II jogáveis por civ; o II fica `LOCKED` até o I ser ganho e passa a `next_mission`; 12 entradas no Códex |
 | `test_campaign_ui`, `test_campaign_flow` | UI isolada; fluxo real menu → mapa → briefing → missão → resultado → perfil |
 | Smoke (`_check_campaign`) | jogo real inicia a missão bizantina, objetivos visíveis, intro pausa, volta ao menu sem fugas |
 
 ## 8. Âmbito e próximos passos
+- **Feito (F10) — Capítulo II, uma missão por campanha** (mesmas fontes, gerador, validador e *happy paths*; nenhuma condição ou ação nova):
+
+  | Campanha | Missão | Ano | Mecânica central | Secundários | Unidades novas usadas |
+  |---|---|---|---|---|---|
+  | Bizantina | **Crisópolis** | 988 | Desembarque noturno com prazo até ao amanhecer; segunda vaga de barcos; sentinelas que dão o alarme se sobreviverem 2 min | Sentinelas; Delfinas | Toxotes, Guarda veterana (Varegues) |
+  | Viking | **O Funeral de Harald** | c. 1040 | O cortejo fúnebre leva o "caixão" à porta e os guerreiros saem dele dentro da cidade; surtida dos cavaleiros e reforços tardios | Ardil; o escaldo sobrevive | Escaldo (aura) |
+  | Mongol | **O Desfiladeiro de Juyong** | 1211 | Provocar a guarnição, recuar até ao vale e destruí-la em campo aberto; libertar os engenheiros khitan (catapultas) | Falsa retirada; engenheiros | Arqueiro montado, Estafeta do *yam* |
+  | Chinesa | **O Monte da Cabeça de Boi** | 1130 | Os homens de negro dispersam a guarda do acampamento; emboscada na estrada do rio à coluna de despojos | Infiltração; coluna (objetivo revelado aos 90 s) | Bomba trovão |
+
+  Os heróis (Basílio, Harald, Subutai, Yue Fei) são objetivo principal: morrer é derrota. Os testes mostraram que o cavalo do herói chega
+  primeiro ao inimigo; é intencional (o jogador tem de o proteger), e os *happy paths* jogam como um jogador cuidadoso.
+
 - **Feito (F1★h):**
   - o sistema completo;
   - 4 campanhas, cada uma com 4 capítulos;
-  - **1 missão jogável por campanha** (capítulo I);
-  - 8 entradas do Códex;
+  - **1 missão jogável por campanha** (capítulo I) — **F10: 2** (capítulos I e II);
+  - 8 entradas do Códex — **F10: 12**;
   - UI completa;
   - perfil.
 - **Fora de âmbito, por decisão do brief:**
-  - missões dos capítulos II–IV;
+  - missões dos capítulos III–IV (o II entrou na F10);
   - prólogo-tutorial;
   - voz e música;
   - nevoeiro de guerra (`reveal_area`);

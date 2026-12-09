@@ -64,17 +64,17 @@ já explorados como campanhas principais em jogos de referência** (validar ante
 
 Ligações entre campanhas (opcional, valor narrativo): Hardrada serve sob imperadores bizantinos posteriores a Basílio II; Mongóis e Song acabam por colidir (Xiangyang).
 
-### 6.1 Campanhas implementadas (F1★h — capítulo I jogável)
+### 6.1 Campanhas implementadas (F1★h — capítulo I; F10 — capítulo II)
 Os títulos e capítulos seguem o arco acima. Cada missão mostra no briefing **três notas**: uma de facto, uma de tradição/lenda e uma de liberdade criativa.
 Mostra também as personagens, cada uma com o seu estatuto.
 As fontes estão em `localization/campaign.csv` (`*_SOURCE`). O teste `test_campaign_content` falha se faltar algum dos três tipos de nota ou alguma fonte.
 
-| Campanha | Capítulos (I–IV) | Missão jogável |
+| Campanha | Capítulos (I–IV) | Missões jogáveis (I · II) |
 |---|---|---|
-| Bizantina — "O Imperador Porfirogénito" (976–1025) | A Revolta de Esclero · A Guarda Varegue · As Portas de Trajano · Kleidion | **O Cerco de Niceia** (978) |
-| Viking — "A Saga de Harald" (1030–1066) | Stiklestad · Miklagard · O Rei do Norte · Stamford Bridge | **Fuga de Stiklestad** (julho de 1030) |
-| Mongol — "O Cão do Khan" (1205–1242) | Carros de Ferro · Os Muros dos Jin · O Grande Raide · Mohi | **A Perseguição dos Merkits** (1205) |
-| Chinesa — "Lealdade Absoluta" (1127–1142) | Jingkang · Jiankang · Yancheng · As Doze Ordens | **As Cinzas de Kaifeng** (1127) |
+| Bizantina — "O Imperador Porfirogénito" (976–1025) | A Revolta de Esclero · A Guarda Varegue · As Portas de Trajano · Kleidion | **O Cerco de Niceia** (978) · **Crisópolis** (988) |
+| Viking — "A Saga de Harald" (1030–1066) | Stiklestad · Miklagard · O Rei do Norte · Stamford Bridge | **Fuga de Stiklestad** (julho de 1030) · **O Funeral de Harald** (Sicília, c. 1040) |
+| Mongol — "O Cão do Khan" (1205–1242) | Carros de Ferro · Os Muros dos Jin · O Grande Raide · Mohi | **A Perseguição dos Merkits** (1205) · **O Desfiladeiro de Juyong** (1211) |
+| Chinesa — "Lealdade Absoluta" (1127–1142) | Jingkang · Jiankang · Yancheng · As Doze Ordens | **As Cinzas de Kaifeng** (1127) · **O Monte da Cabeça de Boi** (1130) |
 
 | Missão | Facto (fonte) | Tradição / lenda (fonte) | Liberdade criativa (o que o jogo inventa) |
 |---|---|---|---|
@@ -82,18 +82,22 @@ As fontes estão em `localization/campaign.csv` (`*_SOURCE`). O teste `test_camp
 | Fuga de Stiklestad | Morte de Olavo em Stiklestad; Harald, com 15 anos, ferido — Heimskringla; Ágrip; Fagrskinna | Estrofe "de bosque em bosque" atribuída a Harald — Heimskringla, Saga de Harald c. 1; Morkinskinna | A saga só regista o refúgio num camponês isolado e a fuga para leste. As patrulhas, os batedores de Kalv Arnesson e os criados armados da quinta são inventados |
 | A Perseguição dos Merkits | Carros reforçados a ferro para Subutai perseguir os filhos de Toqto'a — História Secreta, secção 199; Rashid al-Din | Instruções do Khan ("sê o falcão") como texto literário — História Secreta, secção 199 | Mais de dez anos de perseguição comprimidos num vale: três acampamentos, cercado, vau e prazo. Os Merkits a pé são uma simplificação |
 | As Cinzas de Kaifeng | Incidente de Jingkang (1126–1127) e início dos Song do Sul — Song shi; Li Xinchuan | A tatuagem "lealdade absoluta" é registada; a versão de que foi a mãe a fazê-la é posterior — Song shi; *Shuo Yue quanzhuan* (séc. XVIII) | Zong Ze e Yue Fei estiveram em Kaifeng, mas a evacuação, a barca, a ponte e os ataques são inventados. Os Jin usam as unidades mongóis como substituto, porque os Jurchen ainda não são uma civilização jogável |
+| Crisópolis | Os seis mil de Vladimir (987–989), o casamento com Ana e o ataque de Basílio ao acampamento de Delfinas — Pselo I; Escilitzes; Iaia de Antioquia | A morte de Focas em Abidos (13/4/989): vertigem, veneno ou o ícone da Virgem — Pselo I; Escilitzes | Sentinelas, segunda vaga de barcos, cavalaria do alarme e prazo do amanhecer; o mapa não reproduz Crisópolis |
+| O Funeral de Harald | Harald varegue (c. 1034–1042) no Egeu, Sicília (Maniaces, 1038–1041) e Bulgária — Heimskringla; Cecaumeno, *Strategikon* | O ardil do funeral (e os pássaros de fogo, o túnel, os jogos) — Heimskringla; o mesmo motivo em Dudo de São Quintino (Hastein em Luna) | A cidade não tem nome nas fontes; defensores, surtida e escaldo inventados. A cidade usa a civ bizantina (T-49) |
+| O Desfiladeiro de Juyong | Guerra contra os Jin (1211–1215), Yehuling, deserções khitan, queda de Zhongdu (1215) — História Secreta, par. 247–253; Yuan shi; Jin shi | A falsa retirada de Jebe em Juyong: data e pormenores divergem entre a História Secreta e os anais chineses | Subutai não está nas fontes de Juyong; o campo dos engenheiros e as catapultas são inventados (inspirados no recrutamento real de engenheiros) |
+| O Monte da Cabeça de Boi | Retirada de Wuzhu (1130), bloqueio de Huangtiandang por Han Shizhong (~48 dias), Yue Fei em Niutoushan e Jiankang — Song shi; Jin shi | Os cem homens vestidos de negro — Song shi (biografia de Yue Fei, a partir de materiais de Yue Ke) | As bombas trovão (existiam desde 1126, mas não neste exército), a coluna de despojos e a fuga da guarda para as colinas |
 
 **Personagens:**
-- **Documentadas:** Basílio II, Manuel Comneno, Bardas Esclero, Bardas Focas, Harald Sigurdsson, Rögnvald Brusason, Kalv Arnesson, Subutai, Chinggis Khan, Qudu, Yue Fei e Zong Ze.
+- **Documentadas:** Basílio II, Manuel Comneno, Bardas Esclero, Bardas Focas, Harald Sigurdsson, Rögnvald Brusason, Kalv Arnesson, Subutai, Chinggis Khan, Qudu, Yue Fei e Zong Ze; **F10:** Calociro Delfinas, Halldór Snorrason, Jorge Maniaces, Jebe, Han Shizhong e Wuzhu (Wanyan Zongbi).
 - **De tradição:** o camponês que acolhe Harald (anónimo na saga).
-- **Inventadas:** o capitão Jin.
+- **Inventadas:** o capitão Jin; **F10:** o chefe varegue, o capitão da cidade siciliana e o comandante Jin de Juyong (as fontes não guardam nomes).
 - **Papéis inventados:** a perseguição de Kalv a Harald não tem registo. A nota respetiva di-lo explicitamente.
 
-**Códex (8 entradas, desbloqueadas pelas vitórias):**
-- Basílio II e a revolta de Esclero;
-- Stiklestad e Harald;
-- Subutai e os Merkits;
-- Jingkang e Yue Fei.
+**Códex (12 entradas, desbloqueadas pelas vitórias):**
+- Basílio II e a revolta de Esclero; **F10:** a Guarda Varegue;
+- Stiklestad e Harald; **F10:** Miklagard;
+- Subutai e os Merkits; **F10:** os Jin e as muralhas do norte;
+- Jingkang e Yue Fei; **F10:** a batalha de Huangtiandang.
 Cada entrada indica o seu estatuto e as fontes, incluindo a historiografia moderna: Stephenson, *The Legend of Basil the Bulgar-Slayer*; Mote, *Imperial China 900–1800*.
 
 ## 7. Regras de rigor visual (para ART_GUIDELINES.md)

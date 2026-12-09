@@ -164,6 +164,10 @@ Profundidade económica (P1) obtida por **decisões**, não por complexidade esc
 | Unidade única | ver §8 | Castelo | III | Elite (IV) |
 | Unidade especial | ver §8 | Edifício único | II–III | — |
 
+> **Estado (F10):** a linha do Arqueiro Montado (III, Campo de tiro) e a melhoria Veterano (IV) estão implementadas; os Chineses têm a
+> lacuna do Veterano. As 4 unidades especiais de §8 existem (Toxotes, Escaldo, Estafeta do *yam*, Bomba trovão), treinadas também num
+> edifício comum enquanto não há Castelo (CIVILIZATIONS §8, GAME_BALANCE §3.4). Trabuco e Castelo continuam no M4.
+
 ### 5.3 Formações (módulo dedicado)
 Linha · Caixa · Dispersa · Coluna (marcha). Formações ordenam classes (corpo-a-corpo à frente, distância atrás, cerco na retaguarda),
 sincronizam velocidade ao elemento mais lento e preservam a orientação no destino. Detalhe: [systems/NAVIGATION.md](systems/NAVIGATION.md) §7.
@@ -308,6 +312,12 @@ Plano completo: [systems/COMBAT.md](systems/COMBAT.md). Números: [GAME_BALANCE.
 Gerador procedimental com semente reprodutível, simetria/equidade validada por testes (distância a recursos por jogador).
 Mapas de campanha desenhados à mão. Tamanhos configuráveis (96² a 160² células na v1.0; arquitetura testada até 256²).
 
+> **Estado (F10):** os 5 tipos são dados (`data/maps/templates/*.tres`, ADR-069) escolhidos na configuração da Batalha Livre, com a
+> descrição e a civilização favorecida. A equidade é **exata** a dois jogadores: terreno, recursos e posição inicial são simétricos em torno
+> do centro, e o teste `test_map_fairness` verifica 5 tipos × 3 tamanhos × 2 sementes (Paços espelhados, ligação por terra, distâncias e
+> contagens de ouro/árvores iguais). Rio Amarelo: rio com 3 vaus e terra aberta fértil (sem bónus agrícola — T-46). Continental e Plano
+> continuam disponíveis.
+
 **Nevoeiro de guerra:** não explorado (preto) · explorado (terreno e edifícios conhecidos, sem unidades) · visível.
 
 ---
@@ -411,6 +421,13 @@ legendas em todos os diálogos, atalhos remapeáveis.
 >   - um perfil corrompido é posto de lado.
 > - O estado da missão (triggers, temporizadores, variáveis, objetivos) faz parte do estado gravável da partida, com teste de *round-trip*.
 > - A gravação manual, rápida e automática continua por fazer.
+
+> **Estado (F10):** gravação completa da partida (TECHNICAL_ARCHITECTURE §11, ADR-066/067):
+> - 10 *slots* manuais com nome, gravação rápida (F5 grava, F9 carrega) e 3 automáticas em rotação, a cada 5 min (Opções: 0–30; 0 = desligada) e no início de cada missão;
+> - metadados por *slot*: data e hora, civilizações, mapa ou missão, modo, dificuldade, tempo jogado;
+> - estado completo: mundo (combates, projéteis, construções e filas em curso, unidades em movimento com o caminho), IA, missão, câmara e grupos — a partida carregada continua com *hash* idêntico;
+> - versionamento (ficheiro e mundo), SHA-256, escrita atómica, `.bak`, ficheiros danificados postos de parte e recuperação da cópia anterior;
+> - ecrã Gravar/Carregar no menu de pausa e Carregar no menu principal; gravação recusada durante um diálogo que pausa a missão.
 
 ---
 

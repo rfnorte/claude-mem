@@ -343,6 +343,11 @@ efetivas e re-aponta o jogador) → `ProductionSystem` (3) → … (resto igual 
 escalonados; os comandos entram na fila e são aplicados no passo 1 do mesmo tick). `VictorySystem` (10) corre depois do `PopulationSystem`,
 a cada 20 ticks; eventos `player_defeated` e `match_ended`.
 
+**F10** (ADR-068): `AuraSystem` entra logo a seguir ao `CombatSystem` (fim do passo 8), antes do `UnitBehaviourSystem`. A cada 4 ticks
+repõe os reforços de todas as unidades e aplica, a partir do índice espacial já construído pelo combate, o **maior** reforço de cada fonte
+(sem acumular): auras de unidades de apoio (ataque corpo a corpo, velocidade) e alcance extra junto de edifícios próprios com a etiqueta
+`fortification`. Os reforços ficam no `Combat` de cada unidade (gravação **v7**) e são lidos pelo dano, pelo alcance e pelo movimento.
+
 ### 7.4 Eventos
 - **Dentro da simulação:** sistemas acumulam eventos numa fila do `World` (ex.: `EntityDied`, `ResourceDeposited`, `BuildingCompleted`); processados no passo 12 em ordem determinística. Evita reentrância.
 - **Para fora (L4/L5, áudio, estatísticas):** `EventBus` com sinais tipados, emitidos no flush.
@@ -387,8 +392,8 @@ Detalhe em `docs/systems/CIVILIZATIONS.md` (implementado na F6).
 
 | Aspeto | Decisão |
 |---|---|
-| Formato | `Dictionary` → JSON → compressão (Zstd via `FileAccess.open_compressed`) |
-| Porquê JSON | Legível para debug, migrações simples, independente da serialização interna de Variants entre versões do Godot |
+| Formato | **F10 (ADR-066):** cabeçalho JSON legível + carga `Dictionary` como Variant binário (`var_to_bytes`, sem objetos) comprimido com Zstd + SHA-256. *Proposta inicial (substituída): JSON comprimido* |
+| Porquê binário | O JSON do Godot não relê todos os `float` bit a bit (≈ 1/3 diferem no último bit, mesmo com precisão total); uma partida carregada tem de continuar idêntica. O dicionário continua só com tipos JSON-compatíveis, por isso a migração e a inspeção (`bytes_to_var` → JSON) mantêm-se simples |
 | Conteúdo | `schema_version`, `game_version`, `created_at`, `mode`, `mission_id`, `tick`, `rng_state`, `rules_hash`, `players`, `entities`, estado dos sistemas (filas, pedidos pendentes, grupos), estado da IA, estado da campanha (triggers disparados, objetivos, variáveis) |
 | Referências | IDs de entidades e IDs de defs; nunca caminhos ou referências a nós |
 | Momento | Só entre ticks (nunca a meio) |
@@ -412,6 +417,22 @@ entregas; v4 → v5 começa a contar no carregamento (gravação real da F1★f 
 etiquetas (gravação v5 em `tests/fixtures/saves/world_v5.json`, `test_entity_tags.gd`) — ADR-060. O estado da missão fica no
 envelope da `MatchSimulation` (`mission`, ADR-062) e o perfil de campanha em `user://profiles/<id>/profile.json`, já com escrita atómica e
 SHA-256 (ADR-064).
+**F10: v7** — reforços de aura no `Combat` (`boost_attack`, `boost_speed`, `boost_range`); v6 → v7 começa sem reforços (o `AuraSystem`
+repõe-os no tick seguinte; gravação v6 a meio de um combate em `tests/fixtures/saves/world_v6.json`, `test_aura_system.gd`) — ADR-068.
+
+**Ficheiro de partida (F10, ADR-066/067):**
+
+| Aspeto | Implementação |
+|---|---|
+| Ficheiro | `.eows` em `user://saves`: `"EOWS"` · esquema u32 · cabeçalho JSON · carga Zstd · SHA-256 de todos os bytes anteriores (`SaveFile`) |
+| Cabeçalho (`SaveHeader`) | tipo (manual/rápida/automática), nome, data e hora (Unix + local), modo, civilizações, mapa (modelo, tamanho, semente) ou missão, dificuldade, tempo jogado, tick, versões do jogo, do esquema e do mundo. Lido sozinho pela lista de *slots* |
+| Carga (`MatchSnapshot`) | `{"simulation": MatchSimulation.to_dict() (mundo v7, filas, IA, missão), "session": {pedido do mapa, missão, dificuldade, câmara, zoom, grupos, relógio}}` |
+| *Slots* (`SaveSlots`) | 10 manuais, 1 rápida (F5 / F9), 3 automáticas em rotação (a mais antiga é substituída) |
+| Escrita | Temporário + renomear; o ficheiro anterior fica como `.bak` |
+| Recuperação | Ficheiro danificado (ilegível, não é gravação, *checksum* errado, inválido) → posto de parte como `.bad` e carregada a `.bak` se for válida; versão mais recente → intocado, recusado com mensagem |
+| Versões | `SaveFile.SCHEMA_VERSION` = 1 com `SaveMigrator` (cadeia vazia, pronta) + fixture `tests/fixtures/saves/match_v1.eows` (`test_save_fixture.gd`); o mundo migra pelo seu próprio `SAVE_VERSION` (v1 → v7) |
+| Quando | Só entre ticks; recusada durante um diálogo que pausa a missão; automática a cada N minutos de jogo (Opções; 0 = desligada) e ao começar uma missão |
+| Restauro (`SessionLoader`) | Constrói a `GameSession` a partir do *snapshot*, com a mesma vista, câmara, grupos e relógio; a simulação continua com *hash* idêntico ao da partida original |
 
 ---
 
@@ -517,6 +538,10 @@ SHA-256 (ADR-064).
 | ADR-063 | **Conteúdo de campanha escrito em fontes GDScript (`tools/campaigns/<civ>.gd`) e gerado para `.tres` de forma determinística** (`tools/generate_campaigns.sh`; ids de sub-recursos fixos); `test_campaign_content` exige que a geração reproduza `data/` | Editar só os `.tres` no inspetor; JSON próprio | Uma missão tem centenas de sub-recursos: a fonte é revisível num *diff* e legível (mapa ASCII, triggers em linhas), o resultado continua a ser `Resource` editável e carregado como qualquer def; a reprodutibilidade impede divergência silenciosa entre fonte e dados |
 | ADR-064 | **Progressão em perfil próprio na app**: `CampaignProgress` (L3, puro) gravado por `ProfileStore` em `user://profiles/<id>/profile.json` — versionado, escrita atómica, SHA-256 do JSON canónico, ficheiro inválido posto de lado (`.bad`); `CampaignService` liga catálogo, perfil e resultado; `MissionEvents` traduz eventos do runner para a UI | Progresso dentro das gravações de partida; `ConfigFile` | O progresso sobrevive às partidas e não pode ser perdido por um ficheiro corrompido; a UI recebe valores simples, sem conhecer o runner |
 | ADR-065 | **Historicidade como dado**: `HistoryNoteDef`, `CharacterDef` e `CodexEntryDef` têm estatuto `FACT` / `LEGEND` / `CREATIVE` mostrado em selo, e fonte obrigatória fora de `CREATIVE`; cada missão tem os três tipos; retratos e mapas de campanha desenhados em código a partir dos dados (`CharacterPortraitArt`, `CampaignMapArt`) | Texto livre com a distinção no próprio parágrafo; ilustrações externas | O brief exige distinguir facto de ficção: como dado é verificável por teste e visível de forma consistente; a arte gerada é original, determinística e sem licenças de terceiros |
+| ADR-066 | **Ficheiro de partida binário com cabeçalho legível e integridade** (F10): cabeçalho JSON sem compressão (lido sozinho pela lista), carga `Dictionary` JSON-compatível guardada como Variant binário + Zstd, SHA-256 de todo o ficheiro, escrita atómica com `.bak`, ficheiros danificados postos de parte como `.bad` | JSON comprimido (ADR original de §11) não continua bit a bit (≈ 1/3 dos `float` mudam o último bit); `ResourceSaver`/objetos acoplariam o formato às classes e permitem código no ficheiro. Substitui a linha "Formato" original de §11 |
+| ADR-067 | **Gravação ao nível da sessão por `MatchSnapshot` + `SessionLoader`; *slots* fixos** (F10): o *snapshot* junta a simulação e a sessão à volta dela (pedido, missão e dificuldade, câmara, grupos, relógio); 10 manuais + rápida + 3 automáticas em rotação; `SaveService` (app) faz a ponte com o `GameManager` e o ecrã; recusa durante diálogos que pausam | Gravar só o `World` perde câmara, grupos e missão; nomes livres de ficheiros complicam a UI e a recuperação. A rotação de três automáticas limita o disco e protege de uma gravação feita num mau momento |
+| ADR-068 | **`AuraSystem` como passo próprio depois do `CombatSystem`, com reforços no `Combat` (gravação v7)** (F10): período de 4 ticks, reutiliza o índice espacial do combate, aplica o maior reforço (não acumulável); unidades de apoio definem `aura_radius`/`aura_tags`/`aura_attack`/`aura_speed` e `fortified_range`/`fortified_radius` na `UnitDef` | Modificadores no `ModifierStack` são por jogador e def, não por posição; calcular a aura em cada ataque multiplicaria consultas espaciais. Acumular auras daria pilhas de escaldos — degenerado |
+| ADR-069 | **Tipos de mapa da Batalha Livre como dados (`MapTypeDef`) e simetria pontual** (F10): os 5 tipos do GDD são `.tres` em `data/maps/templates` lidos por `TypedMapBuilder` (terreno amostrado em meio mapa e espelhado, rio com vaus, anel de montanhas, clareiras e passagem garantidas); `MatchSetup.mirror_of` copia a posição inicial do jogador 1 espelhada para o 2 | Geradores por tipo em código violariam "conteúdo é dados"; posições geradas por semente própria deixavam distâncias e recursos diferentes (T-30). A simetria pontual garante equidade exata a dois jogadores; com 3+ jogadores será precisa simetria rotacional |
 
 ---
 
@@ -568,3 +593,9 @@ SHA-256 (ADR-064).
 | T-41 | Jin sem civilização própria | F9: os Jin das Cinzas de Kaifeng usam as unidades mongóis (declarado na nota CREATIVE). Criar uma civ Jurchen/Jin quando houver capacidade de conteúdo, ou um "reskin" de inimigo por dados |
 | T-42 | Ações do catálogo por fazer | F9: `reveal_area` (sem nevoeiro), `ai_directive` (IA sem diretivas de missão), `play_sound/music` (sem áudio), alianças. Entram no catálogo quando o sistema de que dependem existir |
 | T-43 | Scripts da app acima de 300 linhas | F9: `smoke_test` 335 → 362, `game_session` 297 → 357 (≤ 400); `world` 399. Candidatos: passos do smoke em ficheiros próprios (`SmokeCampaign`), arranque de missão vs Batalha Livre da sessão em `SessionStart`/`MissionSession` |
+| T-44 | A IA não usa unidades de apoio | F10: o `AIArmyComposer` só escolhe unidades que atacam (`can_attack`), por isso nunca treina o escaldo e só treina o estafeta do *yam* como cavalaria. Ensinar a composição a juntar 1 apoio por grupo de N quando o *counter* o permitir |
+| T-45 | Toxotes no Campo de tiro e fortificações só com o Paço | F10: o GDD fala de "Quartel de Guarda" (edifício inexistente); o reforço de alcance usa a etiqueta `fortification`, hoje só no Paço da Vila. Muralhas e torres (M4) recebem a etiqueta sem código novo |
+| T-46 | Modelo de mapa por omissão e "agricultura rica" | F10: o menu abre ainda em Continental; o Rio Amarelo representa a fertilidade só com terra aberta (não há bónus de quinta por terreno). Decidir o modelo por omissão com a revisão de design; fertilidade exige um modificador por terreno |
+| T-47 | Ficheiro adulterado com *digest* forjado | F10: um ficheiro com SHA-256 recalculado e bytes de Variant malformados é rejeitado (`INVALID`), mas o `decode_var` do motor escreve erros na consola antes. Validar a estrutura do Variant antes de o descodificar, ou aceitar (exige edição deliberada) |
+| T-48 | Scripts acima de 300 linhas (F10) | `world` 399, `selection_controller` 383, `smoke_test` 380, `ai_knowledge` 374, `game_session` 372, `selection_panel` 357, `game_manager` 355 (≤ 400). Candidatos: `SaveFlow` fora do `GameManager`, passos do smoke em ficheiros, chips do painel de seleção num *widget* |
+| T-49 | Lados históricos sem civilização própria (cont. T-41) | F10: a cidade siciliana usa a civ bizantina e os Jin da Passagem de Juyong a chinesa (nas Cinzas de Kaifeng usam a mongol). Declarado nas notas CREATIVE; resolve-se com civs de "inimigo de campanha" ou *reskins* |

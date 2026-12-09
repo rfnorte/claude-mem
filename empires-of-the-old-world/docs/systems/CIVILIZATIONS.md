@@ -31,9 +31,10 @@ Design em GDD §7–8; as adaptações de âmbito estão no §8 deste documento.
 | Bónus militar | Paço da Vila e fortificações +20% HP; tecnologias da forja −15% custo | Infantaria +10% velocidade; **Saque**: destruir um edifício inimigo rende 10% do seu custo | Cavalaria +10% velocidade | Cerco +15% HP |
 | Penalização | — | — | Campos −10% comida | — |
 | Unidade exclusiva (Império) | **Escutato** (Quartel) | **Ulfhednar** (Quartel) | **Cavaleiro da estepe** (Campo de tiro) | **Alabardeiro ji** (Quartel) |
+| Unidade especial (F10) | **Toxotes** (Campo de tiro; +1 alcance junto de fortificações) | **Escaldo** (Quartel/Salão do Jarl; aura +1 ataque à infantaria) | **Estafeta do *yam*** (Estábulo/Ordu; visão 11, aura +10% velocidade) | **Bomba trovão** (Oficina/Academia Hanlin; cerco de pólvora com área) |
 | Edifício exclusivo (Expansão) | **Hipódromo**: estábulo que treina 20% mais depressa (`work_rate` 1,2) | **Salão do Jarl**: +10 população, 1600 HP, treina Peões | **Ordu**: 100 M, 30 s, treina Batedores e é depósito de comida | **Academia Hanlin**: forja que investiga 15% mais depressa (`work_rate` 1,15) |
 | Tecnologias exclusivas | Fogo líquido (catapulta/onagro +25% ataque); Hiperpiro (tecnologias, exceto eras, −15% ouro) | Juramento de sangue (infantaria +15 HP); Expedições (aldeões +10% velocidade) | Arcos compostos (arqueiros montados +1 alcance); Engenheiros conquistados (cerco −20% custo) | Exames keju (tecnologias económicas −20% tempo); Fórmulas do Wujing (cerco +20% ataque) |
-| Lacunas | Besteiro pesado, Ginete | Cavaleiro couraçado, Onagro | Guarda veterana, Armadura lamelar | Cavaleiro couraçado, Dardeiro veterano |
+| Lacunas | Besteiro pesado, Ginete | Cavaleiro couraçado, Onagro | Guarda veterana, Armadura lamelar | Cavaleiro couraçado, Arqueiro montado veterano (F10; era Dardeiro veterano) |
 | Arquitetura | Bizantina: reboco claro, telha, cúpula | Nórdica: madeira escura, empena de colmo | Estepe: feltro branco, tenda circular | Chinesa: parede vermelha, telhado em pagode |
 
 Notas:
@@ -191,7 +192,10 @@ Cada efeito é implementado **uma vez** no módulo dono do comportamento. Um tip
 ## 8. Adaptações face ao GDD §8 (âmbito da F6)
 | GDD | Implementado | Porquê |
 |---|---|---|
-| Unidades especiais (Toxotes, Escaldo, Mensageiro do Yam, Bombarda Trovão) | Adiadas para o M4 | Exigem auras/terreno/pólvora (efeitos novos); a fase pede unidade exclusiva |
+| Unidades especiais (Toxotes, Escaldo, Mensageiro do Yam, Bombarda Trovão) | **F10:** as quatro implementadas (GAME_BALANCE §3.4) com auras e alcance junto de fortificações como dados da `UnitDef` (COMBAT §8.1, ADR-068) | Antes (F6) adiadas por exigirem efeitos novos |
+| Toxotes no "Quartel de Guarda" | Campo de tiro (T-45) | O edifício não existe; o reforço de alcance usa a tag `fortification` (hoje só o Paço) |
+| Mensageiro do Yam "revela o mapa" | Visão 11 + aura de velocidade | Sem nevoeiro de guerra (M2) não há o que revelar |
+| Bombarda Trovão (pólvora tardia) | Bomba trovão, Era III, área 1,75 | Bombas de pólvora documentadas desde 1126 (HISTORICAL_REFERENCE); o nome "bombarda" sugeria canhão |
 | Muralhas/torres/castelos +20% HP (Bizantinos) | Tag `fortification` (+20% HP); hoje só o Paço da Vila a tem | Muralhas e torres não existem; as futuras herdam o bónus pela tag |
 | Fogo Grego: torres com dano de área a cerco | Fogo líquido: catapulta/onagro +25% ataque | Sem torres |
 | Tesouro Imperial: tecnologias −15% ouro | Hiperpiro: tecnologias −15% ouro, **exceto eras** | Eras mais baratas aceleravam demasiado o jogo bizantino; acumula com −15% da forja |
@@ -200,7 +204,7 @@ Cada efeito é implementado **uma vez** no módulo dono do comportamento. Um tip
 | Lacuna mongol "muralhas sem última melhoria" | Lacuna Armadura lamelar (e Guarda veterana) | Sem muralhas |
 | Chineses: muralhas −25% pedra | Cerco +15% HP | Sem muralhas |
 | Pólvora Refinada (+20% unidades de pólvora) | Fórmulas do Wujing: cerco +20% ataque | Sem pólvora até haver a Bombarda (M4) |
-| Lacuna chinesa "Arqueiro montado veterano" | Dardeiro veterano | Não há linha de arqueiro montado comum |
+| Lacuna chinesa "Arqueiro montado veterano" | **F10:** Arqueiro montado veterano (como no GDD) | A linha comum de arqueiro montado passou a existir (F6 usava o Dardeiro veterano) |
 | Alabardeiro Ji: alcance 1,5 | Corpo a corpo (alcance 0), +18 vs cavalaria, +4 vs arqueiro montado | O alcance 1,5 entre corpo a corpo e à distância exige um modo de ataque novo (adiado) |
 | Hegemonia: 2 edifícios do Império | 1 edifício do Império | Só existe a Oficina de cerco (+ exclusivos) no Império |
 | Unidades exclusivas no Castelo | Treinadas em edifícios comuns (Quartel / Campo de tiro) | Castelo não existe |

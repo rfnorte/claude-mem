@@ -135,6 +135,28 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
   - diretivas de IA (T-42).
 - **Resultado:** ver DEVELOPMENT_LOG 2026-12-08 — F1★h. Pendente: limite de população das missões (T-39), câmara limitada ao mapa (T-40), civ Jin (T-41).
 
+### F1★i — Gravação e conteúdo (brief "Fase 10 — Save System & Content Completion") · L · **Em revisão (2026-12-08)**
+- **Mapeamento:** antecipa do **M3** "gravação/carregamento completos + autosave"; do **M4** as unidades especiais das 4 civilizações e os
+  tipos de mapa do gerador; do **M5** o capítulo II das 4 campanhas.
+- **Âmbito:**
+  - **Gravação:**
+    - ficheiro `.eows` binário com cabeçalho legível, digest SHA-256, esquema versionado e migrador (ADR-066);
+    - fotografia completa da partida (simulação com IA e campanha; sessão com câmara, grupos e tempo) e restauro idêntico;
+    - 10 slots manuais, gravação rápida (F5/F9) e 3 autosaves rotativos;
+    - `.bak` e `.bad` para recuperar de ficheiros inválidos;
+    - ecrã de gravar/carregar com metadados: data e hora, civilização, mapa, modo, dificuldade e duração (ADR-067).
+  - **Mundo v7:** impulsos de aura (ADR-068).
+  - **Civilizações:** linha do Arqueiro Montado e uma unidade especial por civilização (três de apoio, com auras no `AuraSystem`, e uma de cerco).
+  - **Batalha livre:** 5 tipos de mapa do GDD como dados, com simetria pontual e equidade testadas (ADR-069).
+  - **Campanha:** missão II de cada campanha, com teste de caminho feliz, e 4 entradas de Códex.
+- **Fora de âmbito:**
+  - missões III–IV;
+  - gravação na nuvem;
+  - miniaturas nos slots;
+  - IA a usar unidades de apoio (T-44);
+  - muralhas e fortificações (T-45).
+- **Resultado:** ver DEVELOPMENT_LOG 2026-12-08 — F1★i. Pendente: T-44..T-49.
+
 ### F0.2 — Spikes técnicos · M · *(S1, S2-estático e S5 já cumpridos na F1★)*
 - **Objetivo:** validar os maiores riscos antes de construir sistemas. Código de spike vive em `scenes/debug/spikes/` + `tests/spikes/` e só é promovido a produção se cumprir as regras de código.
 - **Spikes:** S1 Projeção/picking · S2 Ordenação de edifícios · S3 Cor de equipa/batching · S4 Desempenho 500 agentes (headless + render) · S5 Resoluções/pixel-perfect.
@@ -185,9 +207,9 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
 
 | Milestone | Pacotes de trabalho principais |
 |---|---|
-| **M3 Vertical Slice** | ~~Eras I–III + sistema de tecnologias/modificadores~~ (antecipado na F1★e) · roster: lanceiro, escaramuçador, arqueiro, batedor, cavaleiro · projéteis e combate à distância · formações completas e posturas · nevoeiro de guerra + minimapa · gravação/carregamento completos + autosave · ecrã de Batalha Livre · ~~Bizantinos e Mongóis (bónus, únicos)~~ (F1★e) · Mercado · ~~sistema de campanha + 1 missão de demonstração~~ (F1★h: 4 missões) · **arte final de 1 civilização** + terreno · primeira passagem de áudio · export Windows |
-| **M4 Alpha** | ~~Vikings e Chineses · Era IV~~ (F1★e; faltam as unidades especiais) · cerco, muralhas, portões, torres, castelos, guarnição · Maravilha e Pontuação · IA com 4 dificuldades · gerador de mapas (5 tipos) · prólogo-tutorial · ~~Códex~~ (F1★h; faltam entradas base) · menu de opções (vídeo, áudio, controlos, escala UI) · localização PT/EN |
-| **M5 Campanhas** | 16 missões (estrutura, 4 capítulos I e testes por missão já na F1★h), diálogos, retratos, ilustrações, testes automáticos por missão, revisão factual |
+| **M3 Vertical Slice** | ~~Eras I–III + sistema de tecnologias/modificadores~~ (antecipado na F1★e) · roster: lanceiro, escaramuçador, arqueiro, batedor, cavaleiro · projéteis e combate à distância · formações completas e posturas · nevoeiro de guerra + minimapa · ~~gravação/carregamento completos + autosave~~ (F1★i) · ecrã de Batalha Livre · ~~Bizantinos e Mongóis (bónus, únicos)~~ (F1★e) · Mercado · ~~sistema de campanha + 1 missão de demonstração~~ (F1★h: 4 missões) · **arte final de 1 civilização** + terreno · primeira passagem de áudio · export Windows |
+| **M4 Alpha** | ~~Vikings e Chineses · Era IV~~ (F1★e; unidades especiais na F1★i) · cerco, muralhas, portões, torres, castelos, guarnição · Maravilha e Pontuação · IA com 4 dificuldades · ~~gerador de mapas (5 tipos)~~ (F1★i, como dados) · prólogo-tutorial · ~~Códex~~ (F1★h; faltam entradas base) · menu de opções (vídeo, áudio, controlos, escala UI) · localização PT/EN |
+| **M5 Campanhas** | 16 missões (estrutura, 4 capítulos I e testes por missão já na F1★h; capítulo II na F1★i), diálogos, retratos, ilustrações, testes automáticos por missão, revisão factual |
 | **M6 Beta** | Arte final das 4 civilizações · música e SFX finais · balanceamento por soak (KPIs) · otimização para 500 unidades (GDExtension se medido necessário) · acessibilidade · polimento de UI · QA completo |
 | **M7 Release** | Correções finais, build Windows (instalador/loja a definir), notas de versão, `CREDITS.md` final |
 

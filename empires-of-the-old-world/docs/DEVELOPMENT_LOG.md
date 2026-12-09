@@ -21,6 +21,224 @@ Cada fase concluída **tem** de ter uma entrada (ver `.claude/rules/documentatio
 
 ---
 
+## 2026-12-08 — F1★i Gravação e conteúdo (brief "Fase 10 — Save System & Content Completion")
+**Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★h continuam em revisão; esta fase foi construída por cima delas.
+
+**Objetivo:** sistema completo de gravação e carregamento, com estes requisitos:
+- gravação manual e automática, múltiplos slots;
+- metadados: data e hora, civilização, mapa, modo;
+- estado completo da partida;
+- versionamento, validação de integridade e recuperação de ficheiros inválidos.
+
+E ainda:
+- completar as quatro civilizações;
+- criar mapas de batalha livre e missões de campanha;
+- testar gravações em vários estados de jogo: combates, construções em curso, unidades em movimento.
+
+Âmbito escolhido pelo utilizador: capítulo II das quatro campanhas e "especiais + Arqueiro Montado". Mapeamento no ROADMAP: gravação do M3, unidades especiais e gerador de mapas do M4 e capítulo II do M5 antecipados.
+
+**Âmbito executado:**
+- **Ficheiro de partida (ADR-066):** a extensão é `.eows`. A estrutura é esta:
+  - `EOWS` + esquema u32;
+  - cabeçalho JSON legível, que a lista de slots lê sozinho;
+  - carga em Variant binário comprimido com Zstd;
+  - SHA-256 de todos os bytes anteriores.
+
+  A escrita é atómica (temporário + renomear). O `SaveMigrator` está no esquema 1; a gravação de exemplo `tests/fixtures/saves/match_v1.eows` é gerada por `tests/tools/make_save_fixture.gd`.
+  - **Porque não JSON:** o JSON do Godot não relê os `double` exatamente (cerca de um terço difere no último bit, mesmo com precisão total). Uma partida carregada divergia. Com Variant binário, nunca com objetos, a continuação é bit a bit.
+- **Partida e sessão (ADR-067):**
+  - O `MatchSnapshot` junta:
+    - a simulação: mundo, IA e missão;
+    - a sessão: pedido de mapa, missão e dificuldade, câmara, zoom, grupos de controlo e relógio.
+  - O `SessionLoader` arranca uma sessão a partir de uma missão ou de um *snapshot*.
+  - O `SaveService` e o `SaveListing` servem o `GameManager` e o ecrã.
+  - Os metadados são data e hora (UTC e local), civilizações, mapa, tamanho, semente, modo, missão, dificuldade, tick, tempo de jogo e versões do jogo e do mundo.
+- **Slots e recuperação:**
+  - 10 slots manuais com nome, 1 de gravação rápida e 3 autosaves rotativos.
+  - Ao sobrescrever, o ficheiro anterior fica como `.bak`.
+  - Um ficheiro danificado (truncado, *magic* ou esquema errado, digest falhado, carga ilegível) é posto de parte como `.bad`, e o `.bak` é carregado se for válido.
+  - Uma gravação de uma versão mais recente é listada mas nunca tocada.
+- **Interface e fluxo:**
+  - Ecrã de gravar/carregar: na pausa, Gravar e Carregar; no menu principal, Carregar. Mostra nome, data, civilizações, mapa, modo e tempo de jogo, e pede confirmação para sobrescrever e para apagar.
+  - F5 grava rápido e F9 carrega. Os overlays de debug passaram para Shift+F5–F7.
+  - Autosave a cada N minutos de jogo, configurável nas Opções (5 por omissão; 0–30, com 0 a desligar), e no início de cada missão.
+  - A gravação é recusada durante um diálogo que pausa a missão.
+  - Novo argumento `--saves=<pasta>`.
+- **Correções na IA encontradas pelos testes de continuação:** passam a ser gravados:
+  - a ordem do catálogo de recursos e os locais esquecidos;
+  - o défice transportado;
+  - a memória de "sem espaço".
+
+  Uma IA carregada toma as mesmas decisões que a original.
+- **Civilizações completas (ADR-068):**
+  - **Linha do Arqueiro Montado** para todas as civilizações: Campo de tiro, era III, e Veterano na era IV. A lacuna chinesa passa para o Arqueiro Montado Veterano (GDD §5.2), e os Chineses recuperam o Dardeiro Veterano.
+  - **Uma unidade especial por civilização**, treinada num edifício comum e no edifício próprio:
+
+    | Civilização | Unidade | Função |
+    |---|---|---|
+    | Bizantinos | Toxotes de Muralha | +1 de alcance junto de fortificações próprias |
+    | Vikings | Escaldo | sem arma; aura de +1 de ataque corpo a corpo à infantaria próxima |
+    | Mongóis | Mensageiro do Yam | visão larga; aura de +10% de velocidade |
+    | Chineses | Bombarda Trovão | cerco de pólvora com dano em área |
+
+  - **`AuraSystem`:** um passo novo do tick, depois do Combate, a cada 4 ticks (5 Hz), que reutiliza o índice espacial do combate. Os reforços (ataque, velocidade, alcance) ficam no componente `Combat`, não se acumulam (aplica-se o maior) e entram no dano, no alcance e no movimento.
+  - **Gravação do mundo v7** com os reforços, migração v6 → v7 e `world_v6.json` gravado a meio de um combate.
+  - **IA:** o compositor de exército ignora unidades sem arma (T-44).
+  - **Apresentação:** o painel de seleção mostra as auras e os valores reforçados; arte provisória, retratos e traduções.
+  - A fotografia de balanceamento foi regenerada (só unidades e campos novos).
+- **Mapas de batalha livre (ADR-069):** os 5 tipos do GDD são dados (`MapTypeDef` em `data/maps/templates/`). Cada tipo, com a civilização que favorece ligeiramente:
+
+  | Mapa | Favorece |
+  |---|---|
+  | Planícies do Danúbio | Mongóis |
+  | Fiordes | Vikings |
+  | Vale do Rio Amarelo | Chineses |
+  | Colinas da Anatólia | Bizantinos |
+  | Arena | — |
+
+  - O `TypedMapBuilder` gera mapas com simetria pontual: o terreno é amostrado em meio mapa e espelhado, e os objetos são colocados aos pares.
+  - Cada mapa tem elementos genéricos (rio com vaus, anel de montanhas, anéis de floresta), clareiras nos inícios e uma passagem garantida entre as bases.
+  - O `MatchSetup.mirror_of` faz do segundo início o espelho exato do primeiro.
+  - A configuração de batalha lista os tipos primeiro, com descrição e a civilização favorecida.
+  - O `--map-template` aceita os 5 nomes novos.
+- **Campanha — capítulo II jogável nas quatro campanhas** (gerado a partir de `tools/campaigns/<civ>.gd`):
+
+  | Missão | Ano | Mecânica central |
+  |---|---|---|
+  | Crisópolis | 988 | desembarque noturno com os Varegues, prazo até ao amanhecer, piquetes que dão o alarme, Delfinas como alvo secundário |
+  | O Funeral de Harald | Sicília, c. 1040 | o cortejo fúnebre abre a porta (ardil da saga), aura do escaldo, surtida e reforços tardios |
+  | O Desfiladeiro de Juyong | 1211 | retirada fingida atrai a guarnição ao vale, engenheiros cataios juntam-se com catapultas, cai o forte |
+  | O Monte da Cabeça de Boi | 1130 | os homens vestidos de negro dispersam a guarda, emboscada na estrada do rio corta a coluna do saque, Jiankang retomada |
+
+  - Cada missão tem notas FACT/LEGEND/CREATIVE com fontes, personagens, uma entrada nova do Códex (12 no total) e textos PT/EN (+155 chaves).
+  - O capítulo II abre ao vencer o I.
+  - O `MissionPlaythrough` pode deixar um herói fora do combate (`army_except`, `spared`).
+
+**Ficheiros criados/alterados:** 181 ficheiros (+9118 / −335) desde `c900bcb`, com 59 novos (sem contar `.uid`) (fim da F1★h). Principais:
+- `scripts/persistence/{save_file,save_header,save_migrator,save_slots}.gd`;
+- `scripts/app/{match_snapshot,session_loader,save_service,save_listing}.gd`;
+- `ui/scripts/save_load_menu.gd`;
+- `scripts/combat/aura_system.gd`;
+- `scripts/defs/map_type_def.gd` e `scripts/world/typed_map_builder.gd`;
+- `data/units/{horse_archer,veteran_horse_archer,toxotes,skald,yam_courier,thunderclap_bomb}.tres`;
+- `data/maps/templates/*.tres` (5);
+- `data/campaigns/*/mission_2.tres` e `data/codex/*` (4);
+- `tools/campaigns/*.gd`;
+- testes:
+  - `tests/unit/persistence/`;
+  - `tests/scenario/persistence/test_save_continuation.gd`;
+  - `tests/integration/app/test_save_flow.gd`;
+  - `tests/unit/combat/test_aura_system.gd`;
+  - `tests/unit/world/test_map_types.gd`;
+  - `tests/scenario/app/test_map_fairness.gd`;
+  - `tests/scenario/campaign/test_mission_*_2.gd`;
+  - `tests/performance/bench_save.gd`.
+
+**Testes:** `tests/tools/run_tests.sh` → 96 scripts, **602/602**, 10 344 asserções, 156 s (F1★h: 550). Novos testes:
+- **Ficheiro:** cada tipo de dano detetado, `.bak`/`.bad`, gravações mais recentes intocadas, rotação dos autosaves, migrador.
+- **Gravação de exemplo:** carrega e a partida continua.
+- **Continuação idêntica (hash e evolução)** depois de gravar → ficheiro → carregar, a meio de:
+  - um combate;
+  - um combate com auras;
+  - pesquisa + treino + fundação em curso;
+  - uma partida IA vs IA com construções e unidades em marcha;
+  - uma missão de campanha.
+- **Fluxo de UI:** rápida, pausa, menu, confirmações, slot danificado, recusa em diálogo, autosave.
+- **Auras e mundo v7.**
+- **Mapas:** completude, simetria, determinismo, carácter de cada tipo; equidade em 3 tamanhos × 2 sementes; economia IA vs IA em cada tipo.
+- **Campanha:** um *happy path* por missão II e a abertura do capítulo II.
+- **Smoke:** passo de gravação (F5 grava, F9 retoma numa sessão nova).
+
+**Consola Godot:** `tests/tools/check_console.sh` → import, lint, testes e smoke "all clean" (0 ERROR/WARNING, sem fugas), em 2 min 50 s. Lint: 0 violações. O gate apanhou dois problemas que os testes focados não tinham corrido: `test_campaign_flow.gd` ainda esperava "Missão seguinte" escondida depois do capítulo I (agora o II existe) e uma comparação float/int em `test_map_types.gd` gerava um aviso do GUT; ambos corrigidos. Maior script: `world.gd` com 399 linhas (inalterado nesta fase; T-48).
+
+**Métricas:**
+- **Gravação**, com `bench_save.gd` (minutos 0, 10, 20; 160²; 3 repetições):
+  - partida IA vs IA Normal em Continental 160², melhor de 3;
+  - o hash restaurado é igual ao original em todos os minutos.
+
+  | Minuto | Entidades | Gravar (ms) | Carregar (ms) | dos quais restauro (ms) | Ficheiro (KiB) | Em bruto (KiB) |
+  |---|---|---|---|---|---|---|
+  | 0 | 12 | 13,0 | 193,5 | ~180 | 24 | 492 |
+  | 10 | 40 | 14,7 | 191,5 | ~180 | 36 | 587 |
+  | 20 | 87 | 16,9 | 196,2 | ~180 | 44 | 695 |
+
+  - A gravação (≤ 17 ms) cabe num frame e meio e é feita entre ticks.
+  - O carregamento é dominado pelo restauro da simulação (~180 ms), não pela leitura do ficheiro (~13 ms).
+  - O Zstd reduz a carga entre 16× e 20×.
+- **Combate antes/depois:** `bench_combat.gd -- --ticks=600`, com o fim da F1★h (`c900bcb`, *worktree*) e a F10 a correr alternadamente, duas vezes cada.
+
+  | Unidades | F9: tick médio (ms) | F10: tick médio (ms) | F9: p95 (ms) | F10: p95 (ms) |
+  |---|---|---|---|---|
+  | 100 | 1,01 / 1,12 | 1,05 / 1,08 | — | — |
+  | 200 | 2,39 / 2,52 | 2,60 / 2,67 | — | — |
+  | 250 | 3,23 / 3,38 | 3,53 / 3,56 | — | — |
+  | 500 | 7,25 / 7,36 | 7,61 / 8,04 | 10,19 / 10,71 | 10,32 / 11,57 |
+
+  - Mortes e sobreviventes são idênticos: sem unidades de apoio, não há mudança de comportamento.
+  - O `AuraSystem` custa 0,01 / 0,03 / 0,03 / 0,08–0,09 ms por tick (100/200/250/500 unidades).
+  - O resto da diferença (+3–6%) vem dos reforços lidos no dano e no movimento e está perto da dispersão entre corridas.
+  - O máximo isolado de 58 ms numa corrida a 500 unidades (27,9 ms na outra) é ruído do contentor.
+- **Geração de mapas:** `bench_world.gd`, em ms.
+
+  | Tipo | 128² | 160² | 256² |
+  |---|---|---|---|
+  | Planícies do Danúbio | 62 | 95 | 242 |
+  | Fiordes | 104 | 160 | 431 |
+  | Vale do Rio Amarelo | 71 | 109 | 261 |
+  | Colinas da Anatólia | 57 | 88 | 215 |
+  | Arena | 75 | 113 | 263 |
+  | Continental (referência) | 62 | 101 | 252 |
+
+  Os Fiordes são o tipo mais caro (+60–70% face ao Continental), mas continuam abaixo de 0,5 s a 256².
+
+**Evidência visual:** `tools/capture_world.sh` em 1280x720, 1920x1080, 2560x1440 e 3840x2160. Sem erros na consola; o único aviso do motor é o V-Sync do driver virtual (xvfb), como nas fases anteriores.
+- **UI** (`--capture-ui`): 15 por resolução, 60 no total, com o ecrã de gravação novo (`09b_save_screen`: slot com nome, data, civilizações, mapa, modo, tempo de jogo).
+- **Campanha** (`--capture-campaign`): 29 por resolução, 116 no total. Cobre todas as missões: diálogo, cartão histórico e missão aos 50 s nas 8 missões, mais lista, mapa, briefing, Códex e resultado. Mostra também o aviso do autosave no início de cada missão.
+- **Mundo** (`--map-template=test_pattern --map-size=80 --map-seed=1`): 29 por resolução, 116 no total. A montra das quatro arquiteturas tem agora o Arqueiro Montado ao lado das unidades exclusivas.
+- **Mundo em Continental e nos 5 tipos novos** (1080p para os tipos): os mapas são distintos e legíveis.
+  - Nos mapas com anéis de floresta à volta dos inícios, o local fixo da montra e da batalha de captura não tem espaço. A captura avisa e segue em frente; por isso a montra foi tirada no padrão de teste.
+
+Revistas a 1080p e por amostragem nas outras resoluções.
+
+**Decisões (ADR/D/T):**
+- ADR-066: ficheiro binário com cabeçalho legível e SHA-256.
+- ADR-067: `MatchSnapshot` + `SessionLoader`, slots fixos.
+- ADR-068: `AuraSystem` e mundo v7.
+- ADR-069: tipos de mapa como dados, com simetria pontual.
+
+Dívida nova:
+- T-44: a IA não usa unidades de apoio;
+- T-45: Toxotes no Campo de tiro, e as fortificações são só o Paço;
+- T-46: modelo por omissão continua Continental; fertilidade do Rio Amarelo não modelada;
+- T-47: *digest* forjado faz o motor escrever erros ao descodificar;
+- T-48: scripts acima de 300 linhas;
+- T-49: lados históricos sem civilização própria.
+
+Propriedade intelectual:
+- Os nomes novos são históricos: Crisópolis, Delfinas, Varegues, Halldor, Juyong, Jebe, Wuzhu, Huangtiandang, Toxotes, Escaldo, *yam*, Bombarda Trovão.
+- Os tipos de mapa têm nomes geográficos.
+- Continua **por validar** a sobreposição temática dos títulos de capítulo Kalka e Mohi com campanhas de jogos conhecidos.
+
+**Limitações e riscos:**
+- **Gravação:**
+  - Sem miniaturas nos slots e sem gravação na nuvem.
+  - O carregamento demora ~0,2 s, sem ecrã de progresso.
+  - Um ficheiro com o digest recalculado à mão gera erros do motor na consola antes de ser rejeitado (T-47).
+- **Unidades e IA:**
+  - A IA nunca treina o Escaldo e só usa o Mensageiro do Yam como cavalaria (T-44).
+  - Os Toxotes só ganham o bónus junto do Paço da Vila até haver muralhas (T-45).
+- **Missões II:** concluíveis por teste mas não afinadas por playtest humano. Os testes poupam o herói, e um jogador que avance com ele pode perdê-lo cedo.
+- **Lados históricos:** a cidade siciliana usa a civilização bizantina e os Jin de Juyong a chinesa (T-49, declarado nas notas CREATIVE).
+- **Mantêm-se de fases anteriores:** T-39 a T-42, a revisão factual (R-10) e os tempos de frame em hardware com GPU.
+
+**Próximo passo proposto:** aprovação da F1★i. Depois, uma de duas vias:
+- playtest e afinação das 8 missões, com T-39, T-40 e T-44;
+- seguir o ROADMAP com `Vision` por jogador (nevoeiro), que desbloqueia `reveal_area` e T-35.
+
+**Aprovação:** brief "Fase 10 — Save System & Content Completion" do utilizador (vale como aprovação de início); fecho aguarda aprovação.
+
+---
+
 ## 2026-12-08 — F1★h Campanha histórica (brief "Fase 9 — Historical Campaign")
 **Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★g continuam em revisão; esta fase foi construída por cima delas.
 
