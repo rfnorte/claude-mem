@@ -1,0 +1,52 @@
+EMPIRES OF THE OLD WORLD — versão {VERSION} (pré-lançamento)
+=============================================================
+
+Estratégia em tempo real isométrica em pixel art: Bizantinos, Vikings,
+Mongóis e Chineses. Batalha livre contra a IA e campanhas históricas.
+
+REQUISITOS
+- Windows 10 ou 11 de 64 bits.
+- Placa gráfica com OpenGL 3.3 (qualquer GPU integrada desde ~2012).
+- 4 GB de RAM; 250 MB livres em disco.
+- Ecrã de 1280x720 ou superior (testado até 3840x2160).
+
+INSTALAÇÃO (versão portátil, sem instalador)
+1. Extraia o ficheiro ZIP inteiro para uma pasta à sua escolha
+   (ex.: "Documentos\Jogos\EmpiresOfTheOldWorld"). Não corra o jogo
+   de dentro do ZIP.
+2. Faça duplo clique em EmpiresOfTheOldWorld.exe.
+3. O executável não tem assinatura digital. Se o Windows mostrar
+   "O Windows protegeu o computador" (SmartScreen), clique em
+   "Mais informações" e depois em "Executar mesmo assim".
+   Confirme antes que o ZIP veio de uma fonte de confiança; o ficheiro
+   .sha256 publicado ao lado do ZIP permite verificar a integridade:
+     certutil -hashfile EmpiresOfTheOldWorld-{VERSION}-windows-x64.zip SHA256
+
+ONDE FICAM OS DADOS
+  %APPDATA%\EmpiresOfTheOldWorld\
+    settings.cfg   opções
+    saves\         gravações (.eows; cópias .bak automáticas)
+    profiles\      progresso das campanhas
+    logs\          registos (anexe-os ao reportar um problema)
+
+DESINSTALAR
+Apague a pasta do jogo. Para apagar também gravações e opções, apague
+%APPDATA%\EmpiresOfTheOldWorld.
+
+CONTROLOS ESSENCIAIS
+- Câmara: setas, bordas do ecrã ou botão do meio; roda = zoom.
+- Clique esquerdo seleciona; clique direito dá a ordem contextual.
+- Grelha de ordens: Q W E R T / A S D F G / Z X C V B.
+- F5 gravação rápida, F9 carregar; Esc ou o botão ☰ = pausa.
+- F12 mostra o diagnóstico (FPS, memória).
+
+LIMITAÇÕES CONHECIDAS DESTA VERSÃO
+- Sem som nem música; sem nevoeiro de guerra; sem muralhas.
+- Campanhas: capítulos I e II jogáveis; III e IV em preparação.
+- A arte de unidades e edifícios é provisória.
+Lista completa no relatório de QA do projeto (docs/qa/).
+
+LICENÇAS
+O jogo é original. Usa o Godot Engine (licença MIT); os avisos de todos
+os componentes de terceiros estão em THIRD_PARTY_LICENSES.txt e no ecrã
+"Créditos" do menu principal. Ver também CREDITS.txt.
