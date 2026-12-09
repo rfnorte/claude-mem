@@ -37,6 +37,11 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
 > - **Civilizações completas:** linha do Arqueiro Montado e uma unidade especial por civilização (Toxotes de Muralha, Escaldo e Mensageiro do Yam com efeitos de apoio; Bombarda Trovão de cerco).
 > - **Batalha livre:** cinco tipos de mapa (Planícies do Danúbio, Fiordes, Vale do Rio Amarelo, Colinas da Anatólia, Arena) com inícios em espelho.
 > - **Campanha:** capítulo II jogável nas quatro campanhas (Crisópolis, O Funeral de Harald, O Desfiladeiro de Juyong, O Monte da Cabeça de Boi).
+> **F1★j (QA e lançamento Windows) em revisão — versão 0.10.0**:
+> - **QA:** relatório em `docs/qa/QA_REPORT_0.10.0.md` (9 categorias de teste, defeitos por severidade, limitações conhecidas);
+>   sessões longas de 6 × 60 min IA vs IA com invariantes e sessão gráfica de 30 min sem fugas.
+> - **Correções:** dados das missões vazios no pacote exportado (bloqueador) e engasgos de 46–107 ms ao abater árvores ou construir.
+> - **Lançamento:** ícone, ecrã inicial, ecrã Créditos com as licenças do motor, novas opções (fotogramas, câmara) e ZIP portátil para Windows.
 
 ## Começar
 1. Instalar **Godot 4.7.2-stable** (e os *export templates* 4.7.2 para gerar builds).
@@ -57,10 +62,16 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
    Gravação: F5 grava rápido e F9 carrega; pausa → Gravar para um slot com nome; menu principal → Carregar. Autosave nas Opções.
 3. Testes e verificação da consola (Linux/macOS/Git Bash):
    ```bash
-   tests/tools/check_console.sh                 # import + lint + 602 testes + smoke
-   tools/export.sh windows                      # builds/windows/EmpiresOfTheOldWorld.exe
+   tests/tools/check_console.sh                 # import + lint + 620 testes + smoke
+   tools/export.sh windows                      # builds/windows/EmpiresOfTheOldWorld.exe (+ paridade de dados e smoke)
    ```
    Num terminal Windows: `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`.
+
+## Distribuição Windows (F11)
+`tools/package_windows.sh` gera `builds/release/EmpiresOfTheOldWorld-<versão>-windows-x64.zip` (+ `.sha256`): o executável
+(ícone e versão embutidos, PCK incluído), `LEIA-ME.txt`/`README.txt` (instalação, SmartScreen, dados em `%APPDATA%`, desinstalação),
+`CREDITS.txt` e `THIRD_PARTY_LICENSES.txt` gerado a partir do próprio motor. O executável não é assinado. Antes de distribuir, fazer a
+verificação manual em Windows de `docs/qa/QA_REPORT_0.10.0.md` §7.
 
 ## Documentação
 

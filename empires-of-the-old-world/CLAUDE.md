@@ -4,7 +4,7 @@ RTS isométrico em pixel art 16-bit para Windows, em **Godot 4.7.2 + GDScript ti
 Referência de gameplay: *Age of Empires II* — **experiência, nunca conteúdo** (ver `.claude/rules/ip-originality.md`).
 
 ## Estado atual
-- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2"), F1★b (unidades e navegação — brief "Fase 3"), F1★c (economia e construção — brief "Fase 4"), F1★d (sistema militar e combate — brief "Fase 5"), F1★e (civilizações e tecnologia — brief "Fase 6"), F1★f (inteligência artificial — brief "Fase 7"), F1★g (identidade visual e interface — brief "Fase 8"), F1★h (campanha histórica — brief "Fase 9") e F1★i (gravação e conteúdo — brief "Fase 10") em revisão**;
+- Milestone: **M1 — Fundação técnica**. F0.1 concluída. **F1★ (motor de mundo isométrico — brief "Fase 2"), F1★b (unidades e navegação — brief "Fase 3"), F1★c (economia e construção — brief "Fase 4"), F1★d (sistema militar e combate — brief "Fase 5"), F1★e (civilizações e tecnologia — brief "Fase 6"), F1★f (inteligência artificial — brief "Fase 7"), F1★g (identidade visual e interface — brief "Fase 8"), F1★h (campanha histórica — brief "Fase 9"), F1★i (gravação e conteúdo — brief "Fase 10") e F1★j (QA e lançamento Windows — brief "Fase 11", versão 0.10.0) em revisão**;
   a fase seguinte só começa com aprovação explícita.
 - Versão do Godot: **4.7.2-stable** (ADR-010), renderer Compatibility (ADR-012), GUT 9.7.1.
 - Autoloads (ordem): `Log`, `EventBus` (`scripts/core/`), `Settings`, `GameManager` (`scripts/app/` — ADR-011).
@@ -60,11 +60,16 @@ tools/generate_campaigns.sh [-- --out=<dir>]                   # gera data/campa
 godot --headless --path . -s res://tests/performance/bench_campaign.gd -- [--seconds=300 --repeats=3]   # custo do MissionRunner por missão
 godot --headless --path . -s res://tests/performance/bench_save.gd -- [--minutes=0,10,20 --size=160 --repeats=3]   # gravar/carregar a meio de uma partida IA vs IA (ms, KiB, hash)
 godot --headless --path . -s res://tests/tools/make_save_fixture.gd   # gera a gravação de exemplo do esquema atual em tests/fixtures/saves/ (só ao mudar o formato)
+godot --headless --path . -s res://tests/ai_soak/run_long_sessions.gd -- [--matches=6 --minutes=60 --size=128 --seed=1]   # sessões longas IA vs IA + invariantes de QA (falha com defeitos ou fugas)
+xvfb-run -a godot --path . --rendering-driver opengl3 -- --qa-session=30 [--qa-sample=2 --qa-speed=3]   # sessão gráfica longa no jogo real (FPS, memória, nós, órfãos)
+godot --headless --path . -s res://tests/performance/bench_regions.gd   # custo do RegionMap (recálculo total e atualização incremental)
+tools/package_windows.sh                                       # ZIP portátil Windows (export release + paridade + smoke + LEIA-ME + licenças + SHA-256) em builds/release/
 ```
 Argumentos do jogo (depois de `--`): `--smoke-test`, `--settings=<caminho>`, `--log-level=debug|info|warning|error`,
 `--map-template=flat|test_pattern|continental|danube_plains|fjords|yellow_river|anatolian_hills|arena`, `--map-size=<n>|<w>x<h>`, `--map-seed=<n>`, `--capture=<pasta>` (com `--capture-ui`: ecrãs e HUD),
 `--civ=<byzantine|viking|mongol|chinese|none>`, `--enemy-civ=<…>` (por defeito Bizantinos contra Vikings), `--ai=<easy|normal|hard|none>` (adversário IA; por defeito normal; none = sandbox).
-`--profile=<id>` (perfil de campanha em `user://profiles/<id>`), `--saves=<pasta>` (gravações de partida; por defeito `user://saves`), `--capture-campaign` (com `--capture=<pasta>`: ecrãs de campanha e de cada missão).
+`--profile=<id>` (perfil de campanha em `user://profiles/<id>`), `--saves=<pasta>` (gravações de partida; por defeito `user://saves`), `--capture-campaign` (com `--capture=<pasta>`: ecrãs de campanha e de cada missão),
+`--qa-session=<min>` (sessão longa IA vs IA com amostras de FPS/memória/nós; `--qa-sample=<min>`, `--qa-speed=<x>`).
 No jogo: setas/bordas/botão do meio movem a câmara, roda ou `+`/`−` faz zoom (1–4), F1–F4 alternam os overlays de debug do mundo.
 Unidades: clique/caixa selecionam (Shift alterna, duplo clique = mesmo tipo visível), clique direito contextual (recolher, caçar, construir, entregar, mover; Shift = em fila), `S` para,
 Ctrl+1–9 grava grupo, 1–9 chama (duas vezes centra), Shift+F5 caminhos · Shift+F6 reservas · Shift+F7 regiões.
@@ -86,6 +91,8 @@ Gravação (brief "Fase 10"): F5 grava rápido, F9 carrega a gravação rápida;
 e menu principal → Carregar (manuais, rápida e 3 autosaves, com data, civilização, mapa, modo e duração; apagar pede confirmação). Autosave nas Opções (0–30 min).
 Ficheiros `.eows` em `user://saves/`; um ficheiro danificado é recuperado do `.bak` ou posto de parte como `.bad`.
 Debug (F10 mostra/esconde): painel Mundo (gerar mapa, overlays, "Exército próprio"/"Exército inimigo", "+1000 recursos"), inspeção de células, [Teste] vitória/derrota.
+Créditos (F11): menu principal → Créditos (créditos do jogo, licença do Godot e avisos dos componentes de terceiros do motor).
+Opções (F11): limite de fotogramas, câmara pelas bordas e velocidade da câmara. `tools/export.sh` verifica a paridade dos dados no pacote (`tests/tools/export_parity.gd`).
 Logs em `user://logs/` (Windows: `%APPDATA%/EmpiresOfTheOldWorld/logs`). F12 mostra o overlay de diagnóstico.
 
 ## Convenções

@@ -121,6 +121,13 @@ Implementada na F8 (ADR-056). Tudo é gerado por `tools/generate_ui_art.sh` (`to
   aparecimento não se notam a 60 Hz; nada disto atrasa uma ação do jogador.
 - Notificações: até 5 linhas, 6 s, entram a deslizar e desvanecem.
 
+### 7.x Ícone do jogo e ecrã inicial (F11)
+- **Ícone:** torre de vigia em pixel art 32×32 (janelas acesas, estandarte vermelho com emblema dourado, relva, moldura dourada,
+  luz de cima à esquerda) desenhada por `UIReleaseArt.build_icon_base()`; ampliado sem filtro para 16, 24, 32, 48, 64, 128 e 256 px.
+  `assets/icon.png` (256) é o ícone do projeto e da janela; `assets/icon.ico` (7 tamanhos, entradas PNG) é embutido no `.exe`.
+- **Ecrã inicial:** o logótipo da interface ×4 (528×272) sobre o fundo `#14141A`, sem filtro (`boot_splash/use_filter=false`).
+- Gerados por `tools/generate_ui_art.sh` com o resto da interface; o teste `test_ui_art.gd` falha se os ficheiros divergirem do gerador.
+
 ## 8. Identidade arquitetónica por civilização
 
 | Civ. | Materiais | Formas | Detalhes distintivos |

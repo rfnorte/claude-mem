@@ -157,6 +157,24 @@ as seguintes são detalhadas quando a anterior estiver aprovada.
   - muralhas e fortificações (T-45).
 - **Resultado:** ver DEVELOPMENT_LOG 2026-12-08 — F1★i. Pendente: T-44..T-49.
 
+### F1★j — QA e lançamento Windows (brief "Fase 11 — Quality Assurance & Windows Release") · L · **Em revisão (2026-12-09)**
+- **Mapeamento:** antecipa do **M3** o "export Windows" e do **M7** o ecrã de créditos e o pacote de distribuição; do **M4** parte do
+  "menu de opções" (limite de fotogramas, câmara pelas bordas e velocidade da câmara).
+- **Critério acordado:** *release candidate* do âmbito atual — 0 bloqueadores e 0 críticos no que está implementado; as lacunas do GDD
+  são limitações conhecidas; versão 0.10.0.
+- **Âmbito:**
+  - **QA sistemático** nas 9 categorias do brief, com relatório em `docs/qa/QA_REPORT_0.10.0.md`;
+  - **sessões longas:** `run_long_sessions.gd` (6 × 60 min IA vs IA, `QAInvariants`) e a sessão gráfica `--qa-session` (`QASession`);
+  - **correções:** dados vazios no pacote exportado (bloqueador, ADR-070) e picos de tick de 46–107 ms do `RegionMap` (ADR-071);
+  - **otimização guiada por medição:** só o `RegionMap` estava fora do orçamento; o resto foi medido e documentado;
+  - **lançamento:** ícone (`.png`/`.ico`), ecrã inicial, opções, ecrã Créditos com os avisos do motor, versão 0.10.0;
+  - **pacote:** ZIP portátil para Windows com LEIA-ME/README, créditos, licenças de terceiros e SHA-256 (ADR-072).
+- **Fora de âmbito:**
+  - novas funcionalidades do GDD (nevoeiro, muralhas, áudio, capítulos III–IV, arte final);
+  - assinatura de código e instalador;
+  - execução do `.exe` em Windows real (Wine do contentor avariado, R-14): fica na verificação manual do relatório de QA.
+- **Resultado:** ver DEVELOPMENT_LOG 2026-12-09 — F1★j. Pendente: T-50..T-52 e a verificação manual em Windows.
+
 ### F0.2 — Spikes técnicos · M · *(S1, S2-estático e S5 já cumpridos na F1★)*
 - **Objetivo:** validar os maiores riscos antes de construir sistemas. Código de spike vive em `scenes/debug/spikes/` + `tests/spikes/` e só é promovido a produção se cumprir as regras de código.
 - **Spikes:** S1 Projeção/picking · S2 Ordenação de edifícios · S3 Cor de equipa/batching · S4 Desempenho 500 agentes (headless + render) · S5 Resoluções/pixel-perfect.
@@ -253,5 +271,5 @@ graph LR
 | R-11 | Ambiente de desenvolvimento sem Godot (T-07) | **Fechado (F0.1)** | — | Godot 4.7.2 + templates instalados a partir das *releases* oficiais | — |
 | R-12 | Atualizações do Godot quebram o projeto | Baixa | Médio | Versão fixada (ADR-010); upgrades como fase própria | Nova versão com funcionalidade necessária |
 | R-13 | Projeto alojado dentro do repositório `claude-mem` | Certa (hoje) | Médio | Mover para repositório dedicado; até lá o CI (`.github/workflows/ci.yml`) e `.claude/rules/` não ficam ativos na raiz | Antes de F0.2 |
-| R-14 | `.exe` Windows não executado em Windows real (Wine do contentor falha) | Média | Médio | PCK embebido validado com `--main-pack`; job `windows-smoke` no CI; teste manual pelo utilizador | Antes de fechar M1 |
+| R-14 | `.exe` Windows não executado em Windows real (Wine do contentor falha) | Média | Médio | PCK embebido validado com `--main-pack` e paridade de dados (F11); job `windows-smoke` no CI (inativo enquanto R-13); verificação manual em Windows (`docs/qa/QA_REPORT_0.10.0.md` §7) antes de distribuir o ZIP | Antes de distribuir a 0.10.0 |
 | R-15 | Nós de vista por árvore em mapas grandes (256² ≈ 15,6 k nós) | Média | Médio | Culling do motor hoje; *chunking*/MultiMesh se o benchmark em hardware de referência falhar (T-12) | Frame > 16,6 ms no PC de referência |

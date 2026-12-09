@@ -36,8 +36,18 @@ Módulos: `scripts/navigation/`, `scripts/formations/`, `scripts/units/` · ADR-
 - Caminho = lista de células (sem a de partida). **Sem *string pulling*** (decisão adiada, §9): os ziguezagues são limitados pelo octile.
 
 ## 4. Regiões conectadas — `RegionMap` (World)
-- *Flood fill* 4-conexo das células transitáveis; reconstruído **preguiçosamente** na primeira consulta após uma mudança do mapa
-  (contador `rebuilds` para testes). 160² continental: 139 regiões; aquecido no construtor do `MatchSimulation` para não pesar no primeiro clique.
+- *Flood fill* 4-conexo das células transitáveis; aquecido no construtor do `MatchSimulation` para não pesar no primeiro clique.
+  160² continental: 139 regiões.
+- **Atualização incremental (F11, ADR-071).** Antes, qualquer mudança do mapa (árvore abatida, fundação colocada) obrigava a recalcular
+  tudo na consulta seguinte: ~46 ms num 128², o pico de tick das partidas IA vs IA. Agora:
+  - **obstáculo removido:** as células libertadas juntam-se à única região à volta;
+  - **obstáculo colocado:** as células saem da região se uma pesquisa local (retângulo do obstáculo + 2 células) provar que as células
+    vizinhas continuam ligadas;
+  - **recálculo total** (preguiçoso, na consulta seguinte) só numa divisão ou fusão real, num bolsão isolado ou numa mudança de terreno.
+- O recálculo total usa uma cache de transitabilidade (`PackedByteArray`, atualizada pelos mesmos sinais) e uma fila fixa:
+  128² 32,7 → 1,8 ms; 256² 131 → 6,5 ms. Medido por `tests/performance/bench_regions.gd`.
+- A numeração das regiões pode diferir de um recálculo total, mas a partição é a mesma (teste de propriedade com 600 edições aleatórias);
+  o código só compara regiões por igualdade. Contadores `rebuilds` e `local_updates` para testes.
 - 4-conexo é conservador em relação ao A* (que só usa diagonais com os dois ortogonais livres): duas células na mesma região têm sempre caminho.
 - Destino noutra região → substituído pela célula livre mais próxima **na região da unidade** (§6). Nunca se pede um A* impossível.
 

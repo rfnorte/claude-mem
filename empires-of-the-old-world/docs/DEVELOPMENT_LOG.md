@@ -21,6 +21,104 @@ Cada fase concluída **tem** de ter uma entrada (ver `.claude/rules/documentatio
 
 ---
 
+## 2026-12-09 — F1★j QA e lançamento Windows (brief "Fase 11 — Quality Assurance & Windows Release")
+**Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★i continuam em revisão; esta fase foi construída por cima delas.
+
+**Objetivo:** preparar a distribuição em Windows. Executar as 9 categorias de teste pedidas, verificar fugas e erros, otimizar só o que a
+medição mostrar, preparar build, ícone, ecrã inicial, opções, créditos, instalação e licenças. Não declarar o jogo pronto com erros
+críticos ou bloqueadores.
+
+**Decisões de âmbito (respostas do utilizador):**
+- pacote: ZIP portátil;
+- critério: *release candidate* do âmbito atual (0 bloqueadores e 0 críticos; lacunas do GDD declaradas; versão 0.10.0);
+- sessões longas: 6 × 60 min IA vs IA e 1 sessão gráfica de 30 min;
+- otimização: guiada por medição.
+
+**Âmbito executado:**
+- **QA:** relatório `docs/qa/QA_REPORT_0.10.0.md`:
+  - matriz das 9 categorias;
+  - as 8 verificações pedidas;
+  - defeitos por severidade;
+  - antes e depois da otimização;
+  - verificação manual em Windows;
+  - limitações conhecidas.
+- **Ferramentas de QA:**
+  - `QAInvariants`, com **defeitos** (falham a sessão) e **avisos** (só ficam no registo):
+    - recursos e população;
+    - unidades dentro do mapa e com vida válida;
+    - edifícios e fontes;
+    - unidade parada 30 s (aviso `congestion`) ou 90 s (defeito `stuck_unit`);
+    - IA calada 120 s: aviso `ai_silent` sem aldeões inativos, defeito `ai_stalled` com eles;
+    - vitória por conquista.
+  - `run_long_sessions.gd`: 6 mapas × 6 pares de dificuldade, a partida continua depois do vencedor; mede memória, objetos e recursos.
+  - `QASession` (`-- --qa-session=<min>`): o jogo real em janela, IA contra IA, partidas encadeadas, FPS, memória, nós e órfãos.
+    Corre também no `.exe`.
+  - `export_parity.gd` em cada export.
+  - `bench_regions.gd`.
+- **Defeitos corrigidos:**
+  - **D-01, bloqueador:** missões e mapa de campanha vazios no pacote exportado. A conversão texto → binário do exportador esvazia arrays
+    compactados. Desativada (ADR-070), com verificação de paridade de 138 recursos no `tools/export.sh`.
+  - **D-02, maior:** picos de tick de 46–107 ms ao abater árvores e colocar fundações. Corrigido com o `RegionMap` incremental e a cache
+    de transitabilidade (ADR-071).
+- **Lançamento:**
+  - ícone 32×32 em pixel art ampliado para 7 tamanhos (`icon.png`/`icon.ico`, embutido no `.exe` com a versão 0.10.0.0);
+  - ecrã inicial (logótipo ×4);
+  - Opções: limite de fotogramas, câmara pelas bordas, velocidade da câmara;
+  - ecrã **Créditos** no menu: jogo, arte, história, licença do Godot, 102 componentes e 19 textos de licença do motor (`LicenseNotices`
+    entregue pela shell);
+  - versão 0.10.0.
+- **Pacote:** `tools/package_windows.sh` (ADR-072): export release, paridade, smoke, ZIP com `.exe`, LEIA-ME/README (CRLF), CREDITS e
+  `THIRD_PARTY_LICENSES.txt` gerado do motor, e SHA-256.
+
+**Ficheiros criados/alterados:**
+- **Novos:**
+  - `scripts/app/{license_notices,qa_session}.gd`, `ui/scripts/screens/credits_screen.gd`, `scripts/tools/ui_release_art.gd`;
+  - `tests/ai_soak/{qa_invariants,run_long_sessions}.gd`, `tests/tools/export_parity.gd`, `tests/performance/bench_regions.gd`,
+    `tests/unit/app/test_license_notices.gd`;
+  - `tools/{package_windows.sh,write_licenses.gd}`, `docs/release/{LEIA-ME,README}.txt`, `docs/qa/QA_REPORT_0.10.0.md`;
+  - `assets/icon.{png,ico}`, `assets/ui/splash.png`.
+- **Alterados:**
+  - `scripts/world/region_map.gd`, `scripts/app/{game_root,smoke_test,ui_capture}.gd`, `ui/scripts/{main_menu,options_menu}.gd`,
+    `ui/scenes/options_menu.tscn`, `localization/ui.csv`;
+  - `tools/{export.sh,generate_ui_art.gd}`, `project.godot`, `export_presets.cfg`;
+  - testes de região, UI art e fluxo;
+  - docs: NAVIGATION, TESTING_STRATEGY, TECHNICAL_ARCHITECTURE, ROADMAP, ART_GUIDELINES, CREDITS, README, CLAUDE.md.
+- **Removido:** `assets/icon.svg`, substituído pelo ícone em pixel art.
+
+**Testes:** {GATE}
+
+**Consola Godot:** {CONSOLE}
+
+**Métricas (mesma máquina e semente, antes → depois):**
+- picos de tick > 20 ms em 25 min de IA vs IA: 163 → 0 (Danúbio, Difícil) e 133 → 0 (Fiordes, Normal);
+- recálculo total do `RegionMap`: 32,7 → 1,8 ms (128²) e 131 → 6,5 ms (256²);
+- abater uma árvore: 0,02 ms (era um recálculo total);
+- p95 com 500 aldeões: 16,2 → 12,5 ms; com 500 dispersos: 14,6 → 12,7 ms;
+- pico da IA Difícil: 30,2 → 17,5 ms;
+- combate com 500: p95 10,4 ms, sem alteração.
+- Resultados das simulações idênticos (mesmos recursos, mesmos vencedores aos mesmos minutos).
+- Sessões longas: {SOAK}
+
+**Decisões (ADR/D/T):**
+- ADR-070, ADR-071 e ADR-072.
+- T-08 resolvido.
+- Novos: T-50 (corredores de 1 célula), T-51 (p95 sintético com 250 dispersos) e T-52 (IA Fácil calada a poupar).
+
+**Limitações e riscos:**
+- o `.exe` não foi executado num Windows real (R-14): a verificação manual do relatório de QA (§7) é obrigatória antes de distribuir;
+- executável não assinado;
+- FPS medidos só em llvmpipe;
+- lacunas do GDD (nevoeiro, muralhas, áudio, capítulos III–IV, arte final);
+- D-03..D-05 abertos, todos menores.
+
+**Próximo passo proposto:**
+- verificação manual em Windows;
+- depois, aprovação do M1 e planeamento do M2/M3 (nevoeiro de guerra, áudio, arte final de uma civilização, T-50..T-52).
+
+**Aprovação:** pendente.
+
+---
+
 ## 2026-12-08 — F1★i Gravação e conteúdo (brief "Fase 10 — Save System & Content Completion")
 **Estado:** Em revisão (aguarda aprovação explícita). F1★ a F1★h continuam em revisão; esta fase foi construída por cima delas.
 
