@@ -29,7 +29,7 @@ A 0.10.0 **não** é o jogo completo do GDD: as lacunas estão na §8.
 ## 2. Matriz de testes (categorias do brief)
 | Categoria | Como | Resultado |
 |---|---|---|
-| Funcionais | Suite GUT: unidade, cenário e integração na cena real; smoke do jogo real com 80 verificações (menu, opções, créditos, partida, HUD, unidades, economia, combate, civilizações, IA, gravação, pausa, continuar, fim, sair) | {GATE_TESTS}; smoke 80/80, 0 erros do motor |
+| Funcionais | Suite GUT: unidade, cenário e integração na cena real; smoke do jogo real com 80 verificações (menu, opções, créditos, partida, HUD, unidades, economia, combate, civilizações, IA, gravação, pausa, continuar, fim, sair) | `run_tests.sh` 610/610 testes em 97 scripts (10 602 asserts, 122 s); `check_console.sh` limpo (import, lint 0 violações, testes, smoke com 80 verificações).; smoke 80/80, 0 erros do motor |
 | Integração | `tests/integration/` (57 app + 9 apresentação): fluxo completo, opções, créditos, campanha, investigação, gravar/carregar pela UI | incluídos acima, verdes |
 | Regressão | Suite completa a cada mudança; fotografia de balanceamento; gravação de exemplo v7; paridade de dados no pacote (novo: `export_parity.gd`); teste de propriedade do `RegionMap` (novo) | verdes; paridade 138 recursos, 0 diferem |
 | Navegação | 14 testes unitários e 15 cenários (ilhas, cercos, congestionamento, edifícios a meio do caminho); RegionMap incremental com 600 edições aleatórias contra o recálculo total; invariante de unidades paradas nas sessões longas | verdes; 0 unidades presas ≥ 90 s; 2 avisos de congestionamento (D-03) |

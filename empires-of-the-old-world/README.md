@@ -62,7 +62,7 @@ Modos: Campanha histórica e Batalha Livre contra IA. Civilizações: Bizantina,
    Gravação: F5 grava rápido e F9 carrega; pausa → Gravar para um slot com nome; menu principal → Carregar. Autosave nas Opções.
 3. Testes e verificação da consola (Linux/macOS/Git Bash):
    ```bash
-   tests/tools/check_console.sh                 # import + lint + 620 testes + smoke
+   tests/tools/check_console.sh                 # import + lint + 610 testes + smoke
    tools/export.sh windows                      # builds/windows/EmpiresOfTheOldWorld.exe (+ paridade de dados e smoke)
    ```
    Num terminal Windows: `godot --headless --path . -s addons/gut/gut_cmdln.gd -gconfig=res://.gutconfig.json`.

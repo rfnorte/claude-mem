@@ -85,9 +85,9 @@ críticos ou bloqueadores.
   - docs: NAVIGATION, TESTING_STRATEGY, TECHNICAL_ARCHITECTURE, ROADMAP, ART_GUIDELINES, CREDITS, README, CLAUDE.md.
 - **Removido:** `assets/icon.svg`, substituído pelo ícone em pixel art.
 
-**Testes:** {GATE}
+**Testes:** `run_tests.sh` 610/610 testes em 97 scripts (10 602 asserts, 122 s); `check_console.sh` limpo (import, lint 0 violações, testes, smoke com 80 verificações).
 
-**Consola Godot:** {CONSOLE}
+**Consola Godot:** sem ERROR nem WARNING em import, testes e smoke.
 
 **Métricas (mesma máquina e semente, antes → depois):**
 - picos de tick > 20 ms em 25 min de IA vs IA: 163 → 0 (Danúbio, Difícil) e 133 → 0 (Fiordes, Normal);
